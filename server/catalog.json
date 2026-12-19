@@ -1,0 +1,2206 @@
+{
+  "trendingIds": [
+    1003596,
+    1170608,
+    940009,
+    969681,
+    1286656,
+    1515392,
+    1623160,
+    1368337,
+    1381273,
+    1400940
+  ],
+  "popularIds": [
+    1003596,
+    1584720,
+    1170608,
+    969681,
+    1623160,
+    1515392,
+    1300968,
+    1368337,
+    1400940
+  ],
+  "topRatedIds": [
+    1560520,
+    980431,
+    1007757,
+    1632181,
+    1311031
+  ],
+  "movies": [
+    {
+      "id": 420818,
+      "title": "The Lion King",
+      "original_title": "The Lion King",
+      "tagline": "The king has returned.",
+      "overview": "Simba idolizes his father, King Mufasa, and takes to heart his own royal destiny. But not everyone in the kingdom celebrates the new cub's arrival. Scar, Mufasa's brother—and former heir to the throne—has plans of his own. The battle for Pride Rock is ravaged with betrayal, tragedy and drama, ultimately resulting in Simba's exile. With help from a curious pair of newfound friends, Simba will have to figure out how to grow up and take back what is rightfully his.",
+      "homepage": "https://movies.disney.com/the-lion-king-2019",
+      "poster_path": "/dzBtMocZuJbjLOXvrl4zGYigDzh.jpg",
+      "backdrop_path": "/1TUg5pO1VZ4B0Q1amk3OlXvlpXV.jpg",
+      "release_date": "2019-07-12",
+      "runtime": 118,
+      "revenue": 1662020819,
+      "budget": 260000000,
+      "vote_average": 7.088,
+      "vote_count": 11076,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 10751,
+          "name": "Family"
+        },
+        {
+          "id": 16,
+          "name": "Animation"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 2,
+          "name": "Walt Disney Pictures"
+        },
+        {
+          "id": 7297,
+          "name": "Fairview Entertainment"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Jon Favreau",
+      "cast": [
+        {
+          "id": 5294,
+          "name": "Chiwetel Ejiofor",
+          "character": "Scar (voice)",
+          "profile_path": "/kq5DDnqqofoRI0t6ddtRlsJnNPT.jpg"
+        },
+        {
+          "id": 84292,
+          "name": "John Oliver",
+          "character": "Zazu (voice)",
+          "profile_path": "/wI7LRInWUT3RgCByYx69wRMqgsy.jpg"
+        },
+        {
+          "id": 119589,
+          "name": "Donald Glover",
+          "character": "Simba (voice)",
+          "profile_path": "/jqVkQfeeEmdga1G0jpBwwXXwwSK.jpg"
+        },
+        {
+          "id": 15152,
+          "name": "James Earl Jones",
+          "character": "Mufasa (voice)",
+          "profile_path": "/sgc8yxYr8ecNn1TXjWXWx3wmUYA.jpg"
+        },
+        {
+          "id": 51878,
+          "name": "John Kani",
+          "character": "Rafiki (voice)",
+          "profile_path": "/g7tqg3q128a5O2qXMCwVnXsow9I.jpg"
+        },
+        {
+          "id": 1981,
+          "name": "Alfre Woodard",
+          "character": "Sarabi (voice)",
+          "profile_path": "/erXesg092Pi7SHKEK2UHeimPPKf.jpg"
+        },
+        {
+          "id": 14386,
+          "name": "Beyoncé",
+          "character": "Nala (voice)",
+          "profile_path": "/c3uLX5V71MCt44akUsllSO1y1wR.jpg"
+        },
+        {
+          "id": 1828695,
+          "name": "JD McCrary",
+          "character": "Young Simba (voice)",
+          "profile_path": "/htmTGqA0yASNdMefUuQrTLfLMvs.jpg"
+        },
+        {
+          "id": 1915962,
+          "name": "Shahadi Wright Joseph",
+          "character": "Young Nala (voice)",
+          "profile_path": "/aOIwpf4CaXxzzBMowzKjJ9ieinu.jpg"
+        },
+        {
+          "id": 1218219,
+          "name": "Penny Johnson Jerald",
+          "character": "Sarafina (voice)",
+          "profile_path": "/hv0eISflcwdUq0hsbalk2EnfctQ.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "7TavVZMewpY",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1003596,
+      "title": "Avengers: Doomsday",
+      "original_title": "Avengers: Doomsday",
+      "tagline": "Meet your doom.",
+      "overview": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+      "homepage": "https://movies.disney.com/avengers-doomsday",
+      "poster_path": "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+      "backdrop_path": "/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+      "release_date": "2026-12-15",
+      "runtime": 152,
+      "revenue": 173300000,
+      "budget": 400000000,
+      "vote_average": 6.657,
+      "vote_count": 618,
+      "genres": [
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 420,
+          "name": "Marvel Studios"
+        },
+        {
+          "id": 176762,
+          "name": "Kevin Feige Productions"
+        },
+        {
+          "id": 106544,
+          "name": "AGBO"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Joe Russo",
+      "cast": [
+        {
+          "id": 3223,
+          "name": "Robert Downey Jr.",
+          "character": "Victor von Doom  / Doctor Doom",
+          "profile_path": "/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg"
+        },
+        {
+          "id": 16828,
+          "name": "Chris Evans",
+          "character": "Steve Rogers",
+          "profile_path": "/3bOGNsHlrswhyW79uvIHH1V43JI.jpg"
+        },
+        {
+          "id": 74568,
+          "name": "Chris Hemsworth",
+          "character": "Thor",
+          "profile_path": "/piQGdoIQOF3C1EI5cbYZLAW1gfj.jpg"
+        },
+        {
+          "id": 1253360,
+          "name": "Pedro Pascal",
+          "character": "Reed Richards / Mister Fantastic",
+          "profile_path": "/oKcMbVn0NJTNzQt0ClKKvVXkm60.jpg"
+        },
+        {
+          "id": 22226,
+          "name": "Paul Rudd",
+          "character": "Scott Lang / Ant-Man",
+          "profile_path": "/6jtwNOLKy0LdsRAKwZqgYMAfd5n.jpg"
+        },
+        {
+          "id": 53650,
+          "name": "Anthony Mackie",
+          "character": "Sam Wilson / Captain America",
+          "profile_path": "/vecvTm7SimizluJkyIwBxeLbvRm.jpg"
+        },
+        {
+          "id": 1373737,
+          "name": "Florence Pugh",
+          "character": "Yelena Belova",
+          "profile_path": "/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg"
+        },
+        {
+          "id": 556356,
+          "name": "Vanessa Kirby",
+          "character": "Sue Storm / Invisible Woman",
+          "profile_path": "/a8a9U00KL2JJkkekzhNnueIGKKF.jpg"
+        },
+        {
+          "id": 21042,
+          "name": "Ebon Moss-Bachrach",
+          "character": "Ben Grimm / The Thing",
+          "profile_path": "/bpynXAyo75U5c3nkPHAEGv37OXK.jpg"
+        },
+        {
+          "id": 986808,
+          "name": "Wyatt Russell",
+          "character": "John Walker",
+          "profile_path": "/zIldBzXdBWskPZB7x35G2hYEVDo.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "Wb8Tq_HD4E8",
+        "name": "Final Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1170608,
+      "title": "Dune: Part Three",
+      "original_title": "Dune: Part Three",
+      "tagline": "The epic conclusion.",
+      "overview": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+      "homepage": "https://www.dunemovie.com",
+      "poster_path": "/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+      "backdrop_path": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+      "release_date": "2026-12-15",
+      "runtime": 151,
+      "revenue": 0,
+      "budget": 200000000,
+      "vote_average": 7.343,
+      "vote_count": 316,
+      "genres": [
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 923,
+          "name": "Legendary Pictures"
+        },
+        {
+          "id": 6736,
+          "name": "Image Nation Studios"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "AE",
+          "name": "United Arab Emirates"
+        }
+      ],
+      "director": "Denis Villeneuve",
+      "cast": [
+        {
+          "id": 1190668,
+          "name": "Timothée Chalamet",
+          "character": "Paul Atreides",
+          "profile_path": "/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg"
+        },
+        {
+          "id": 505710,
+          "name": "Zendaya",
+          "character": "Chani",
+          "profile_path": "/cc5gOrkI2vO1sAWynTjCJ1S9qIn.jpg"
+        },
+        {
+          "id": 117642,
+          "name": "Jason Momoa",
+          "character": "Hayt",
+          "profile_path": "/rsdpJXHtKDq4oAlWQyF01N4neBV.jpg"
+        },
+        {
+          "id": 1373737,
+          "name": "Florence Pugh",
+          "character": "Princess Irulan",
+          "profile_path": "/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg"
+        },
+        {
+          "id": 933238,
+          "name": "Rebecca Ferguson",
+          "character": "Lady Jessica",
+          "profile_path": "/lJloTOheuQSirSLXNA3JHsrMNfH.jpg"
+        },
+        {
+          "id": 4812,
+          "name": "Isaach de Bankolé",
+          "character": "Farok",
+          "profile_path": "/aGjABQBgTA3tduuh54hzWx0aQ44.jpg"
+        },
+        {
+          "id": 44079,
+          "name": "Charlotte Rampling",
+          "character": "Reverend Mother Mohiam",
+          "profile_path": "/7fhg5FCcl0VfYERP5D0unpybqgx.jpg"
+        },
+        {
+          "id": 1397778,
+          "name": "Anya Taylor-Joy",
+          "character": "Alia Atreides",
+          "profile_path": "/qYNofOjlRke2MlJVihmJmEdQI4v.jpg"
+        },
+        {
+          "id": 11288,
+          "name": "Robert Pattinson",
+          "character": "Scytale",
+          "profile_path": "/aQr7LOIBe15krp0SMbtKAEVUGrT.jpg"
+        },
+        {
+          "id": 3810,
+          "name": "Javier Bardem",
+          "character": "Stilgar",
+          "profile_path": "/zfRID0jx8DKBluPGU9xtk9sZWUt.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "uJqaGLmZpGo",
+        "name": "Final Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 940009,
+      "title": "Ray Gunn",
+      "original_title": "Ray Gunn",
+      "tagline": "Detectives for hire. Seriously, please hire them.",
+      "overview": "In Metropia, a gigantic city in an alternate future as seen from 1939, private eye Raymond Gunn is drawn into a case involving aliens, murder and a multimedia star named Venus Nova.",
+      "homepage": "https://www.netflix.com/title/81756797",
+      "poster_path": "/rpP29aOKpHy1FhX8OZQdUICEs2j.jpg",
+      "backdrop_path": "/hhBoWDKmq9u8V2qi0Rtm3XGiydn.jpg",
+      "release_date": "2026-12-02",
+      "runtime": 120,
+      "revenue": 0,
+      "budget": 150000000,
+      "vote_average": 8.032,
+      "vote_count": 62,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 80,
+          "name": "Crime"
+        },
+        {
+          "id": 9648,
+          "name": "Mystery"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 115416,
+          "name": "Skydance Animation"
+        },
+        {
+          "id": 179998,
+          "name": "Skydance Animation East"
+        },
+        {
+          "id": 179999,
+          "name": "Skydance Animation"
+        },
+        {
+          "id": 59778,
+          "name": "A113"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "ES",
+          "name": "Spain"
+        }
+      ],
+      "director": "Brad Bird",
+      "cast": [
+        {
+          "id": 6807,
+          "name": "Sam Rockwell",
+          "character": "Ray Gunn (voice)",
+          "profile_path": "/afYhNpLwpa65Yy0Q0g00FNFhzx5.jpg"
+        },
+        {
+          "id": 1245,
+          "name": "Scarlett Johansson",
+          "character": "Venus Nova (voice)",
+          "profile_path": "/mjReG6rR7NPMEIWb1T4YWtV11ty.jpg"
+        },
+        {
+          "id": 2887,
+          "name": "Tom Waits",
+          "character": "Eye-Ra Kadok (voice)",
+          "profile_path": "/uxDkURjzHnaglIH2YRWUMJjoDx.jpg"
+        },
+        {
+          "id": 21127,
+          "name": "Bobby Cannavale",
+          "character": "Arnold Dom (voice)",
+          "profile_path": "/wlp20ggyNI7x0xGUtTjC2Xl2XmD.jpg"
+        },
+        {
+          "id": 21088,
+          "name": "Alan Tudyk",
+          "character": "Barry Vogel (voice)",
+          "profile_path": "/jUuUbPuMGonFT5E2pcs4alfqaCN.jpg"
+        },
+        {
+          "id": 1488236,
+          "name": "Matt Berry",
+          "character": "Francis Xavier (voice)",
+          "profile_path": "/1UCAuXgzQfeANlLnZFVSuq0OFhR.jpg"
+        },
+        {
+          "id": 17647,
+          "name": "Michelle Rodriguez",
+          "character": "Roz Dexler (voice)",
+          "profile_path": "/wVcbrae4eRqGMFZz8Eh52Dl1biP.jpg"
+        },
+        {
+          "id": 87070,
+          "name": "Michael Chernus",
+          "character": "Sam Stelfreeze (voice)",
+          "profile_path": "/tqtVxv36oQf4LlHpR3nlfUCm6M4.jpg"
+        },
+        {
+          "id": 6541324,
+          "name": "Buck Chavez",
+          "character": "Floyd Merkerson (voice)",
+          "profile_path": null
+        },
+        {
+          "id": 7087,
+          "name": "Brad Bird",
+          "character": "Gunsel / Musker (voice)",
+          "profile_path": "/uk7cGqV5MYnbXmR6KDpN8iJ3O1x.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "oAmCTknTA6I",
+        "name": "Official Trailer #2",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 969681,
+      "title": "Spider-Man: Brand New Day",
+      "original_title": "Spider-Man: Brand New Day",
+      "tagline": "A brand new day starts now.",
+      "overview": "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see.",
+      "homepage": "https://spidermanbrandnewday.movie",
+      "poster_path": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+      "backdrop_path": "/subj7knTn4DeS6KS7qI66EQKe9i.jpg",
+      "release_date": "2026-07-29",
+      "runtime": 145,
+      "revenue": 2533083000,
+      "budget": 225000000,
+      "vote_average": 8.41,
+      "vote_count": 7697,
+      "genres": [
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 420,
+          "name": "Marvel Studios"
+        },
+        {
+          "id": 5,
+          "name": "Columbia Pictures"
+        },
+        {
+          "id": 84041,
+          "name": "Pascal Pictures"
+        },
+        {
+          "id": 22213,
+          "name": "TSG Entertainment"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Destin Daniel Cretton",
+      "cast": [
+        {
+          "id": 1136406,
+          "name": "Tom Holland",
+          "character": "Peter Parker / Spider-Man",
+          "profile_path": "/jXNUz2higjqhQhf10TV9lMyJSce.jpg"
+        },
+        {
+          "id": 1590797,
+          "name": "Sadie Sink",
+          "character": "Jean Grey",
+          "profile_path": "/k7rP0YqnZfOy2UUDHfAsretHBnk.jpg"
+        },
+        {
+          "id": 2028037,
+          "name": "Tramell Tillman",
+          "character": "William 'Bill' Metzger",
+          "profile_path": "/bEA15zMnkcXlRroYjKrFUWiiK7y.jpg"
+        },
+        {
+          "id": 505710,
+          "name": "Zendaya",
+          "character": "MJ",
+          "profile_path": "/cc5gOrkI2vO1sAWynTjCJ1S9qIn.jpg"
+        },
+        {
+          "id": 1649152,
+          "name": "Jacob Batalon",
+          "character": "Ned Leeds",
+          "profile_path": "/53YhaL4xw4Sb1ssoHkeSSBaO29c.jpg"
+        },
+        {
+          "id": 19498,
+          "name": "Jon Bernthal",
+          "character": "Frank Castle / Punisher",
+          "profile_path": "/aSH27tGD4PJoCO54RQnARSSSIQy.jpg"
+        },
+        {
+          "id": 103,
+          "name": "Mark Ruffalo",
+          "character": "Bruce Banner / Hulk",
+          "profile_path": "/iYzEb3Aaz294F9QwXjqwNfXjLiG.jpg"
+        },
+        {
+          "id": 1373737,
+          "name": "Florence Pugh",
+          "character": "Yelena Belova / Black Widow",
+          "profile_path": "/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg"
+        },
+        {
+          "id": 59693,
+          "name": "Liza Colón-Zayas",
+          "character": "Detective Jean DeWolff",
+          "profile_path": "/q2gHcef0wckji0AS8ZEO6cYx065.jpg"
+        },
+        {
+          "id": 3141,
+          "name": "Marisa Tomei",
+          "character": "May Parker",
+          "profile_path": "/fj6t3XEXFTfA3mxicQAK3uZDdow.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "P3uI5sLosKU",
+        "name": "Final Trailer (Peter’s Journey)",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1286656,
+      "title": "I Play Rocky",
+      "original_title": "I Play Rocky",
+      "tagline": "The true underdog story.",
+      "overview": "A struggling actor with a partially paralyzed face and a speech impediment writes a script that a big movie studio wants to buy, but he refuses to sell it unless he gets to play the lead. Turning down an offer of life-changing money, he instead works for pennies to get the movie made with himself in the starring role.",
+      "homepage": "https://www.amazon.com/salp/iplayrocky?hhf",
+      "poster_path": "/xE5tY3lppZUyG7WKKThsuYHuAHr.jpg",
+      "backdrop_path": "/1lnnjBCRLZzKRhQipK5zm61YkPe.jpg",
+      "release_date": "2026-11-06",
+      "runtime": 128,
+      "revenue": 50910224,
+      "budget": 27000000,
+      "vote_average": 8.1,
+      "vote_count": 220,
+      "genres": [
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 36,
+          "name": "History"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 2273,
+          "name": "Eden Rock Media"
+        },
+        {
+          "id": 228329,
+          "name": "Baha Productions"
+        },
+        {
+          "id": 252367,
+          "name": "Fireside Films"
+        },
+        {
+          "id": 7493,
+          "name": "FilmNation Entertainment"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "AU",
+          "name": "Australia"
+        }
+      ],
+      "director": "Peter Farrelly",
+      "cast": [
+        {
+          "id": 1496755,
+          "name": "Anthony Ippolito",
+          "character": "Sylvester Stallone",
+          "profile_path": "/a5wHhLA0HwOHnoajmFGpMRtY6OT.jpg"
+        },
+        {
+          "id": 1285,
+          "name": "AnnaSophia Robb",
+          "character": "Sasha Czack",
+          "profile_path": "/okjWYbypCkPWvTxdKrv0Kyh3atX.jpg"
+        },
+        {
+          "id": 1211946,
+          "name": "P.J. Byrne",
+          "character": "Irwin Winkler",
+          "profile_path": "/1JVBaxRy3OxkHymD3nwBd5kVWWL.jpg"
+        },
+        {
+          "id": 20286,
+          "name": "Toby Kebbell",
+          "character": "Robert Chartoff",
+          "profile_path": "/mlYytYJvoEHmhDH2enLtES1098Q.jpg"
+        },
+        {
+          "id": 45405,
+          "name": "Jay Duplass",
+          "character": "John Avildsen",
+          "profile_path": "/eUY0JDlqzf5pE9pmdvv4IPU3NYn.jpg"
+        },
+        {
+          "id": 72638,
+          "name": "Tracy Letts",
+          "character": "Sandy Maddox",
+          "profile_path": "/x318yEddF10ASORC5U958C2kowf.jpg"
+        },
+        {
+          "id": 2876,
+          "name": "Matt Dillon",
+          "character": "Frank Stallone Sr.",
+          "profile_path": "/wVoSUexYH79igPgxIXKWRlV2uBk.jpg"
+        },
+        {
+          "id": 1388314,
+          "name": "Stephan James",
+          "character": "Carl Weathers",
+          "profile_path": "/itWiVFI7uE8s4QQjcQBbVO0hY7K.jpg"
+        },
+        {
+          "id": 5343434,
+          "name": "Kiki Seto",
+          "character": "Talia Shire",
+          "profile_path": "/wqxzo5bQWbgRmldWhJu4abmepbV.jpg"
+        },
+        {
+          "id": 75264,
+          "name": "Robert Morgan",
+          "character": "Burgess Meredith",
+          "profile_path": "/tRrpXOQOtKxNz702BGJ5KJhNtfL.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "jq5oCjhQtIc",
+        "name": "Official Trailer 2",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1515392,
+      "title": "Bad Day",
+      "original_title": "Bad Day",
+      "tagline": "",
+      "overview": "On one of the worst and wildest days of her life, single mom Joy fights to keep one little promise to her daughter.",
+      "homepage": "https://www.netflix.com/title/81481306",
+      "poster_path": "/73tLeWhmuXxpLvAIkhvy94h5HQ.jpg",
+      "backdrop_path": "/rjZyftXMGmrMMxvbULQpacqhkSi.jpg",
+      "release_date": "2026-12-11",
+      "runtime": 103,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 6.135,
+      "vote_count": 192,
+      "genres": [
+        {
+          "id": 35,
+          "name": "Comedy"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 228007,
+          "name": "Good One"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Jake Szymanski",
+      "cast": [
+        {
+          "id": 6941,
+          "name": "Cameron Diaz",
+          "character": "Joy",
+          "profile_path": "/tIWUyvmJayu8gtbrzCWC0L3H8kH.jpg"
+        },
+        {
+          "id": 1761634,
+          "name": "Rhenzy Feliz",
+          "character": "Casey",
+          "profile_path": "/b2Ba7MLybozIRdvZquimRGOHE0V.jpg"
+        },
+        {
+          "id": 1075037,
+          "name": "Danielle Brooks",
+          "character": "Detective Jackson",
+          "profile_path": "/hwrMFbcALcqrV7S2pRP9C5BXrU0.jpg"
+        },
+        {
+          "id": 1496341,
+          "name": "Jessica Belkin",
+          "character": "Bella",
+          "profile_path": "/9pc0dsKKRJ8CzHB6aA5WVAP8cwT.jpg"
+        },
+        {
+          "id": 18977,
+          "name": "Ed O'Neill",
+          "character": "Henry",
+          "profile_path": "/4RrxSno3UEtGWuMm4yJoaFzckpL.jpg"
+        },
+        {
+          "id": 3631835,
+          "name": "John Higgins",
+          "character": "Detective Madewell",
+          "profile_path": "/nr8XrAlXP9yaQyFJaZ7E8VdnFE5.jpg"
+        },
+        {
+          "id": 3264949,
+          "name": "Emma Pearson",
+          "character": "Katie",
+          "profile_path": "/rBo4zxPzSHlyv9Yu92soZWFpOxb.jpg"
+        },
+        {
+          "id": 222121,
+          "name": "Ben Schwartz",
+          "character": "Ed Crombie",
+          "profile_path": "/hWEQe66jXUAGVhbU5dy8s0IrrAQ.jpg"
+        },
+        {
+          "id": 1607789,
+          "name": "Ayden Mayeri",
+          "character": "Brianna",
+          "profile_path": "/flGkyVFmK5HFFuk7PBCmbavZtLl.jpg"
+        },
+        {
+          "id": 52997,
+          "name": "Rob Corddry",
+          "character": "Miles Thomas",
+          "profile_path": "/AjCLr5ZjP6iiP8D6SHQVCZ720nA.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "zHSYXDLH4io",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1623160,
+      "title": "Proxies",
+      "original_title": "En nombre de otro",
+      "tagline": "",
+      "overview": "A man walks into a police station with a confession, but soon reveals a larger scheme that sets off a twisted game connected to an impossible murder.",
+      "homepage": "https://www.netflix.com/title/82061938",
+      "poster_path": "/3WZXLIvgxsz2S9DcGEgsg4mYa5l.jpg",
+      "backdrop_path": "/o8lwVSOsDpSrnxPi3C10lx1bPj3.jpg",
+      "release_date": "2026-12-11",
+      "runtime": 126,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 7.928,
+      "vote_count": 208,
+      "genres": [
+        {
+          "id": 9648,
+          "name": "Mystery"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        },
+        {
+          "id": 80,
+          "name": "Crime"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 238677,
+          "name": "Juanita Films"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "ES",
+          "name": "Spain"
+        }
+      ],
+      "director": "Oriol Paulo",
+      "cast": [
+        {
+          "id": 87015,
+          "name": "Eduard Fernández",
+          "character": "Ezequiel Quiroga Garcia",
+          "profile_path": "/1oBOegVHnzjNAU3PFsulfYApEb8.jpg"
+        },
+        {
+          "id": 82700,
+          "name": "Mario Casas",
+          "character": "Víctor Varela",
+          "profile_path": "/y0H8jDiOZqYKZkamv2z4cV9FLsl.jpg"
+        },
+        {
+          "id": 106817,
+          "name": "Blanca Suárez",
+          "character": "Mirna Koleff",
+          "profile_path": "/otfekDB4sJbZeXavqyC0CKadSkQ.jpg"
+        },
+        {
+          "id": 1208258,
+          "name": "Nicolás Francella",
+          "character": "Sergio Luján",
+          "profile_path": "/tlWkiXvp97e7g23L2OQi79QyVMB.jpg"
+        },
+        {
+          "id": 114460,
+          "name": "Alexandra Jiménez",
+          "character": "Paula Griñán",
+          "profile_path": "/wkVjpWajYRV1Bj7OyJmmFcb5ixF.jpg"
+        },
+        {
+          "id": 1651928,
+          "name": "Blanca Parés",
+          "character": "Peque",
+          "profile_path": "/rYxbnL5YuT4hA1gCdWvy9ON1w1R.jpg"
+        },
+        {
+          "id": 31805,
+          "name": "Javier Beltrán",
+          "character": "Oficial Sanz",
+          "profile_path": "/9vR2zuPUu4qUmM5pAJ4T8BjS6G8.jpg"
+        },
+        {
+          "id": 34053,
+          "name": "Ana Wagener",
+          "character": "Samantha Goodrich",
+          "profile_path": "/bDXE4wrVChAw0Sb6n1UPl2M6vat.jpg"
+        },
+        {
+          "id": 234620,
+          "name": "Cristina Plazas",
+          "character": "Jueza Velasco",
+          "profile_path": "/bAX2sTh4hMJiqiNDZraAqUFtaOu.jpg"
+        },
+        {
+          "id": 592707,
+          "name": "Carolina Román",
+          "character": "Martina",
+          "profile_path": "/cpsEqNbxVWCiwbk9PEIqya2WaoE.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "drVqSxPSa6w",
+        "name": "Official Trailer [Subtitled]",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1368337,
+      "title": "The Odyssey",
+      "original_title": "The Odyssey",
+      "tagline": "Defy the gods.",
+      "overview": "Odysseus, the legendary King of Ithaca, embarks on a long and perilous journey home following the Trojan War. Throughout his voyage, he is forced to confront the whims of gods, mythological monsters, and trials that stretch both his cunning and his humanity to the breaking point.",
+      "homepage": "https://www.universalpictures.com/movies/the-odyssey",
+      "poster_path": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+      "backdrop_path": "/r57L2UBLPKcHdZQYg8tagv9XqK2.jpg",
+      "release_date": "2026-07-15",
+      "runtime": 173,
+      "revenue": 1812328310,
+      "budget": 250000000,
+      "vote_average": 8.044,
+      "vote_count": 6147,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 33,
+          "name": "Universal Pictures"
+        },
+        {
+          "id": 9996,
+          "name": "Syncopy"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "GB",
+          "name": "United Kingdom"
+        },
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Christopher Nolan",
+      "cast": [
+        {
+          "id": 1892,
+          "name": "Matt Damon",
+          "character": "Odysseus",
+          "profile_path": "/aCvBXTAR9B1qRjIRzMBYhhbm1fR.jpg"
+        },
+        {
+          "id": 1136406,
+          "name": "Tom Holland",
+          "character": "Telemachus",
+          "profile_path": "/jXNUz2higjqhQhf10TV9lMyJSce.jpg"
+        },
+        {
+          "id": 1813,
+          "name": "Anne Hathaway",
+          "character": "Penelope",
+          "profile_path": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg"
+        },
+        {
+          "id": 11288,
+          "name": "Robert Pattinson",
+          "character": "Antinous",
+          "profile_path": "/aQr7LOIBe15krp0SMbtKAEVUGrT.jpg"
+        },
+        {
+          "id": 1227717,
+          "name": "Himesh Patel",
+          "character": "Eurylochus",
+          "profile_path": "/icqsXLmU0FxBGTv63kkA0GcrecO.jpg"
+        },
+        {
+          "id": 6885,
+          "name": "Charlize Theron",
+          "character": "Calypso",
+          "profile_path": "/gd7ShD0yt4bsR2STeQ19KQ6hvXL.jpg"
+        },
+        {
+          "id": 5723,
+          "name": "John Leguizamo",
+          "character": "Eumaeus",
+          "profile_path": "/kwYCdxTlDh9zauUCg4mp2XTCQTw.jpg"
+        },
+        {
+          "id": 1978406,
+          "name": "Travis Scott",
+          "character": "Bard",
+          "profile_path": "/eBdm7HQS6lLGg4BocgfoJ5qB9yp.jpg"
+        },
+        {
+          "id": 1154054,
+          "name": "Corey Hawkins",
+          "character": "Polybus",
+          "profile_path": "/habqxQgt2ouTrrrjpbTfL6YVH7C.jpg"
+        },
+        {
+          "id": 84706,
+          "name": "Jarreth J. Merz",
+          "character": "Leodes",
+          "profile_path": "/ze8WDEujZmTXdCLcUy0IaymwlcS.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "AyIZ9tiiN8I",
+        "name": "Official Countdown Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1381273,
+      "title": "Paper Tiger",
+      "original_title": "Paper Tiger",
+      "tagline": "All debts are paid in blood.",
+      "overview": "Two brothers become entangled in a scheme that turns out to be too good to be true. As they try to navigate their way through the dangerous world of the Russian mafia, family bonds begin to fray with life-altering consequences.",
+      "homepage": "https://www.neonrated.com/film/paper-tiger",
+      "poster_path": "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
+      "backdrop_path": "/rtnb10BltqPY1p1WFPMhy4tQNzr.jpg",
+      "release_date": "2026-11-13",
+      "runtime": 115,
+      "revenue": 6194824,
+      "budget": 15000000,
+      "vote_average": 7.034,
+      "vote_count": 148,
+      "genres": [
+        {
+          "id": 80,
+          "name": "Crime"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 30666,
+          "name": "RT Features"
+        },
+        {
+          "id": 176106,
+          "name": "Leone Film Group"
+        },
+        {
+          "id": 19671,
+          "name": "Keep Your Head Productions"
+        },
+        {
+          "id": 80698,
+          "name": "Vixens"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "BR",
+          "name": "Brazil"
+        },
+        {
+          "iso_3166_1": "IT",
+          "name": "Italy"
+        },
+        {
+          "iso_3166_1": "FR",
+          "name": "France"
+        },
+        {
+          "iso_3166_1": "CY",
+          "name": "Cyprus"
+        },
+        {
+          "iso_3166_1": "GB",
+          "name": "United Kingdom"
+        },
+        {
+          "iso_3166_1": "QA",
+          "name": "Qatar"
+        }
+      ],
+      "director": "James Gray",
+      "cast": [
+        {
+          "id": 1023139,
+          "name": "Adam Driver",
+          "character": "Gary Pearl",
+          "profile_path": "/b5w381C8Z33D1iF30KT4k8tJNsk.jpg"
+        },
+        {
+          "id": 996701,
+          "name": "Miles Teller",
+          "character": "Irwin Pearl",
+          "profile_path": "/aNXCuzvek1uLhI7TzCFNQ4E1MYJ.jpg"
+        },
+        {
+          "id": 1245,
+          "name": "Scarlett Johansson",
+          "character": "Hester Pearl",
+          "profile_path": "/mjReG6rR7NPMEIWb1T4YWtV11ty.jpg"
+        },
+        {
+          "id": 5267696,
+          "name": "Gavin Goudey",
+          "character": "Scott Pearl",
+          "profile_path": "/bMLs3rapyMb6QRfSQmONbxOBBoQ.jpg"
+        },
+        {
+          "id": 3248827,
+          "name": "Roman Engel",
+          "character": "Benjamin Pearl",
+          "profile_path": "/1aeMaHeWCABGCmCo4xQjOZkGMK7.jpg"
+        },
+        {
+          "id": 161939,
+          "name": "Cindy Katz",
+          "character": "Iris Belfer",
+          "profile_path": "/eJL5cVTyvGd62CN1rtVml1uSxA1.jpg"
+        },
+        {
+          "id": 2115279,
+          "name": "Yavor Vesselinov",
+          "character": "Alexei Yunov",
+          "profile_path": "/4OerAYwRyXDeWD4UiPQvU8J1v4d.jpg"
+        },
+        {
+          "id": 1267043,
+          "name": "Victor Ptak",
+          "character": "Semion Bogoyavich",
+          "profile_path": "/89laHqO4cHbbUe8pRAMdzy1mMAz.jpg"
+        },
+        {
+          "id": 1613744,
+          "name": "Dimiter D. Marinov",
+          "character": "Daniil",
+          "profile_path": "/3djKYzu3AEFeEpEO3O4Vp0lyFVU.jpg"
+        },
+        {
+          "id": 2062731,
+          "name": "Raphael Corkhill",
+          "character": "Vasily",
+          "profile_path": "/6sfg9VpLXzJpMFrPVsrnvCWRzW8.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "dUxQ3ltEEwU",
+        "name": "Final Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1400940,
+      "title": "Clayface",
+      "original_title": "Clayface",
+      "tagline": "Look fear in the face.",
+      "overview": "Matt Hagen's meteoric rise from Gotham street kid to Hollywood leading man is tragically cut short when a local crime boss's actions leave him horribly disfigured. Abandoned by his team and with nothing left, Matt seeks out a cutting edge treatment that miraculously returns him to his former self… but also unexpectedly affects his grip on reality, spiraling him down a destructive path of all-consuming revenge.",
+      "homepage": "https://www.clayfacemovie.com",
+      "poster_path": "/9l1NuFjel2j89hiuiJbsxfblqjy.jpg",
+      "backdrop_path": "/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+      "release_date": "2026-10-19",
+      "runtime": 109,
+      "revenue": 138055308,
+      "budget": 44000000,
+      "vote_average": 7.73,
+      "vote_count": 1162,
+      "genres": [
+        {
+          "id": 27,
+          "name": "Horror"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        },
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 184898,
+          "name": "DC Studios"
+        },
+        {
+          "id": 216687,
+          "name": "Domain Entertainment"
+        },
+        {
+          "id": 101405,
+          "name": "6th & Idaho Motion Picture Company"
+        },
+        {
+          "id": 94218,
+          "name": "Troll Court Entertainment"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "James Watkins",
+      "cast": [
+        {
+          "id": 1327945,
+          "name": "Tom Rhys Harries",
+          "character": "Matt Hagen",
+          "profile_path": "/rSmdo0YnGHUL5sua6jg3YlWWGL4.jpg"
+        },
+        {
+          "id": 1537686,
+          "name": "Naomi Ackie",
+          "character": "Caitlyn Corr",
+          "profile_path": "/1MhRVn6xlShHhftRdK24HuO3TNR.jpg"
+        },
+        {
+          "id": 1665,
+          "name": "Eddie Marsan",
+          "character": "Frank Fitzpatrick",
+          "profile_path": "/9atfOgIxhfOKvv2be8HEp6SzOct.jpg"
+        },
+        {
+          "id": 2978,
+          "name": "Max Minghella",
+          "character": "John Borrelli",
+          "profile_path": "/AhVDxsOOoAnwwVBL7ZY8W0mGsYJ.jpg"
+        },
+        {
+          "id": 93236,
+          "name": "David Dencik",
+          "character": "Markos Szabo",
+          "profile_path": "/q5wLADc6yYd3owxSEG8VKbf7YWV.jpg"
+        },
+        {
+          "id": 30323,
+          "name": "Tim Faraday",
+          "character": "Limo Driver",
+          "profile_path": "/rsvGQ50FcCJg2yfcZV3mTbgXoYL.jpg"
+        },
+        {
+          "id": 1967592,
+          "name": "Naomi Joy Todd",
+          "character": "Dialogue Coach",
+          "profile_path": "/A2u5l32wi29OHh4htJL7tbDN8C3.jpg"
+        },
+        {
+          "id": 5580500,
+          "name": "Melanie-Joyce Bermudez",
+          "character": "Makeup Artist",
+          "profile_path": "/1oqOgAxWmrCVKi72fyBOQFsSoWg.jpg"
+        },
+        {
+          "id": 6473010,
+          "name": "Emma Monnickendam",
+          "character": "Makeup Trainee",
+          "profile_path": "/t7qh6nWz8Xz9uFPiKJXXy7eHpZ9.jpg"
+        },
+        {
+          "id": 1344715,
+          "name": "Joshua James",
+          "character": "Corey Bowery",
+          "profile_path": "/jw1n2Pzi2LJvyu6OkXTHMXPV7Q4.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "f7jlCqdtwdM",
+        "name": "The Plane",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1584720,
+      "title": "Recep Ivedik 8 - Part 1: On Tab",
+      "original_title": "Recep İvedik 8 - Bölüm 1: Veresiye",
+      "tagline": "",
+      "overview": "Nurullah’s coffeehouse is on the verge of closing under mounting unpaid tabs. When Recep learns that one of its biggest debtors, Hulusi, was fired and denied his retirement payment, he decides to step in. Taking Hulusi’s place, Recep becomes a security guard for the first time. His new job soon leads him into a string of funny, unexpected, and increasingly complicated adventures in every new role.",
+      "homepage": "https://www.hulu.com/movie/recep-ivedik-8-part-1-on-tab-1eafdaa2-d018-4e56-89ac-fdd5e9e6717c",
+      "poster_path": "/ceBi43r8lBssQ59hFqWxzN1tJ0s.jpg",
+      "backdrop_path": "/6IY6Ok90VrBR4Xnr9DIeCeeCYP2.jpg",
+      "release_date": "2026-12-11",
+      "runtime": 88,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 5.417,
+      "vote_count": 18,
+      "genres": [
+        {
+          "id": 35,
+          "name": "Comedy"
+        }
+      ],
+      "production_companies": [],
+      "production_countries": [
+        {
+          "iso_3166_1": "TR",
+          "name": "Turkey"
+        }
+      ],
+      "director": "Togan Gökbakar",
+      "cast": [
+        {
+          "id": 144191,
+          "name": "Şahan Gökbakar",
+          "character": "Recep İvedik",
+          "profile_path": "/gCNAAe0irKuZpbI1yfEbbWMJteE.jpg"
+        },
+        {
+          "id": 2452161,
+          "name": "Nurullah Çelebi",
+          "character": "Nurullah",
+          "profile_path": "/9q9wQnAuGfjTqOm80Sb68bE6c06.jpg"
+        },
+        {
+          "id": 1322623,
+          "name": "İrfan Kangı",
+          "character": "Vedat Amir",
+          "profile_path": "/18IJOT6KaWgUbJWxJfWL2Vg3SMT.jpg"
+        },
+        {
+          "id": 3510186,
+          "name": "Kerem Poyraz Kayaalp",
+          "character": "Serkan",
+          "profile_path": "/owYGOsaZpYRhtal9hSvDY5G2TVU.jpg"
+        },
+        {
+          "id": 1159712,
+          "name": "Eray Türk",
+          "character": "Sinan",
+          "profile_path": "/cJzZjIDBKbiGXg91tFFsiPw2h6t.jpg"
+        },
+        {
+          "id": 6141782,
+          "name": "Bülent Özgen",
+          "character": "İbrahim",
+          "profile_path": null
+        },
+        {
+          "id": 3146680,
+          "name": "Fatma Tezcan",
+          "character": "Zeynep",
+          "profile_path": "/2BWO7tJkAFWf9qKMpFPsiGxc4fZ.jpg"
+        },
+        {
+          "id": 4554737,
+          "name": "Sonat Tokuç",
+          "character": "",
+          "profile_path": "/8hP94JhhEmSXcnA94YqK1qVGGT0.jpg"
+        },
+        {
+          "id": 2056309,
+          "name": "Anıl Yıldız",
+          "character": "Halil",
+          "profile_path": null
+        },
+        {
+          "id": 2894882,
+          "name": "İbrahim Korkunç",
+          "character": "Hulusi",
+          "profile_path": null
+        }
+      ],
+      "trailer": null
+    },
+    {
+      "id": 1300968,
+      "title": "The Hunger Games: Sunrise on the Reaping",
+      "original_title": "The Hunger Games: Sunrise on the Reaping",
+      "tagline": "Welcome to the Second Quarter Quell.",
+      "overview": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
+      "homepage": "https://hungergames.movie",
+      "poster_path": "/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
+      "backdrop_path": "/vezToHmUsQApQKHChwz8E9LBfEA.jpg",
+      "release_date": "2026-11-18",
+      "runtime": 159,
+      "revenue": 567796672,
+      "budget": 150000000,
+      "vote_average": 7.6,
+      "vote_count": 768,
+      "genres": [
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 1632,
+          "name": "Lionsgate"
+        },
+        {
+          "id": 5420,
+          "name": "Color Force"
+        },
+        {
+          "id": 161357,
+          "name": "about:blank"
+        },
+        {
+          "id": 264,
+          "name": "Studio Babelsberg"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "DE",
+          "name": "Germany"
+        }
+      ],
+      "director": "Francis Lawrence",
+      "cast": [
+        {
+          "id": 4744857,
+          "name": "Joseph Zada",
+          "character": "Haymitch Abernathy",
+          "profile_path": "/9im3Kn4J41tK2j90E3YhKbjd8qg.jpg"
+        },
+        {
+          "id": 88124,
+          "name": "Jesse Plemons",
+          "character": "Plutarch Heavensbee",
+          "profile_path": "/v6WBJbm02mfzLhs8zeUzFRDtoly.jpg"
+        },
+        {
+          "id": 1172108,
+          "name": "Mckenna Grace",
+          "character": "Maysilee Donner / Merrilee Donner",
+          "profile_path": "/xDu93HDRDCKuzotH1Ojz2gXPjmc.jpg"
+        },
+        {
+          "id": 5469,
+          "name": "Ralph Fiennes",
+          "character": "President Snow",
+          "profile_path": "/tJr9GcmGNHhLVVEH3i7QYbj6hBi.jpg"
+        },
+        {
+          "id": 515,
+          "name": "Glenn Close",
+          "character": "Drusilla Sickle",
+          "profile_path": "/4VHZ1GfLwN7MUgApy0LCBzdDF9L.jpg"
+        },
+        {
+          "id": 1842860,
+          "name": "Whitney Peak",
+          "character": "Lenore Dove",
+          "profile_path": "/AmfuOBQkvTmSvYNdtWDjfflkgmj.jpg"
+        },
+        {
+          "id": 18050,
+          "name": "Elle Fanning",
+          "character": "Effie Trinket",
+          "profile_path": "/hGL46Q5bkVkQbKAT0SrXcV6ZvRg.jpg"
+        },
+        {
+          "id": 18793,
+          "name": "Kieran Culkin",
+          "character": "Caesar Flickerman",
+          "profile_path": "/4TiNEWVb5R0E62H9ljkY9RU4PoK.jpg"
+        },
+        {
+          "id": 1344361,
+          "name": "Kelvin Harrison Jr.",
+          "character": "Beetee Latier",
+          "profile_path": "/eZzlQfYpvDc649h17tXpKKQusnt.jpg"
+        },
+        {
+          "id": 1903874,
+          "name": "Maya Hawke",
+          "character": "Wiress",
+          "profile_path": "/7oihORN6wlSC9qKULcpVq7Kqv1l.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "Dr060OLTodE",
+        "name": "Official Fan Edit Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1560520,
+      "title": "Batman: Knightfall Part 1: Knightfall",
+      "original_title": "Batman: Knightfall Part 1: Knightfall",
+      "tagline": "",
+      "overview": "Arkham Asylum has been destroyed, and all its inmates have been unleashed upon Gotham City. As Batman races to round up some of his greatest enemies, he is pushed to his physical and mental limits and into a final confrontation with a new threat: the man called Bane!",
+      "homepage": "https://www.warnerbros.com/movies/batman-knightfall-part-1-knightfall",
+      "poster_path": "/360qdtu2hLnqMu8SVHMywn420w1.jpg",
+      "backdrop_path": "/caBIySpwuFi2i7ynvHIlnxJLOdN.jpg",
+      "release_date": "2026-06-23",
+      "runtime": 79,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 9,
+      "vote_count": 556,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 2785,
+          "name": "Warner Bros. Animation"
+        },
+        {
+          "id": 429,
+          "name": "DC"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Jeff Wamester",
+      "cast": [
+        {
+          "id": 56675,
+          "name": "Anson Mount",
+          "character": "Batman / Bruce Wayne (voice)",
+          "profile_path": "/A4YBdwnzJKRcZXfodjT4UalHOK9.jpg"
+        },
+        {
+          "id": 829372,
+          "name": "Michael Mando",
+          "character": "Bane (voice)",
+          "profile_path": "/gvM2wG66bjEpiirdeQdyG9EzUfv.jpg"
+        },
+        {
+          "id": 59254,
+          "name": "Pablo Schreiber",
+          "character": "Jean-Paul Valley / Azrael (voice)",
+          "profile_path": "/trKW3kwhwx4UeCNZg43A1x1h4Uv.jpg"
+        },
+        {
+          "id": 34982,
+          "name": "Jeff Bennett",
+          "character": "Ventriloquist / Scarface / Vincent (voice)",
+          "profile_path": "/6Fq3Q1e0Oz0j2J2fnFSl7fKCHd9.jpg"
+        },
+        {
+          "id": 4270359,
+          "name": "Luis Bermudez",
+          "character": "Catman / Doctor / Guard (voice)",
+          "profile_path": "/cn1yzMsCrUatAqjDEIxTb8h38X9.jpg"
+        },
+        {
+          "id": 2547,
+          "name": "Bruce Boxleitner",
+          "character": "Commissioner Jim Gordon (voice)",
+          "profile_path": "/fff4NtuRhJbKUrIHCo96X9XAh4z.jpg"
+        },
+        {
+          "id": 1030995,
+          "name": "Jessica Camacho",
+          "character": "Renee Montoya (voice)",
+          "profile_path": "/rmms55MpLdBWRDX8LLDTctgXUuA.jpg"
+        },
+        {
+          "id": 31367,
+          "name": "Anthony Crivello",
+          "character": "Franco Bertinelli / Priest / Prisoner (voice)",
+          "profile_path": "/AmeKWIanHlHYEDXpDfySEk95Myo.jpg"
+        },
+        {
+          "id": 83854,
+          "name": "David Dastmalchian",
+          "character": "The Riddler (voice)",
+          "profile_path": "/eLafwcpL64CqzwjjSgKpO7Rv4ae.jpg"
+        },
+        {
+          "id": 973,
+          "name": "Jason Flemyng",
+          "character": "Mad Hatter (voice)",
+          "profile_path": "/nYl0180ACnLzVlGbaAfuPtdGr9K.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "90HAqMk7qv0",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 980431,
+      "title": "Avatar Aang: The Last Airbender",
+      "original_title": "Avatar Aang: The Last Airbender",
+      "tagline": "The legacy reawakens.",
+      "overview": "Avatar Aang, the world's last Airbender, learns of an ancient power that could save his culture from extinction. With the help of his friends, he embarks on a global quest to find it before it falls into the wrong hands and threatens to upend the peace they sacrificed everything to achieve.",
+      "homepage": "https://www.paramountplus.com/movies/video/ALVE01KRF3YJMCEJB92T78193MJ4HP",
+      "poster_path": "/3sgnSfNT27Bx5O5ukr7B26mhEQq.jpg",
+      "backdrop_path": "/ezbrL1dMymKQZw7mDEWa2ZTzN7d.jpg",
+      "release_date": "2026-07-24",
+      "runtime": 99,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 8.901,
+      "vote_count": 1525,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 2348,
+          "name": "Nickelodeon Movies"
+        },
+        {
+          "id": 4,
+          "name": "Paramount Pictures"
+        },
+        {
+          "id": 20187,
+          "name": "Flying Bark Productions"
+        },
+        {
+          "id": 58209,
+          "name": "Studio Mir"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "KR",
+          "name": "South Korea"
+        },
+        {
+          "iso_3166_1": "AU",
+          "name": "Australia"
+        }
+      ],
+      "director": "Lauren Montgomery",
+      "cast": [
+        {
+          "id": 1610783,
+          "name": "Eric Nam",
+          "character": "Aang (voice)",
+          "profile_path": "/gEH0b5q9tupL49dmUFkjm9dnxP2.jpg"
+        },
+        {
+          "id": 543530,
+          "name": "Dave Bautista",
+          "character": "Tagah (voice)",
+          "profile_path": "/snk6JiXOOoRjPtHU5VMoy6qbd32.jpg"
+        },
+        {
+          "id": 1703912,
+          "name": "Jessica Matten",
+          "character": "Katara (voice)",
+          "profile_path": "/EQsPxsav8AZmaeT3mpU3Evilee.jpg"
+        },
+        {
+          "id": 2775164,
+          "name": "Román Zaragoza",
+          "character": "Sokka (voice)",
+          "profile_path": "/uWkOkSLqj2POMqkeLk5E5UJzebv.jpg"
+        },
+        {
+          "id": 215055,
+          "name": "Steven Yeun",
+          "character": "Zuko (voice)",
+          "profile_path": "/fOMFO2Xx4duzpNgS9Q5ytO44yGb.jpg"
+        },
+        {
+          "id": 86432,
+          "name": "Dionne Quan",
+          "character": "Toph (voice)",
+          "profile_path": "/vGe0bMTfYDX1Wcw9ZCfY3YCSgai.jpg"
+        },
+        {
+          "id": 23680,
+          "name": "Dee Bradley Baker",
+          "character": "Appa / Momo (voice)",
+          "profile_path": "/9oFnToDZWp0I484s7Ua1EzNQQ2m.jpg"
+        },
+        {
+          "id": 76792,
+          "name": "Freida Pinto",
+          "character": "Avatar Sonam (voice)",
+          "profile_path": "/tub18dfDNMxlempVIuPXh8fmZVs.jpg"
+        },
+        {
+          "id": 690,
+          "name": "Ke Huy Quan",
+          "character": "Avatar Xian (voice)",
+          "profile_path": "/iestHyn7PLuVowj5Jaa1SGPboQ4.jpg"
+        },
+        {
+          "id": 55934,
+          "name": "Taika Waititi",
+          "character": "Gorillavark (voice)",
+          "profile_path": "/ww6L2ksfJNMbuiIdDuvVKndUHsv.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "7b20GRFZBFE",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1007757,
+      "title": "Swapped",
+      "original_title": "Swapped",
+      "tagline": "Transform your destiny.",
+      "overview": "A small woodland creature and a majestic bird, two natural sworn enemies of the Valley, magically trade places and set off on an adventure of a lifetime to switch back. Their journey soon uncovers a greater threat—one that could endanger not only their species, but the entire valley they call home.",
+      "homepage": "https://www.netflix.com/title/81749852",
+      "poster_path": "/tHhxWxge06goXU6ZQH1hj7vK8Hd.jpg",
+      "backdrop_path": "/zMwhWailP1WY7sb6AoE6b8ugoy.jpg",
+      "release_date": "2026-05-01",
+      "runtime": 102,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 8.81,
+      "vote_count": 2353,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 10751,
+          "name": "Family"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 115416,
+          "name": "Skydance Animation"
+        },
+        {
+          "id": 179999,
+          "name": "Skydance Animation"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        },
+        {
+          "iso_3166_1": "ES",
+          "name": "Spain"
+        }
+      ],
+      "director": "Nathan Greno",
+      "cast": [
+        {
+          "id": 135651,
+          "name": "Michael B. Jordan",
+          "character": "Ollie (voice)",
+          "profile_path": "/515xNvaMC6xOEOlo0sFqW69ZqUH.jpg"
+        },
+        {
+          "id": 36594,
+          "name": "Juno Temple",
+          "character": "Ivy (voice)",
+          "profile_path": "/n20TNExAma6q9iVcWtPRxLl7pEc.jpg"
+        },
+        {
+          "id": 56903,
+          "name": "Tracy Morgan",
+          "character": "Boogle / Firewolf (voice)",
+          "profile_path": "/ec0OJVbs6NZKMbS1yiCAJKjeoJf.jpg"
+        },
+        {
+          "id": 5726,
+          "name": "Cedric the Entertainer",
+          "character": "Caloo (voice)",
+          "profile_path": "/s6UrY5uofyxXsU5PydWBoLFReK0.jpg"
+        },
+        {
+          "id": 95517,
+          "name": "Justina Machado",
+          "character": "Calli (voice)",
+          "profile_path": "/j5FaJXoyhMHlqv1l6TBdt1CH1oO.jpg"
+        },
+        {
+          "id": 41565,
+          "name": "Nate Torrence",
+          "character": "Lodd (voice)",
+          "profile_path": "/yT9o149xPygdY0NsF9sNgiQwuru.jpg"
+        },
+        {
+          "id": 4663666,
+          "name": "Camden Brooks",
+          "character": "Young Ollie (voice)",
+          "profile_path": "/ge9FgIjRERhyylebW2Np9YwkqqR.jpg"
+        },
+        {
+          "id": 1934645,
+          "name": "Táta Vega",
+          "character": "Grandma / Mrs. Dung Beetle (voice)",
+          "profile_path": "/9SdaK2vly0Gx5yvI5rrTszh31vt.jpg"
+        },
+        {
+          "id": 3411764,
+          "name": "Ambika Mod",
+          "character": "Violet (voice)",
+          "profile_path": "/jN9HhFYPNMYIupFt6GzGnHAW88c.jpg"
+        },
+        {
+          "id": 1627501,
+          "name": "Lolly Adefope",
+          "character": "Lily (voice)",
+          "profile_path": "/qPS57Mw1vjydSSfSYoMw8u81waI.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "glgmAwRDP8s",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1632181,
+      "title": "Accidental Partners",
+      "original_title": "Socias por accidente",
+      "tagline": "",
+      "overview": "Two women discover they were both scammed by the same man (who also got them pregnant). They form an alliance to take revenge.",
+      "homepage": "",
+      "poster_path": "/j0CIVzeR7hRAPBPGR54qDZoOQpp.jpg",
+      "backdrop_path": "/iCML6fBe3X0y06P33bM7dyYXPKZ.jpg",
+      "release_date": "2026-03-12",
+      "runtime": 110,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 8.8,
+      "vote_count": 412,
+      "genres": [
+        {
+          "id": 35,
+          "name": "Comedy"
+        },
+        {
+          "id": 10749,
+          "name": "Romance"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 7570,
+          "name": "Videocine"
+        },
+        {
+          "id": 210842,
+          "name": "ViX"
+        },
+        {
+          "id": 192443,
+          "name": "TelevisaUnivision Mexico"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "MX",
+          "name": "Mexico"
+        }
+      ],
+      "director": "Ihtzi Hurtado",
+      "cast": [
+        {
+          "id": 1244197,
+          "name": "Angelique Boyer",
+          "character": "Alexa Hernández",
+          "profile_path": "/c73CU85L1sHganTpVUHnjw3gbba.jpg"
+        },
+        {
+          "id": 1310902,
+          "name": "Bárbara de Regil",
+          "character": "Regina",
+          "profile_path": "/2Oy7SFBIUtj4Qe2O6Ys9Bf8LJ86.jpg"
+        },
+        {
+          "id": 2990871,
+          "name": "Diego Klein",
+          "character": "Roy / Sebastián Benavides / Erick López",
+          "profile_path": "/zUSgyUwiQVMqX5iuVrqXCtbdC7F.jpg"
+        },
+        {
+          "id": 1301500,
+          "name": "Lucía Uribe",
+          "character": "Claudia",
+          "profile_path": "/zyuMAnbyG2a48B4602eoFI094pT.jpg"
+        },
+        {
+          "id": 1415550,
+          "name": "Isabella Camil",
+          "character": "Leticia Letram",
+          "profile_path": "/jpRcrulEFlsy1ZMb1U9SY5ZPv0w.jpg"
+        },
+        {
+          "id": 942853,
+          "name": "Gabriela Platas",
+          "character": "Majo",
+          "profile_path": "/kU9Qpq7uLHsEQR4ECZsl3D0KsXD.jpg"
+        },
+        {
+          "id": 941028,
+          "name": "Laura Flores",
+          "character": "Paty",
+          "profile_path": "/rJqyCEBqB4ua2SjQ7PlDvzjlsby.jpg"
+        },
+        {
+          "id": 6220742,
+          "name": "Elena Pérez",
+          "character": "Nadia Letram",
+          "profile_path": null
+        },
+        {
+          "id": 1472484,
+          "name": "César Rodríguez",
+          "character": "Moncho",
+          "profile_path": "/jDClj2dOXVaMNl1ky8FO8K3bsg8.jpg"
+        },
+        {
+          "id": 1869532,
+          "name": "Rolando Breme",
+          "character": "Ratero",
+          "profile_path": "/iCGyKDH0ogBxf7Ha5VBDwlbIn36.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "tsjsPgnCM2U",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    },
+    {
+      "id": 1311031,
+      "title": "Demon Slayer: Kimetsu no Yaiba Infinity Castle",
+      "original_title": "劇場版「鬼滅の刃」無限城編 第一章 猗窩座再来",
+      "tagline": "It's time to have some fun.",
+      "overview": "The Demon Slayer Corps are drawn into the Infinity Castle, where Tanjiro, Nezuko, and the Hashira face terrifying Upper Rank demons in a desperate fight as the final battle against Muzan Kibutsuji begins.",
+      "homepage": "https://www.crunchyroll.com/series/G8DHV7809/demon-slayer-kimetsu-no-yaiba-infinity-castle-i",
+      "poster_path": "/fWVSwgjpT2D78VUh6X8UBd2rorW.jpg",
+      "backdrop_path": "/1RgPyOhN4DRs225BGTlHJqCudII.jpg",
+      "release_date": "2025-07-18",
+      "runtime": 156,
+      "revenue": 793594078,
+      "budget": 20000000,
+      "vote_average": 8.8,
+      "vote_count": 2439,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 27,
+          "name": "Horror"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 5887,
+          "name": "ufotable"
+        },
+        {
+          "id": 2883,
+          "name": "Aniplex"
+        },
+        {
+          "id": 2918,
+          "name": "Shueisha"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "JP",
+          "name": "Japan"
+        }
+      ],
+      "director": "Haruo Sotozaki",
+      "cast": [
+        {
+          "id": 1256603,
+          "name": "Natsuki Hanae",
+          "character": "Tanjiro Kamado (voice)",
+          "profile_path": "/alTb0DlcPIbcwM08WSmxFai58sd.jpg"
+        },
+        {
+          "id": 9705,
+          "name": "Takahiro Sakurai",
+          "character": "Giyu Tomioka (voice)",
+          "profile_path": "/8s8owcKmpRAuhzEGjSdRpztthUg.jpg"
+        },
+        {
+          "id": 81244,
+          "name": "Akira Ishida",
+          "character": "Akaza (voice)",
+          "profile_path": "/jnW2Gn2NlR2uwOCeyOuzypnTmkH.jpg"
+        },
+        {
+          "id": 119145,
+          "name": "Hiro Shimono",
+          "character": "Zenitsu Agatsuma (voice)",
+          "profile_path": "/yrSDcgFefHtWkFmLnTrcw2t0MV.jpg"
+        },
+        {
+          "id": 1253008,
+          "name": "Yoshimasa Hosoya",
+          "character": "Kaigaku (voice)",
+          "profile_path": "/lUR5oN1LrqGgp25IOcI1qOH1Ud5.jpg"
+        },
+        {
+          "id": 221773,
+          "name": "Saori Hayami",
+          "character": "Shinobu Kocho (voice)",
+          "profile_path": "/gLv9lO7dlUbIsmyJUvgegqAAXki.jpg"
+        },
+        {
+          "id": 93803,
+          "name": "Mamoru Miyano",
+          "character": "Doma (voice)",
+          "profile_path": "/nuok8ueG7k9hPZ09Tpr8e7Qn0ah.jpg"
+        },
+        {
+          "id": 1452028,
+          "name": "Reina Ueda",
+          "character": "Kanao Tsuyuri (voice)",
+          "profile_path": "/2WV61uVU7y6XGYqNHLMpP0sApdu.jpg"
+        },
+        {
+          "id": 1221114,
+          "name": "Yuichi Nakamura",
+          "character": "Keizo (voice)",
+          "profile_path": "/wb8behVKjBHX9XXrEydvNINCYwH.jpg"
+        },
+        {
+          "id": 1691384,
+          "name": "Lynn",
+          "character": "Koyuki (voice)",
+          "profile_path": "/eJ2NqgzpnzNbT6Nt9EpDfzqNeZM.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "EpAlHmuA2YM",
+        "name": "Doma [Subtitled]",
+        "site": "YouTube",
+        "type": "Trailer"
+      }
+    }
+  ]
+}

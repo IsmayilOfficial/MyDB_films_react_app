@@ -373,7 +373,11 @@ var SearchBox = (function (_Component) {
               {
                 href: "./",
                 title: "ReactJS TMDb Movie Search",
-                onclick: "ga('send', 'event', 'link', 'internal', 'TMDB logo')"
+                onClick: function onClick() {
+                  if (typeof window.ga === "function") {
+                    window.ga("send", "event", "link", "internal", "TMDB logo");
+                  }
+                }
               },
               _react2["default"].createElement("img", { src: TMDBLogo, className: "logo", alt: "FM search" })
             )

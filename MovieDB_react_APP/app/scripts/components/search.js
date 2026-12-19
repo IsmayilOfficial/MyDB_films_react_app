@@ -14,7 +14,11 @@ class SearchBox extends Component {
             <a
               href="./"
               title="ReactJS TMDb Movie Search"
-              onclick="ga('send', 'event', 'link', 'internal', 'TMDB logo')"
+              onClick={() => {
+                if (typeof window.ga === "function") {
+                  window.ga("send", "event", "link", "internal", "TMDB logo");
+                }
+              }}
             >
               <img src={TMDBLogo} className="logo" alt="FM search" />
             </a>

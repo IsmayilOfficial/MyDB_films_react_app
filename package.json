@@ -2,16 +2,30 @@
   "name": "fm-movie-search",
   "version": "1.0.0",
   "private": true,
-  "description": "ReactJS TMDb Movie Search web app",
-  "main": "server.js",
+  "description": "FM Cinema — movie discovery, details, trailers, and personal watchlist",
+  "type": "module",
+  "main": "server.ts",
   "scripts": {
-    "dev": "node server.js",
-    "start": "node server.js",
-    "build": "node -e \"const fs = require('fs'); if (!fs.existsSync('MovieDB_react_APP/dist/index.html')) { console.error('Missing MovieDB_react_APP/dist/index.html'); process.exit(1); } console.log('Static bundle verified at MovieDB_react_APP/dist');\"",
-    "lint": "node --check server.js"
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "vite build",
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "express": "^4.21.2",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   },
   "engines": {
     "node": ">=18.0.0"
