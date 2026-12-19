@@ -1,0 +1,5 @@
+{
+  "name": "FM Movie Search",
+  "description": "Responsive ReactJS movie search web application powered by The Movie Database (TMDb) API with typeahead suggestions.",
+  "requestFramePermissions": []
+}
