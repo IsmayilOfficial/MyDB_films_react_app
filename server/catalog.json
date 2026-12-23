@@ -1,154 +1,129 @@
 {
+  "genres": [
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 12,
+      "name": "Adventure"
+    },
+    {
+      "id": 16,
+      "name": "Animation"
+    },
+    {
+      "id": 35,
+      "name": "Comedy"
+    },
+    {
+      "id": 80,
+      "name": "Crime"
+    },
+    {
+      "id": 99,
+      "name": "Documentary"
+    },
+    {
+      "id": 18,
+      "name": "Drama"
+    },
+    {
+      "id": 10751,
+      "name": "Family"
+    },
+    {
+      "id": 14,
+      "name": "Fantasy"
+    },
+    {
+      "id": 36,
+      "name": "History"
+    },
+    {
+      "id": 27,
+      "name": "Horror"
+    },
+    {
+      "id": 10402,
+      "name": "Music"
+    },
+    {
+      "id": 9648,
+      "name": "Mystery"
+    },
+    {
+      "id": 10749,
+      "name": "Romance"
+    },
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    },
+    {
+      "id": 10770,
+      "name": "TV Movie"
+    },
+    {
+      "id": 53,
+      "name": "Thriller"
+    },
+    {
+      "id": 10752,
+      "name": "War"
+    },
+    {
+      "id": 37,
+      "name": "Western"
+    }
+  ],
   "trendingIds": [
     1003596,
     1170608,
+    1457866,
     940009,
     969681,
-    1286656,
-    1515392,
-    1623160,
     1368337,
-    1381273,
-    1400940
+    1117898,
+    1286656,
+    1623160
   ],
   "popularIds": [
     1003596,
-    1584720,
     1170608,
     969681,
     1623160,
-    1515392,
-    1300968,
-    1368337,
-    1400940
+    940009,
+    1584720,
+    1368337
   ],
   "topRatedIds": [
     1560520,
     980431,
     1007757,
     1632181,
-    1311031
+    1311031,
+    278
+  ],
+  "nowPlayingIds": [
+    1003596,
+    1170608,
+    969681,
+    1623160,
+    940009,
+    1584720,
+    656908,
+    1286656
+  ],
+  "upcomingIds": [
+    1003596,
+    969681,
+    656908,
+    1286656,
+    1117898,
+    1260649
   ],
   "movies": [
-    {
-      "id": 420818,
-      "title": "The Lion King",
-      "original_title": "The Lion King",
-      "tagline": "The king has returned.",
-      "overview": "Simba idolizes his father, King Mufasa, and takes to heart his own royal destiny. But not everyone in the kingdom celebrates the new cub's arrival. Scar, Mufasa's brother—and former heir to the throne—has plans of his own. The battle for Pride Rock is ravaged with betrayal, tragedy and drama, ultimately resulting in Simba's exile. With help from a curious pair of newfound friends, Simba will have to figure out how to grow up and take back what is rightfully his.",
-      "homepage": "https://movies.disney.com/the-lion-king-2019",
-      "poster_path": "/dzBtMocZuJbjLOXvrl4zGYigDzh.jpg",
-      "backdrop_path": "/1TUg5pO1VZ4B0Q1amk3OlXvlpXV.jpg",
-      "release_date": "2019-07-12",
-      "runtime": 118,
-      "revenue": 1662020819,
-      "budget": 260000000,
-      "vote_average": 7.088,
-      "vote_count": 11076,
-      "genres": [
-        {
-          "id": 12,
-          "name": "Adventure"
-        },
-        {
-          "id": 18,
-          "name": "Drama"
-        },
-        {
-          "id": 10751,
-          "name": "Family"
-        },
-        {
-          "id": 16,
-          "name": "Animation"
-        }
-      ],
-      "production_companies": [
-        {
-          "id": 2,
-          "name": "Walt Disney Pictures"
-        },
-        {
-          "id": 7297,
-          "name": "Fairview Entertainment"
-        }
-      ],
-      "production_countries": [
-        {
-          "iso_3166_1": "US",
-          "name": "United States"
-        }
-      ],
-      "director": "Jon Favreau",
-      "cast": [
-        {
-          "id": 5294,
-          "name": "Chiwetel Ejiofor",
-          "character": "Scar (voice)",
-          "profile_path": "/kq5DDnqqofoRI0t6ddtRlsJnNPT.jpg"
-        },
-        {
-          "id": 84292,
-          "name": "John Oliver",
-          "character": "Zazu (voice)",
-          "profile_path": "/wI7LRInWUT3RgCByYx69wRMqgsy.jpg"
-        },
-        {
-          "id": 119589,
-          "name": "Donald Glover",
-          "character": "Simba (voice)",
-          "profile_path": "/jqVkQfeeEmdga1G0jpBwwXXwwSK.jpg"
-        },
-        {
-          "id": 15152,
-          "name": "James Earl Jones",
-          "character": "Mufasa (voice)",
-          "profile_path": "/sgc8yxYr8ecNn1TXjWXWx3wmUYA.jpg"
-        },
-        {
-          "id": 51878,
-          "name": "John Kani",
-          "character": "Rafiki (voice)",
-          "profile_path": "/g7tqg3q128a5O2qXMCwVnXsow9I.jpg"
-        },
-        {
-          "id": 1981,
-          "name": "Alfre Woodard",
-          "character": "Sarabi (voice)",
-          "profile_path": "/erXesg092Pi7SHKEK2UHeimPPKf.jpg"
-        },
-        {
-          "id": 14386,
-          "name": "Beyoncé",
-          "character": "Nala (voice)",
-          "profile_path": "/c3uLX5V71MCt44akUsllSO1y1wR.jpg"
-        },
-        {
-          "id": 1828695,
-          "name": "JD McCrary",
-          "character": "Young Simba (voice)",
-          "profile_path": "/htmTGqA0yASNdMefUuQrTLfLMvs.jpg"
-        },
-        {
-          "id": 1915962,
-          "name": "Shahadi Wright Joseph",
-          "character": "Young Nala (voice)",
-          "profile_path": "/aOIwpf4CaXxzzBMowzKjJ9ieinu.jpg"
-        },
-        {
-          "id": 1218219,
-          "name": "Penny Johnson Jerald",
-          "character": "Sarafina (voice)",
-          "profile_path": "/hv0eISflcwdUq0hsbalk2EnfctQ.jpg"
-        }
-      ],
-      "trailer": {
-        "key": "7TavVZMewpY",
-        "name": "Official Trailer",
-        "site": "YouTube",
-        "type": "Trailer"
-      }
-    },
     {
       "id": 1003596,
       "title": "Avengers: Doomsday",
@@ -158,12 +133,13 @@
       "homepage": "https://movies.disney.com/avengers-doomsday",
       "poster_path": "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
       "backdrop_path": "/tXNt66khUBZcusc22INKCeGRr4l.jpg",
-      "release_date": "2026-12-15",
+      "release_date": "2026-12-16",
       "runtime": 152,
-      "revenue": 173300000,
+      "revenue": 1100000000,
       "budget": 400000000,
-      "vote_average": 6.657,
-      "vote_count": 618,
+      "vote_average": 6.603,
+      "vote_count": 1190,
+      "popularity": 1570.7845,
       "genres": [
         {
           "id": 878,
@@ -199,11 +175,12 @@
         }
       ],
       "director": "Joe Russo",
+      "director_id": 19272,
       "cast": [
         {
           "id": 3223,
           "name": "Robert Downey Jr.",
-          "character": "Victor von Doom  / Doctor Doom",
+          "character": "Victor von Doom",
           "profile_path": "/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg"
         },
         {
@@ -221,7 +198,7 @@
         {
           "id": 1253360,
           "name": "Pedro Pascal",
-          "character": "Reed Richards / Mister Fantastic",
+          "character": "Reed Richards / Mr. Fantastic",
           "profile_path": "/oKcMbVn0NJTNzQt0ClKKvVXkm60.jpg"
         },
         {
@@ -259,6 +236,18 @@
           "name": "Wyatt Russell",
           "character": "John Walker",
           "profile_path": "/zIldBzXdBWskPZB7x35G2hYEVDo.jpg"
+        },
+        {
+          "id": 38673,
+          "name": "Channing Tatum",
+          "character": "Remy LaBeau / Gambit",
+          "profile_path": "/4TpgnS6l8YUXSne9Av9nda6mjxY.jpg"
+        },
+        {
+          "id": 1489211,
+          "name": "Simu Liu",
+          "character": "Shang-Chi",
+          "profile_path": "/cCx2OghLj9KN73oyRZe92i2p3Ih.jpg"
         }
       ],
       "trailer": {
@@ -266,7 +255,49 @@
         "name": "Final Trailer",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": {
+        "id": 86311,
+        "name": "The Avengers Collection",
+        "poster_path": "/yFSIUVTCvgYrpalUktulvk3Gi5Y.jpg",
+        "backdrop_path": "/2UNUv4NJdC36E5myDHACBJ99EwL.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": null,
+      "reviews": [
+        {
+          "id": "6b231998f7bc68c82740aa58",
+          "author": "Chris Sawin",
+          "rating": 7,
+          "content": "If *Avengers: Infinity War* and *Avengers: Endgame* are viewed as Dr. Frankenstein, then *Avengers: Doomsday* is Frankenstein’s Monster. *Doomsday* is killing off beloved characters and destroying universes with Dr. Doom at the helm deciding who and what survives. What he is building feels like a blatant metaphor for where the MCU is headed: steamrolling the majority of the past and making room for the present and future.\r\n\r\n*Avengers: Doomsday* is clunky at times with dark, undecipherable visuals, but it corrects course and stitches itself into a breathtaking and genre-changing sendoff for the MCU multiverse as we know it.\r\n\r\nhttps://bit.ly/DayofDoom",
+          "created_at": "2026-12-16T23:07:04Z",
+          "url": "https://www.themoviedb.org/review/6b231998f7bc68c82740aa58"
+        },
+        {
+          "id": "6b23b1ff25b374678030de65",
+          "author": "ianrathbone",
+          "rating": 5,
+          "content": "#filmreviewhaiku\r\n\r\nToo big to get right / With Infinity War's tools / Less heart than it should\r\n\r\nThe film got going straight away with no messing around. Cameos from the past, and this is certainly the start of a truly cinematic culmination of the last 26 years of Marvel movies. It's a hard task with unmerciful expectations at stake. How do you give everyone their screen time and story progression? A lot gets sidelined.",
+          "created_at": "2026-12-17T09:57:19Z",
+          "url": "https://www.themoviedb.org/review/6b23b1ff25b374678030de65"
+        },
+        {
+          "id": "6b2474d63797d2d8f624560a",
+          "author": "Harish Napa Janakiraman",
+          "rating": 9,
+          "content": "This two and a half hour superhero epic takes a remarkably bold, unexpected leap that completely resets the direction of the entire franchise. Rather than playing it safe with a predictable retread of past victories, the story pivots into startling narrative territory filled with genuine surprises, weaving the clash of universes and the threat of Doctor Doom into a darker, more unpredictable chapter that feels genuinely fresh and consequential.\r\n\r\nChris Evans is simply stunning as Steve Rogers, bringing commanding heart, emotional gravity, and quiet conviction that anchors the film's biggest dramatic turns. Robert Downey Jr. makes a striking, unsettling shift as Victor von Doom, playing a calculating and ego driven force completely distinct from his past heroics. Chris Hemsworth brings fierce warrior intensity back to Thor, while Pedro Pascal as Reed Richards, Anthony Mackie as Sam Wilso",
+          "created_at": "2026-12-17T23:48:38Z",
+          "url": "https://www.themoviedb.org/review/6b2474d63797d2d8f624560a"
+        },
+        {
+          "id": "6b24b458450883b8d60cd83f",
+          "author": "exelleromt666666732",
+          "rating": null,
+          "content": "The movie is incredible. The visuals, sound effects, story, characters and the acting in general is extraordinary. Doom was well portrayed throughout the movie on how he's the grand mastermind of all of the pain and annihilation and destruction, all of that. Each character had their own screen time, they were all well scripted and well interactive. This movie has nearly shed tears in my eyes. Absolutely a 10/10.",
+          "created_at": "2026-12-18T04:19:44Z",
+          "url": "https://www.themoviedb.org/review/6b24b458450883b8d60cd83f"
+        }
+      ]
     },
     {
       "id": 1170608,
@@ -279,18 +310,23 @@
       "backdrop_path": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
       "release_date": "2026-12-15",
       "runtime": 151,
-      "revenue": 0,
-      "budget": 200000000,
-      "vote_average": 7.343,
-      "vote_count": 316,
+      "revenue": 181001145,
+      "budget": 250000000,
+      "vote_average": 7.46,
+      "vote_count": 643,
+      "popularity": 399.3686,
       "genres": [
         {
           "id": 878,
           "name": "Science Fiction"
         },
         {
-          "id": 12,
-          "name": "Adventure"
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 28,
+          "name": "Action"
         }
       ],
       "production_companies": [
@@ -314,6 +350,7 @@
         }
       ],
       "director": "Denis Villeneuve",
+      "director_id": 137427,
       "cast": [
         {
           "id": 1190668,
@@ -325,37 +362,19 @@
           "id": 505710,
           "name": "Zendaya",
           "character": "Chani",
-          "profile_path": "/cc5gOrkI2vO1sAWynTjCJ1S9qIn.jpg"
+          "profile_path": "/3WdOloHpjtjL96uVOhFRRCcYSwq.jpg"
         },
         {
           "id": 117642,
           "name": "Jason Momoa",
-          "character": "Hayt",
+          "character": "Hayt / Duncan Idaho",
           "profile_path": "/rsdpJXHtKDq4oAlWQyF01N4neBV.jpg"
         },
         {
           "id": 1373737,
           "name": "Florence Pugh",
-          "character": "Princess Irulan",
+          "character": "Empress Irulan",
           "profile_path": "/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg"
-        },
-        {
-          "id": 933238,
-          "name": "Rebecca Ferguson",
-          "character": "Lady Jessica",
-          "profile_path": "/lJloTOheuQSirSLXNA3JHsrMNfH.jpg"
-        },
-        {
-          "id": 4812,
-          "name": "Isaach de Bankolé",
-          "character": "Farok",
-          "profile_path": "/aGjABQBgTA3tduuh54hzWx0aQ44.jpg"
-        },
-        {
-          "id": 44079,
-          "name": "Charlotte Rampling",
-          "character": "Reverend Mother Mohiam",
-          "profile_path": "/7fhg5FCcl0VfYERP5D0unpybqgx.jpg"
         },
         {
           "id": 1397778,
@@ -367,13 +386,43 @@
           "id": 11288,
           "name": "Robert Pattinson",
           "character": "Scytale",
-          "profile_path": "/aQr7LOIBe15krp0SMbtKAEVUGrT.jpg"
+          "profile_path": "/3qZ09UE7lN6AtorfXFRYpEtSY93.jpg"
+        },
+        {
+          "id": 1406066,
+          "name": "Dave Whitehead",
+          "character": "Guild Navigator (voice)",
+          "profile_path": "/gz9c12TKVvIyAxnDZXic6JGxoVg.jpg"
+        },
+        {
+          "id": 4070075,
+          "name": "Ida Brooke",
+          "character": "Ghanima",
+          "profile_path": "/e9kGzuYnYRMvRcPo0tBmIV2Phhy.jpg"
+        },
+        {
+          "id": 1722814,
+          "name": "Nakoa-Wolf Momoa",
+          "character": "Leto",
+          "profile_path": "/y5dhw5L3M0ZVgaJm7qA67cQGOsJ.jpg"
         },
         {
           "id": 3810,
           "name": "Javier Bardem",
           "character": "Stilgar",
           "profile_path": "/zfRID0jx8DKBluPGU9xtk9sZWUt.jpg"
+        },
+        {
+          "id": 4812,
+          "name": "Isaach de Bankolé",
+          "character": "Farok",
+          "profile_path": "/aGjABQBgTA3tduuh54hzWx0aQ44.jpg"
+        },
+        {
+          "id": 44079,
+          "name": "Charlotte Rampling",
+          "character": "Reverend Mother Helen Gaius Mohiam",
+          "profile_path": "/7fhg5FCcl0VfYERP5D0unpybqgx.jpg"
         }
       ],
       "trailer": {
@@ -381,23 +430,217 @@
         "name": "Final Trailer",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": {
+        "id": 726871,
+        "name": "Dune Collection",
+        "poster_path": "/lxIGYkpvYjLtYtZH684AQft0FhD.jpg",
+        "backdrop_path": "/ygVSGv86R0BTOKJIb8RQ1sFxs4q.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": null,
+      "reviews": [
+        {
+          "id": "6b1b04d31cea7e06cf74875f",
+          "author": "Manuel São Bento",
+          "rating": 8,
+          "content": "Check out my full review @ https://movieswetextedabout.com/dune-part-three-movie-review-denis-villeneuve-closes-his-trilogy-with-its-boldest-chapter/\r\n\r\nRating: A-\r\n\r\nDUNE: PART THREE might be the weakest installment of Denis Villeneuve’s sci-fi epic saga, but it’s still a remarkable blockbuster from a filmmaker who refuses to play it safe. Watching the trilogy’s hero become the very nightmare he once feared is as haunting as it is compelling, and Timothée Chalamet makes every bit of that tragedy believable. Zendaya gives Chani a fire and purpose that turn her into one of the films’ most fascinating characters, while Jason Momoa and Robert Pattinson bring two very different kinds of mystery to the palace. Linus Sandgren keeps Arrakis looking like nothing else in cinema, a true cinematic experience worthy of watching on IMAX. It’s darker, heavier, and more demanding than what came before,",
+          "created_at": "2026-12-10T20:00:19Z",
+          "url": "https://www.themoviedb.org/review/6b1b04d31cea7e06cf74875f"
+        },
+        {
+          "id": "6b220177286557222c8e1547",
+          "author": "Harish Napa Janakiraman",
+          "rating": 8,
+          "content": "The science fiction epic brings Denis Villeneuve's trilogy to a grand, visually staggering close, jumping eighteen years forward as Paul Atreides rules a war torn cosmos haunted by the consequences of his rise. Denis Villeneuve's signature filmmaking style remains undeniable, delivering towering visual scale, meticulous world building, and awe inspiring set pieces that demand the biggest screen possible. Linus Sandgren's breathtaking cinematography and Hans Zimmer's thunderous, deeply immersive score work in complete harmony, creating an unforgettable sensory experience from start to finish.\r\n\r\nTimothée Chalamet brings haunted intensity and weariness to an older, conflicted Paul, while Zendaya delivers a fierce, emotionally grounded turn as Chani, now leading a rebellion against his rule. Jason Momoa makes a compelling return as Hayt alongside Anya Taylor Joy as Alia and Robert Pattinson",
+          "created_at": "2026-12-16T03:11:52Z",
+          "url": "https://www.themoviedb.org/review/6b220177286557222c8e1547"
+        },
+        {
+          "id": "6b2aed5632b4d81b5a747707",
+          "author": "selfbuddha",
+          "rating": null,
+          "content": "In the fight of the holiness against the so called Peace of the evil Prophet, fear is a mind killer. See the path...",
+          "created_at": "2026-12-22T21:36:27Z",
+          "url": "https://www.themoviedb.org/review/6b2aed5632b4d81b5a747707"
+        },
+        {
+          "id": "6b2bb470c52bfa660bb4516d",
+          "author": "CinemaSerf",
+          "rating": 6,
+          "content": "About half an hour into this, I wondered if this was part four and I had missed a film. Almost two decades have passed since the coup that deposed Christopher Walken, and in the intervening years \"Paul\" (Timothée Chalamet) has become something of a reclusive, brutal and zealous emperor married, at very much arms length, to \"Irulan\" (Florence Pugh) who still seems to be under the influence of the reverend mother (Charlotte Rampling - why isn't she a dame?). We also get to meet his new sibling \"Alia\" (Anya Taylor-Joy) who is almost as megalomaniac as her brother has become, and are soon caught up in complex conspiracy that involves an enigmatic capsule-dwelling navigator and the even more untrustworthy shape-shifter \"Scytale\" (Robert Pattinson). All the while, \"Chani\" (Zendaya) and her \"Fremen\" are continuing to fight a guerilla war from the desert and \"Hayt\" (Jason Momoa) is in the palace",
+          "created_at": "2026-12-23T11:45:53Z",
+          "url": "https://www.themoviedb.org/review/6b2bb470c52bfa660bb4516d"
+        }
+      ]
+    },
+    {
+      "id": 1457866,
+      "title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+      "original_title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+      "tagline": "Penniless, pitiless... principled.",
+      "overview": "Eight years after the events of Once Upon a Time in... Hollywood, Cliff Booth returns to a changing Los Angeles. Now working as a fixer in the shadows of the Hollywood studio system, Cliff finds himself entangled in a dangerous web of secrets, crimes and betrayals that will test everything he knows about loyalty and survival.",
+      "homepage": "https://www.cliffboothfilm.com",
+      "poster_path": "/thX8Rs7nfgmPHfCgjoFuRovy49l.jpg",
+      "backdrop_path": "/kfbJCBrhrC7eoFVyx0npbvMD9So.jpg",
+      "release_date": "2026-11-25",
+      "runtime": 141,
+      "revenue": 0,
+      "budget": 200000000,
+      "vote_average": 7.7,
+      "vote_count": 78,
+      "popularity": 28.3103,
+      "genres": [
+        {
+          "id": 53,
+          "name": "Thriller"
+        },
+        {
+          "id": 35,
+          "name": "Comedy"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 178464,
+          "name": "Netflix"
+        },
+        {
+          "id": 81,
+          "name": "Plan B Entertainment"
+        },
+        {
+          "id": 5,
+          "name": "Columbia Pictures"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "David Fincher",
+      "director_id": 7467,
+      "cast": [
+        {
+          "id": 287,
+          "name": "Brad Pitt",
+          "character": "Cliff Booth",
+          "profile_path": "/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg"
+        },
+        {
+          "id": 1133349,
+          "name": "Elizabeth Debicki",
+          "character": "Karen Crosby",
+          "profile_path": "/sJxj44aKdY0pjSIgnxBgMWLrQmw.jpg"
+        },
+        {
+          "id": 1894,
+          "name": "Scott Caan",
+          "character": "Charlie Peters",
+          "profile_path": "/hX5X4K7BfzOOGcxiNQ24EpPZrfC.jpg"
+        },
+        {
+          "id": 1639847,
+          "name": "Yahya Abdul-Mateen II",
+          "character": "Hot Rod Harrison",
+          "profile_path": "/38D1WYFVUlcuaVvMbyFvctrDlDR.jpg"
+        },
+        {
+          "id": 17832,
+          "name": "Carla Gugino",
+          "character": "Toni Becka",
+          "profile_path": "/dAqGOsHSzlP6RhaUURX2NrwITaq.jpg"
+        },
+        {
+          "id": 27811,
+          "name": "Peter Weller",
+          "character": "Gus Booth",
+          "profile_path": "/mVRJX38zabRadVPJe0XOTObVzhp.jpg"
+        },
+        {
+          "id": 4946987,
+          "name": "Matt Groove",
+          "character": "Eddie Verdusco",
+          "profile_path": "/hXRrRlaGVJoTZJhc91EgqaejO7X.jpg"
+        },
+        {
+          "id": 1437828,
+          "name": "JB Tadena",
+          "character": "Fernando Verdusco",
+          "profile_path": "/s8lHuO8F75rWxI0RCS9wfb56mON.jpg"
+        },
+        {
+          "id": 1453680,
+          "name": "Corey Fogelmanis",
+          "character": "Joey",
+          "profile_path": "/rgguWL7TKDJbCz6e55gZltH3Vxf.jpg"
+        },
+        {
+          "id": 966306,
+          "name": "Karren Karagulian",
+          "character": "Chicken Hawk",
+          "profile_path": "/rxyx8OFgShe0Kolptm5LpbsOUJj.jpg"
+        },
+        {
+          "id": 18082,
+          "name": "Timothy Olyphant",
+          "character": "Jim Stacy",
+          "profile_path": "/ccQzw9I1BYBv0HHVJr4cvAWjtkI.jpg"
+        },
+        {
+          "id": 75344,
+          "name": "Barry Livingston",
+          "character": "Assistant Director",
+          "profile_path": "/3zcKDmYcOv18c4VxIoPqLuQbmen.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "fJH-wfSXnWg",
+        "name": "Official Trailer #2",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": {
+        "id": 1458846,
+        "name": "Once Upon a Time in... Hollywood Collection",
+        "poster_path": "/ifmCtmyNsyMiQtM6d3JWdJtq4vQ.jpg",
+        "backdrop_path": "/pq5RKkvOLSteeqowOmPfBTGQKFr.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": null,
+      "reviews": [
+        {
+          "id": "6b0ad2ef8b988bde25615c78",
+          "author": "CinemaSerf",
+          "rating": 6,
+          "content": "\"Cliff\" (Brad Pitt) has seen his best days as an Hollywood stuntman ebb away and so now he makes a living as a small-time enforcer, cinema projectionist and barman whilst living with his elderly dad (Peter Weller). Unexpectedly, he gets a call from his agent sending him to see \"Crosby\" (Elizabeth Debicki) who wants him to do some work with action star \"Charlie Peters\" (Scott Caan). Now she's pretty vague about just what the work might be, and this actor has a reputation for doing all of his own stunts, so just what might they have up their sleeves for \"Cliff\"? Well that's what we find out as this perfectly engaging, but entirely forgettable, comedic feature weaves it's web of thriller, violence, romance and wise-cracking - alongside a very unfortunately brief role for a pig and a stock-car - before a denouement that might have come straight from \"Stormbreaker\" (2006). Now I didn't really",
+          "created_at": "2026-11-28T13:11:11Z",
+          "url": "https://www.themoviedb.org/review/6b0ad2ef8b988bde25615c78"
+        }
+      ]
     },
     {
       "id": 940009,
       "title": "Ray Gunn",
       "original_title": "Ray Gunn",
-      "tagline": "Detectives for hire. Seriously, please hire them.",
+      "tagline": "Everyone's a suspect.",
       "overview": "In Metropia, a gigantic city in an alternate future as seen from 1939, private eye Raymond Gunn is drawn into a case involving aliens, murder and a multimedia star named Venus Nova.",
       "homepage": "https://www.netflix.com/title/81756797",
       "poster_path": "/rpP29aOKpHy1FhX8OZQdUICEs2j.jpg",
-      "backdrop_path": "/hhBoWDKmq9u8V2qi0Rtm3XGiydn.jpg",
+      "backdrop_path": "/un5fEbM3dDqe4V5i0z7VjKX6kmA.jpg",
       "release_date": "2026-12-02",
       "runtime": 120,
       "revenue": 0,
       "budget": 150000000,
-      "vote_average": 8.032,
-      "vote_count": 62,
+      "vote_average": 7.9,
+      "vote_count": 287,
+      "popularity": 192.8071,
       "genres": [
         {
           "id": 16,
@@ -431,7 +674,7 @@
         },
         {
           "id": 59778,
-          "name": "A113"
+          "name": "A113 Productions"
         }
       ],
       "production_countries": [
@@ -445,6 +688,7 @@
         }
       ],
       "director": "Brad Bird",
+      "director_id": 7087,
       "cast": [
         {
           "id": 6807,
@@ -505,6 +749,18 @@
           "name": "Brad Bird",
           "character": "Gunsel / Musker (voice)",
           "profile_path": "/uk7cGqV5MYnbXmR6KDpN8iJ3O1x.jpg"
+        },
+        {
+          "id": 588972,
+          "name": "Kether Donohue",
+          "character": "Levity Love (voice)",
+          "profile_path": "/f1JMAIitNYTOYQCRgNtBGZYgaY1.jpg"
+        },
+        {
+          "id": 34982,
+          "name": "Jeff Bennett",
+          "character": "Rock la Rod (voice)",
+          "profile_path": "/6Fq3Q1e0Oz0j2J2fnFSl7fKCHd9.jpg"
         }
       ],
       "trailer": {
@@ -512,7 +768,52 @@
         "name": "Official Trailer #2",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/940009-ray-gunn/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 8,
+            "name": "Netflix",
+            "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "id": 1796,
+            "name": "Netflix Standard with Ads",
+            "logo_path": "/eGUwOOIxcazwEBxqJpSN5sWEu6V.png"
+          }
+        ],
+        "rent": [],
+        "buy": []
+      },
+      "reviews": [
+        {
+          "id": "6b1c1457dabba9977af8d527",
+          "author": "Manuel São Bento",
+          "rating": 8,
+          "content": "Check out my full review @ https://www.manuelsbento.com/ray-gunn-2026-brad-bird-builds-a-dazzling-retro-futuristic-world-for-kids-and-adults-alike/\r\n\r\nRating: B+\r\n\r\nRAY GUNN shows that Brad Bird's long-held dream was worth waiting for. Metropia is a dazzling retro-futuristic playground, and the filmmaker fills it with the kind of inventive, joyful action few filmmakers can still pull off, carried by Michael Giacchino's swinging score. Tom Waits steals every scene he's in, while Sam Rockwell and Scarlett Johansson turn a gumshoe case into a genuinely charming love story. Its look at discrimination and inequality deserved a bigger finish, but this is still a smart, heartfelt noir that treats kids and grown-ups as equals. I went in excited and came out more than satisfied, and for a dream three decades in the making, I really couldn't ask for more.",
+          "created_at": "2026-12-11T15:18:47Z",
+          "url": "https://www.themoviedb.org/review/6b1c1457dabba9977af8d527"
+        },
+        {
+          "id": "6b26d652cce197f4364b316e",
+          "author": "agent42",
+          "rating": null,
+          "content": "Loved it - a breath of fresh air, from that future past.  \r\nWorth waiting for,   \r\nThe director's dream was absolutely a treat to watch",
+          "created_at": "2026-12-19T19:09:10Z",
+          "url": "https://www.themoviedb.org/review/6b26d652cce197f4364b316e"
+        },
+        {
+          "id": "6b28dcf32f044bed8a74438d",
+          "author": "Nick",
+          "rating": 8,
+          "content": "I’m gonna need Brad Bird to explain why he thought I could follow a murder mystery while I was busy looking at literally everything in the background. I absolutely loved the whole retro-futuristic look of Metropia, and Sam Rockwell and Tom Waits are such a fun pairing. I do think the mystery gets a little too complicated for its own good, and I felt those two hours toward the end, but I’d happily watch these two work another case.",
+          "created_at": "2026-12-21T08:01:55Z",
+          "url": "https://www.themoviedb.org/review/6b28dcf32f044bed8a74438d"
+        }
+      ]
     },
     {
       "id": 969681,
@@ -527,8 +828,9 @@
       "runtime": 145,
       "revenue": 2533083000,
       "budget": 225000000,
-      "vote_average": 8.41,
-      "vote_count": 7697,
+      "vote_average": 8.4,
+      "vote_count": 7830,
+      "popularity": 253.8722,
       "genres": [
         {
           "id": 878,
@@ -568,12 +870,13 @@
         }
       ],
       "director": "Destin Daniel Cretton",
+      "director_id": 1144604,
       "cast": [
         {
           "id": 1136406,
           "name": "Tom Holland",
           "character": "Peter Parker / Spider-Man",
-          "profile_path": "/jXNUz2higjqhQhf10TV9lMyJSce.jpg"
+          "profile_path": "/5OK84Wn1bIEIThFKcVoaN087mLj.jpg"
         },
         {
           "id": 1590797,
@@ -591,7 +894,7 @@
           "id": 505710,
           "name": "Zendaya",
           "character": "MJ",
-          "profile_path": "/cc5gOrkI2vO1sAWynTjCJ1S9qIn.jpg"
+          "profile_path": "/3WdOloHpjtjL96uVOhFRRCcYSwq.jpg"
         },
         {
           "id": 1649152,
@@ -628,6 +931,18 @@
           "name": "Marisa Tomei",
           "character": "May Parker",
           "profile_path": "/fj6t3XEXFTfA3mxicQAK3uZDdow.jpg"
+        },
+        {
+          "id": 3489,
+          "name": "Naomi Watts",
+          "character": "E.V. (voice)",
+          "profile_path": "/7ysvff7ZhW388SIh2YjQ0XIryOn.jpg"
+        },
+        {
+          "id": 829372,
+          "name": "Michael Mando",
+          "character": "Mac Gargan / Scorpion",
+          "profile_path": "/gvM2wG66bjEpiirdeQdyG9EzUfv.jpg"
         }
       ],
       "trailer": {
@@ -635,7 +950,537 @@
         "name": "Final Trailer (Peter’s Journey)",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": {
+        "id": 531241,
+        "name": "Spider-Man (MCU) Collection",
+        "poster_path": "/nogV4th2P5QWYvQIMiWHj4CFLU9.jpg",
+        "backdrop_path": "/kPzNNNvdcXfQHqa8wf2pHT5rYs5.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/969681-spider-man-brand-new-day/watch?locale=US",
+        "flatrate": [],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          },
+          {
+            "id": 331,
+            "name": "FlixFling",
+            "logo_path": "/hkw2s2Su8EyifB9EbbQP64Fj1xA.png"
+          },
+          {
+            "id": 538,
+            "name": "Plex",
+            "logo_path": "/blAEhvx3XX8sV0fFVFk88FFjubs.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "6a68a88e728b93dbab812337",
+          "author": "Manuel São Bento",
+          "rating": 9,
+          "content": "Rewatched for the Once Upon a Franchise podcast. Listen to the full episode here: https://open.spotify.com/episode/6s9YWME7LGyWLDIb9KeHM1?si=3KMIrZe9Tj-2A3k1EfIXVA\r\n\r\nRating: A\r\n\r\nSPIDER-MAN: BRAND NEW DAY had every excuse to become a bloated victory lap for the MCU’s biggest names, and instead it’s the most emotionally mature, personal Peter Parker story we’ve gotten yet. It uses its sprawling cast as tools in service of one aching question about isolation, identity, and what it costs to keep pretending you don’t need anyone. Tom Holland has never been better, Sadie Sink announces herself as a genuine star, and Destin Daniel Cretton delivers his most confident work, backed by some of the best Spidey action I’ve ever seen and a beautifully melancholic Michael Giacchino score. Top-tier MCU.",
+          "created_at": "2026-07-28T13:03:10Z",
+          "url": "https://www.themoviedb.org/review/6a68a88e728b93dbab812337"
+        },
+        {
+          "id": "6a6bb36be055bb37bb4796ee",
+          "author": "nkuk",
+          "rating": 5,
+          "content": "The name \"Brand New Day\" is very much a misnomer, there is nothing new in this film, you've seen it all before.\r\n\r\nThe film REALLY drags, is boring and I zoned out multiple times, the film didn't hold my attention at all. It feels like its twice the length of its runtime it goes on, and on, and on, and on.\r\n\r\nI think that Spiderman worked better when it was separate from the MCU shared universe goofiness, there is some really cringy MCU stuff shoehorned in.\r\n\r\nNot a bad film, its a perfectly competent routine superhero film, the heroes are introduced, the villain is introduced, then the superhero wins, same plot as every superhero film. I was hoping for something Brand New - it did not deliver.",
+          "created_at": "2026-07-30T20:26:19Z",
+          "url": "https://www.themoviedb.org/review/6a6bb36be055bb37bb4796ee"
+        },
+        {
+          "id": "6a6bf2a8b742963db164defb",
+          "author": "Sejian",
+          "rating": 4,
+          "content": "I enjoyed this, but I have a few glaring issues.\r\n\r\nSPOILERS AHEAD:\r\n\r\n1. How many times are we gonna do this !@#$ where folks don't say what the !@#$ their problem is? We spent half of the movie with Jean terrorizing Peter simply because he got in her way. At no point does she think to reason with him and say, \"DEM MOFOS HAVE MY MOFO-ING SISTER, YOU MOFO-ING ARSEHOLE!\" Really? Really? We \"SSAAVVVEEE MMAAAAAARRRRRRTTTTHHHHAAAAA\"-ing this up again?\r\n2. Damage Control has been out of control since WandaVision and Ms. Marvel. How the flying !@#$ are they still operating without oversight? Furthermore, how the !@#$ is Metzger still on the loose? It's like Kingpin at the end of Daredevil Season 2: a whole bunch of philosophical bull!@#$, and no justice. No justice for Sara, no justice for Jean, no justice for Metzger's crimes.\r\n3. I don't accept \"small potatoes\" excuses. Were the events of Da",
+          "created_at": "2026-07-31T00:56:08Z",
+          "url": "https://www.themoviedb.org/review/6a6bf2a8b742963db164defb"
+        },
+        {
+          "id": "6a6ed3318244d774930c16ca",
+          "author": "GenerationofSwine",
+          "rating": 7,
+          "content": "Haven't seen a Marvel Movie in a long time, haven't really wanted to either.  Last one I saw was Spider-Man... which I think is the case with a lot of people.  Tom Holland is carrying what is left of a once great franchise now in it's death throws, lost in an attempt to court the nonexistent \"modern audience.\"  But that's what happens when you sacrifice your fanbase on the altar of the woke gods, you end up making movies no one wants to see by trashing the franchises everyone loved.  \r\n\r\nAnd now Tom Holland is left carrying the weight of it.\r\n\r\nSo, what was the movie like?  Well, it was badly in need of an editor. This is one of those movies where the directors cut should make it shorter not longer.  The pacing sort of sucked, there were cameos in it that didn't need to be in it.    The side story of Spidey leveling up didn't need to be in it. The police captain didn't need to be in it. ",
+          "created_at": "2026-08-02T05:18:41Z",
+          "url": "https://www.themoviedb.org/review/6a6ed3318244d774930c16ca"
+        }
+      ]
+    },
+    {
+      "id": 1368337,
+      "title": "The Odyssey",
+      "original_title": "The Odyssey",
+      "tagline": "Defy the gods.",
+      "overview": "Odysseus, the legendary King of Ithaca, embarks on a long and perilous journey home following the Trojan War. Throughout his voyage, he is forced to confront the whims of gods, mythological monsters, and trials that stretch both his cunning and his humanity to the breaking point.",
+      "homepage": "https://www.universalpictures.com/movies/the-odyssey",
+      "poster_path": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+      "backdrop_path": "/iDiTY1wA35YWzTmXLTtqaxtN6tc.jpg",
+      "release_date": "2026-07-15",
+      "runtime": 173,
+      "revenue": 1812328310,
+      "budget": 250000000,
+      "vote_average": 8.046,
+      "vote_count": 6273,
+      "popularity": 142.4666,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 33,
+          "name": "Universal Pictures"
+        },
+        {
+          "id": 9996,
+          "name": "Syncopy"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "GB",
+          "name": "United Kingdom"
+        },
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Christopher Nolan",
+      "director_id": 525,
+      "cast": [
+        {
+          "id": 1892,
+          "name": "Matt Damon",
+          "character": "Odysseus",
+          "profile_path": "/aCvBXTAR9B1qRjIRzMBYhhbm1fR.jpg"
+        },
+        {
+          "id": 1136406,
+          "name": "Tom Holland",
+          "character": "Telemachus",
+          "profile_path": "/5OK84Wn1bIEIThFKcVoaN087mLj.jpg"
+        },
+        {
+          "id": 1813,
+          "name": "Anne Hathaway",
+          "character": "Penelope",
+          "profile_path": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg"
+        },
+        {
+          "id": 11288,
+          "name": "Robert Pattinson",
+          "character": "Antinous",
+          "profile_path": "/3qZ09UE7lN6AtorfXFRYpEtSY93.jpg"
+        },
+        {
+          "id": 1227717,
+          "name": "Himesh Patel",
+          "character": "Eurylochus",
+          "profile_path": "/icqsXLmU0FxBGTv63kkA0GcrecO.jpg"
+        },
+        {
+          "id": 6885,
+          "name": "Charlize Theron",
+          "character": "Calypso",
+          "profile_path": "/gd7ShD0yt4bsR2STeQ19KQ6hvXL.jpg"
+        },
+        {
+          "id": 5723,
+          "name": "John Leguizamo",
+          "character": "Eumaeus",
+          "profile_path": "/kwYCdxTlDh9zauUCg4mp2XTCQTw.jpg"
+        },
+        {
+          "id": 1978406,
+          "name": "Travis Scott",
+          "character": "Bard",
+          "profile_path": "/eBdm7HQS6lLGg4BocgfoJ5qB9yp.jpg"
+        },
+        {
+          "id": 1154054,
+          "name": "Corey Hawkins",
+          "character": "Polybus",
+          "profile_path": "/habqxQgt2ouTrrrjpbTfL6YVH7C.jpg"
+        },
+        {
+          "id": 84706,
+          "name": "Jarreth J. Merz",
+          "character": "Leodes",
+          "profile_path": "/ze8WDEujZmTXdCLcUy0IaymwlcS.jpg"
+        },
+        {
+          "id": 1008750,
+          "name": "Niko Nicotera",
+          "character": "Peisander",
+          "profile_path": "/ffSAiwXMmvQP1vJuPguLznNpPOI.jpg"
+        },
+        {
+          "id": 27578,
+          "name": "Elliot Page",
+          "character": "Sinon",
+          "profile_path": "/nXO8DE4biVXY4UDYP0NdIY1zvXS.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "AyIZ9tiiN8I",
+        "name": "Official Countdown Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1368337-the-odyssey/watch?locale=US",
+        "flatrate": [],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "6a55abb707cf27ca7fcf26ba",
+          "author": "MovieGuys",
+          "rating": 4,
+          "content": "Monty Python couldn't improve on this. Suffice to say, someone doesn't know their classical Greek history/mythology too well. They have excavated remains from the site of Troy and undertaken facial recreations. Would it surprise anyone to know they look Greek? Would it surprise anyone, too, to know the main figures of Homer's work, are described clearly, as Greek?\r\n\r\nUpsides include reasonable if at times miscast acting, great sets, okay action and top locations.\r\n\r\nIn summary, I wonder what actual Greeks make of this re imagining of their proud heritage? For me, what I can say the past is what it is, not what revisionists want it to be. Enough said.",
+          "created_at": "2026-07-14T03:23:35Z",
+          "url": "https://www.themoviedb.org/review/6a55abb707cf27ca7fcf26ba"
+        },
+        {
+          "id": "6a57bb188acab94fa30511d1",
+          "author": "Manuel São Bento",
+          "rating": 10,
+          "content": "Check out my full review @ https://www.manuelsbento.com/the-odyssey-2026-christopher-nolans-most-faithful-epic-is-also-his-most-ambitious-one/\r\n\r\nRating: A+ (updated after second viewing)\r\n\r\nTHE ODYSSEY is a maximalist, deeply faithful adaptation of Homer's poem that somehow ends on a quiet, contemplative note despite everything it throws at you along the way. Completely unafraid of its own scale and scope, it's ten years of war, myth, and horror (!) woven into the story so tightly that the whole thing paradoxically feels more grounded, not less. An astonishingly stacked ensemble led by a phenomenal Matt Damon, deceptively convincing practical effects, and filmmaking craft firing on every level. Ludwig Göransson's score alone is worth the ticket. Easily one of the best theatrical experiences of the year. This is Christopher Nolan at his most alive.\r\n\r\nSECOND VIEWING:\r\n\r\nJust rewatched TH",
+          "created_at": "2026-07-15T16:53:44Z",
+          "url": "https://www.themoviedb.org/review/6a57bb188acab94fa30511d1"
+        },
+        {
+          "id": "6a5a45359163f0f6e3b855d8",
+          "author": "AlphaLucifer",
+          "rating": 1,
+          "content": "The hype was massive, the crowd was packed, but the boredom in the theatre at the end credits said it all. A 172-minute film felt like it was a 6+ hour watch. This isn’t a respectful adaptation of Homer’s epic; it’s a bloated, self-important disaster that butchers the source material, erases Greek identity, and rams woke DEI nonsense down your throat while delivering some of the worst big-name acting I’ve seen in years. Right from the opener, it was clear Nolan had zero interest in Homer’s actual text. Instead of going back to the original Greek or a faithful classic translation, he based the whole thing on Emily Wilson’s modern, feminist-slanted version, that crappy, agenda-driven reinterpretation that twists the poem’s language, downplays traditional heroism, and injects contemporary gender politics. No wonder the soul is missing. **_The Odyssey_** is the foundational poem of Western c",
+          "created_at": "2026-07-17T15:07:33Z",
+          "url": "https://www.themoviedb.org/review/6a5a45359163f0f6e3b855d8"
+        },
+        {
+          "id": "6a5b38243e980640f259175c",
+          "author": "jwtx",
+          "rating": null,
+          "content": "This has to be the best movie theater experience I’ve ever had. I unfortunately couldn’t see it in 70MM IMAX as Houston doesn’t have one and didn’t want to drive to San Antonio. I watched it in standard IMAX at Regal Lonestar 12 minutes from home. I’m a Nolan fan but not everything he’s done has been great. The passing in this movie is amazing. I was waiting for a slow part in the movie to go the bathroom but it just kept going and kept you hooked. I’ve seen all the negative reactions of this film from stupid people making stuff up without watching it. I’m in a smaller area north of Houston and a lot of us aren’t liberal but also not crazy right like the small vocal idiots are. Homers Epic was literally Epic. Nolan out did himself on this one.",
+          "created_at": "2026-07-18T08:24:04Z",
+          "url": "https://www.themoviedb.org/review/6a5b38243e980640f259175c"
+        }
+      ]
+    },
+    {
+      "id": 1117898,
+      "title": "The Cat in the Hat",
+      "original_title": "The Cat in the Hat",
+      "tagline": "The cat's out of the bag.",
+      "overview": "Assigned his toughest mission yet, the Cat must cheer up siblings Gabby and Sebastian as they adjust to life in a new town. Known for pushing boundaries, this agent of chaos must prove himself or risk losing his magical hat forever.",
+      "homepage": "https://www.catinthehatfilm.com",
+      "poster_path": "/mWN6knIVJ2o7eGwSm7mOgSCwNUc.jpg",
+      "backdrop_path": "/9QkFzfMS35nj21MMzqmLkfQq55a.jpg",
+      "release_date": "2026-10-31",
+      "runtime": 108,
+      "revenue": 93350114,
+      "budget": 86000000,
+      "vote_average": 7,
+      "vote_count": 77,
+      "popularity": 80.1914,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 10751,
+          "name": "Family"
+        },
+        {
+          "id": 35,
+          "name": "Comedy"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 31922,
+          "name": "DNEG"
+        },
+        {
+          "id": 180651,
+          "name": "Dr. Seuss Enterprises"
+        },
+        {
+          "id": 257419,
+          "name": "Warner Bros. Pictures Animation"
+        },
+        {
+          "id": 173279,
+          "name": "A Stern Talking To"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "GB",
+          "name": "United Kingdom"
+        },
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Erica Rivinoja",
+      "director_id": 1229796,
+      "cast": [
+        {
+          "id": 19278,
+          "name": "Bill Hader",
+          "character": "Cat in the Hat (voice)",
+          "profile_path": "/qyT50vQ9PQIEctE1IxDTEsBKstU.jpg"
+        },
+        {
+          "id": 1912381,
+          "name": "Xochitl Gomez",
+          "character": "Gabby (voice)",
+          "profile_path": "/zCkrJ1bOPyO0Az3M5rp428lTrgN.jpg"
+        },
+        {
+          "id": 3516191,
+          "name": "Tiago Martinez",
+          "character": "Sebastian (voice)",
+          "profile_path": "/hqbi17NIqvNmBhI2KiazHtdpS8j.jpg"
+        },
+        {
+          "id": 1488236,
+          "name": "Matt Berry",
+          "character": "Waffles (voice)",
+          "profile_path": "/1UCAuXgzQfeANlLnZFVSuq0OFhR.jpg"
+        },
+        {
+          "id": 1745988,
+          "name": "Quinta Brunson",
+          "character": "Sherrie from HR (voice)",
+          "profile_path": "/1oEdBc88XAN3Z9n2pdNvH1XIT71.jpg"
+        },
+        {
+          "id": 1564920,
+          "name": "Bowen Yang",
+          "character": "Gary (voice)",
+          "profile_path": "/qzjyaEe7jjLaKSmzQ2dmtcjyCpe.jpg"
+        },
+        {
+          "id": 4808,
+          "name": "Giancarlo Esposito",
+          "character": "Mr. Hoogeboom (voice)",
+          "profile_path": "/MJOo4QZgMAb3y8QzOUDVFQusQZ.jpg"
+        },
+        {
+          "id": 59174,
+          "name": "America Ferrera",
+          "character": "Mom (Carmen) (voice)",
+          "profile_path": "/wbh7DIXy2ZOPcufeK2HUlYXP3YT.jpg"
+        },
+        {
+          "id": 1226294,
+          "name": "Paula Pell",
+          "character": "Patty (voice)",
+          "profile_path": "/aQZsAcaac2zzLBMhb15O2mrSrpx.jpg"
+        },
+        {
+          "id": 1394997,
+          "name": "Tituss Burgess",
+          "character": "The Psychic Narwhal (voice)",
+          "profile_path": "/aSgNPpLPp8Ou1X6qHdSP6Sq7Gju.jpg"
+        },
+        {
+          "id": 4097975,
+          "name": "Ryan Gaffney",
+          "character": "Pig in a Wig (voice)",
+          "profile_path": null
+        },
+        {
+          "id": 6603966,
+          "name": "Asha Marie",
+          "character": "Rosie (voice)",
+          "profile_path": null
+        }
+      ],
+      "trailer": {
+        "key": "tkZpcypT8Z4",
+        "name": "The Cat In The Hat x Hilary Duff “CATastrophe”",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1117898-the-cat-in-the-hat/watch?locale=US",
+        "flatrate": [],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 538,
+            "name": "Plex",
+            "logo_path": "/blAEhvx3XX8sV0fFVFk88FFjubs.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "6af52871d297aceddfd6759b",
+          "author": "tmdb91679611",
+          "rating": 10,
+          "content": "Dr. Seuss movies are often hard to make, largely due to how overly simplistic the stories themselves are. But Warner Bros.' *The Cat in the Hat* adaptation surprisingly did a phenomenal job adapting the book into a 1 hour and 47 minute feature film that took the message-which is to find joy even in the bleakest of moments-and made a funny, action-packed, and visually stunning production around it. The idea of the Cat working at a business that has animals entering the real world to help people get happier also helps make his \"home invasion\" feel less creepy, because this is literally his day-to-day job. I also really liked how the Institute for the Institution of Imagination and Inspiration, LLC. looked, especially with the bright color palettes and the exaggerated character designs for the different animals and creatures, including the Cat himself, Sherri from HR, the Cat's purple, dino",
+          "created_at": "2026-11-12T02:46:09Z",
+          "url": "https://www.themoviedb.org/review/6af52871d297aceddfd6759b"
+        }
+      ]
     },
     {
       "id": 1286656,
@@ -648,10 +1493,11 @@
       "backdrop_path": "/1lnnjBCRLZzKRhQipK5zm61YkPe.jpg",
       "release_date": "2026-11-06",
       "runtime": 128,
-      "revenue": 50910224,
+      "revenue": 52934677,
       "budget": 27000000,
       "vote_average": 8.1,
-      "vote_count": 220,
+      "vote_count": 280,
+      "popularity": 83.5426,
       "genres": [
         {
           "id": 18,
@@ -691,6 +1537,7 @@
         }
       ],
       "director": "Peter Farrelly",
+      "director_id": 7396,
       "cast": [
         {
           "id": 1496755,
@@ -751,6 +1598,18 @@
           "name": "Robert Morgan",
           "character": "Burgess Meredith",
           "profile_path": "/tRrpXOQOtKxNz702BGJ5KJhNtfL.jpg"
+        },
+        {
+          "id": 1187,
+          "name": "Saul Stein",
+          "character": "Sal",
+          "profile_path": "/bDRdpx2tzNfDrYpgbJzmjKz7kCF.jpg"
+        },
+        {
+          "id": 199298,
+          "name": "Trevor St. John",
+          "character": "Grant Bader",
+          "profile_path": "/hrBoF5u263objhRDuV7YCCLl7eH.jpg"
         }
       ],
       "trailer": {
@@ -758,110 +1617,86 @@
         "name": "Official Trailer 2",
         "site": "YouTube",
         "type": "Trailer"
-      }
-    },
-    {
-      "id": 1515392,
-      "title": "Bad Day",
-      "original_title": "Bad Day",
-      "tagline": "",
-      "overview": "On one of the worst and wildest days of her life, single mom Joy fights to keep one little promise to her daughter.",
-      "homepage": "https://www.netflix.com/title/81481306",
-      "poster_path": "/73tLeWhmuXxpLvAIkhvy94h5HQ.jpg",
-      "backdrop_path": "/rjZyftXMGmrMMxvbULQpacqhkSi.jpg",
-      "release_date": "2026-12-11",
-      "runtime": 103,
-      "revenue": 0,
-      "budget": 0,
-      "vote_average": 6.135,
-      "vote_count": 192,
-      "genres": [
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1286656-i-play-rocky/watch?locale=US",
+        "flatrate": [],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          },
+          {
+            "id": 538,
+            "name": "Plex",
+            "logo_path": "/blAEhvx3XX8sV0fFVFk88FFjubs.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
         {
-          "id": 35,
-          "name": "Comedy"
+          "id": "6ae9725a8f2d14f73eff9065",
+          "author": "Leno",
+          "rating": 8,
+          "content": "The way the lead imitates the way Stallone speaks sounds fake and corny but otherwise this is an absolutely great movie. As in most things that have unexpectedly great outcomes l, Rocky came from a combination of many licky circumstances and people pouring absolutely everything they have got into doing a great work. I loke Rocky even more now.",
+          "created_at": "2026-11-03T05:34:18Z",
+          "url": "https://www.themoviedb.org/review/6ae9725a8f2d14f73eff9065"
+        },
+        {
+          "id": "6af82880853f269fa06cb578",
+          "author": "CinemaSerf",
+          "rating": 7,
+          "content": "It certainly helped that I'd seen Rocky (1976) again the night before I saw this, and I was really impressed with Anthony Ippolito's interpretation of Mike/Sylvester Stallone. He's an aspiring actor who only ever gets bit-parts as a thug or a cop until his new girlfriend Sasha (AnnaSophia Robb) suggests that he ought to write something for himself. He submits a few scripts to lukewarm producers Irwin Winkler (P.J. Byrne) and Bob Chartoff (Toby Kebbell) before finally conjuring up the concept of his boxing movie in just three days. They love it, but they don't love the idea that he is the star. They want Clint Eastwood or Charles Bronson, and so does the studio boss \"Maddox\" (Tracy Letts) but Sly is determined to keep hold of the role - despite their increasingly lucrative offers for the screen rights whilst he and his now wife face eviction from their apartment. What now ensues shows us ",
+          "created_at": "2026-11-14T09:23:12Z",
+          "url": "https://www.themoviedb.org/review/6af82880853f269fa06cb578"
+        },
+        {
+          "id": "6afe027dc3e648bd1ec55a03",
+          "author": "Manuel São Bento",
+          "rating": 8,
+          "content": "Check out my full review @ https://movieswetextedabout.com/i-play-rocky-movie-review-anthony-ippolitos-transformative-performance-as-a-young-sylvester-stallone/\r\n\r\nRating: A-\r\n\r\nI PLAY ROCKY completely surprised me. Peter Farrelly delivers a warm, funny, genuinely moving look at how one of cinema’s greatest underdog stories almost didn’t happen, anchored by a transformative Anthony Ippolito who never lets Sylvester Stallone become a caricature. The negotiations expose studio greed through Tracy Letts, while P.J. Byrne and Toby Kebbell’s producers become the project’s biggest believers alongside AnnaSophia Robb’s wonderful Sasha. It makes its subject a slightly too perfect hero and borrows a good chunk of its final emotional punch from the 1976 classic, but I left knowing far more than I did walking in, with a message about betting on yourself that followed me home. Few movies this year h",
+          "created_at": "2026-11-18T19:54:37Z",
+          "url": "https://www.themoviedb.org/review/6afe027dc3e648bd1ec55a03"
+        },
+        {
+          "id": "6b062e0409dced55772fe9f5",
+          "author": "TheFilmCritics.org",
+          "rating": 8,
+          "content": "*“\\[Rocky\\] was written by Sylvester Stallone, who also stars in it… It's quite a story in itself; if they made a movie about how this movie came about, you wouldn't believe it.”* – Johnny Carson on The Tonight Show, 1976\r\n\r\n[*Rocky*](https://thefilmcritics.org/movie-review/rocky/) became one of cinema's greatest underdog stories, but the journey behind getting the film made was arguably just as remarkable as the story it told. *I Play Rocky* explores the [true story](https://thefilmcritics.org/what-does-based-on-a-true-story-actually-mean/) of Sylvester Stallone's own uphill battle to bring his passion project to the big screen, delivering a fittingly meta underdog tale about the making of an underdog classic.\r\n\r\nThat clever premise is at the heart of *I Play Rocky*, a thoroughly entertaining account of the determination and obstacles behind bringing one of cinema's most iconic films to",
+          "created_at": "2026-11-25T00:38:28Z",
+          "url": "https://www.themoviedb.org/review/6b062e0409dced55772fe9f5"
         }
-      ],
-      "production_companies": [
-        {
-          "id": 228007,
-          "name": "Good One"
-        }
-      ],
-      "production_countries": [
-        {
-          "iso_3166_1": "US",
-          "name": "United States"
-        }
-      ],
-      "director": "Jake Szymanski",
-      "cast": [
-        {
-          "id": 6941,
-          "name": "Cameron Diaz",
-          "character": "Joy",
-          "profile_path": "/tIWUyvmJayu8gtbrzCWC0L3H8kH.jpg"
-        },
-        {
-          "id": 1761634,
-          "name": "Rhenzy Feliz",
-          "character": "Casey",
-          "profile_path": "/b2Ba7MLybozIRdvZquimRGOHE0V.jpg"
-        },
-        {
-          "id": 1075037,
-          "name": "Danielle Brooks",
-          "character": "Detective Jackson",
-          "profile_path": "/hwrMFbcALcqrV7S2pRP9C5BXrU0.jpg"
-        },
-        {
-          "id": 1496341,
-          "name": "Jessica Belkin",
-          "character": "Bella",
-          "profile_path": "/9pc0dsKKRJ8CzHB6aA5WVAP8cwT.jpg"
-        },
-        {
-          "id": 18977,
-          "name": "Ed O'Neill",
-          "character": "Henry",
-          "profile_path": "/4RrxSno3UEtGWuMm4yJoaFzckpL.jpg"
-        },
-        {
-          "id": 3631835,
-          "name": "John Higgins",
-          "character": "Detective Madewell",
-          "profile_path": "/nr8XrAlXP9yaQyFJaZ7E8VdnFE5.jpg"
-        },
-        {
-          "id": 3264949,
-          "name": "Emma Pearson",
-          "character": "Katie",
-          "profile_path": "/rBo4zxPzSHlyv9Yu92soZWFpOxb.jpg"
-        },
-        {
-          "id": 222121,
-          "name": "Ben Schwartz",
-          "character": "Ed Crombie",
-          "profile_path": "/hWEQe66jXUAGVhbU5dy8s0IrrAQ.jpg"
-        },
-        {
-          "id": 1607789,
-          "name": "Ayden Mayeri",
-          "character": "Brianna",
-          "profile_path": "/flGkyVFmK5HFFuk7PBCmbavZtLl.jpg"
-        },
-        {
-          "id": 52997,
-          "name": "Rob Corddry",
-          "character": "Miles Thomas",
-          "profile_path": "/AjCLr5ZjP6iiP8D6SHQVCZ720nA.jpg"
-        }
-      ],
-      "trailer": {
-        "key": "zHSYXDLH4io",
-        "name": "Official Trailer",
-        "site": "YouTube",
-        "type": "Trailer"
-      }
+      ]
     },
     {
       "id": 1623160,
@@ -876,8 +1711,9 @@
       "runtime": 126,
       "revenue": 0,
       "budget": 0,
-      "vote_average": 7.928,
-      "vote_count": 208,
+      "vote_average": 7.859,
+      "vote_count": 334,
+      "popularity": 198.3524,
       "genres": [
         {
           "id": 9648,
@@ -905,6 +1741,7 @@
         }
       ],
       "director": "Oriol Paulo",
+      "director_id": 1051305,
       "cast": [
         {
           "id": 87015,
@@ -965,6 +1802,18 @@
           "name": "Carolina Román",
           "character": "Martina",
           "profile_path": "/cpsEqNbxVWCiwbk9PEIqya2WaoE.jpg"
+        },
+        {
+          "id": 229767,
+          "name": "Marta Bayarri",
+          "character": "Mara",
+          "profile_path": "/x2KyV7tYxCBDXR94DYqq9i12tne.jpg"
+        },
+        {
+          "id": 3891632,
+          "name": "Mel Salvatierra",
+          "character": "M. Koleff",
+          "profile_path": "/i98Mq2iHgTrFPpnI05Arh0QeiGU.jpg"
         }
       ],
       "trailer": {
@@ -972,396 +1821,36 @@
         "name": "Official Trailer [Subtitled]",
         "site": "YouTube",
         "type": "Trailer"
-      }
-    },
-    {
-      "id": 1368337,
-      "title": "The Odyssey",
-      "original_title": "The Odyssey",
-      "tagline": "Defy the gods.",
-      "overview": "Odysseus, the legendary King of Ithaca, embarks on a long and perilous journey home following the Trojan War. Throughout his voyage, he is forced to confront the whims of gods, mythological monsters, and trials that stretch both his cunning and his humanity to the breaking point.",
-      "homepage": "https://www.universalpictures.com/movies/the-odyssey",
-      "poster_path": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
-      "backdrop_path": "/r57L2UBLPKcHdZQYg8tagv9XqK2.jpg",
-      "release_date": "2026-07-15",
-      "runtime": 173,
-      "revenue": 1812328310,
-      "budget": 250000000,
-      "vote_average": 8.044,
-      "vote_count": 6147,
-      "genres": [
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1623160-en-nombre-de-otro/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 8,
+            "name": "Netflix",
+            "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "id": 1796,
+            "name": "Netflix Standard with Ads",
+            "logo_path": "/eGUwOOIxcazwEBxqJpSN5sWEu6V.png"
+          }
+        ],
+        "rent": [],
+        "buy": []
+      },
+      "reviews": [
         {
-          "id": 12,
-          "name": "Adventure"
-        },
-        {
-          "id": 28,
-          "name": "Action"
-        },
-        {
-          "id": 14,
-          "name": "Fantasy"
+          "id": "6b27fdb347c0c7f14f8a9932",
+          "author": "Dean",
+          "rating": 10,
+          "content": "**An Absolute Masterpiece**\r\n\r\nEvery once in a while, a thriller comes along that doesn't just keep you guessing—it completely hijacks your brain and refuses to let go long after the credits roll. *Proxies* (2026) is that rare, mind-blowing film.\r\n\r\nIf you're a fan of Harlan Coben's signature brand of tightly wound mystery, hidden secrets, and jaw-dropping plot reversals, this hits every single note—and somehow elevates the entire formula to an even higher level. Where lesser thrillers rely on cheap shock value or convoluted twists that fall apart under scrutiny, *Proxies* builds an airtight, relentless web of intrigue where every detail matters.\r\n\r\nFrom the pacing to the atmosphere, the tension is constant without ever feeling forced. It pulls you in effortlessly, lets you think you've finally pieced the puzzle together, and then calmly pulls the rug right out from under you—again and a",
+          "created_at": "2026-12-20T16:09:23Z",
+          "url": "https://www.themoviedb.org/review/6b27fdb347c0c7f14f8a9932"
         }
-      ],
-      "production_companies": [
-        {
-          "id": 33,
-          "name": "Universal Pictures"
-        },
-        {
-          "id": 9996,
-          "name": "Syncopy"
-        }
-      ],
-      "production_countries": [
-        {
-          "iso_3166_1": "GB",
-          "name": "United Kingdom"
-        },
-        {
-          "iso_3166_1": "US",
-          "name": "United States"
-        }
-      ],
-      "director": "Christopher Nolan",
-      "cast": [
-        {
-          "id": 1892,
-          "name": "Matt Damon",
-          "character": "Odysseus",
-          "profile_path": "/aCvBXTAR9B1qRjIRzMBYhhbm1fR.jpg"
-        },
-        {
-          "id": 1136406,
-          "name": "Tom Holland",
-          "character": "Telemachus",
-          "profile_path": "/jXNUz2higjqhQhf10TV9lMyJSce.jpg"
-        },
-        {
-          "id": 1813,
-          "name": "Anne Hathaway",
-          "character": "Penelope",
-          "profile_path": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg"
-        },
-        {
-          "id": 11288,
-          "name": "Robert Pattinson",
-          "character": "Antinous",
-          "profile_path": "/aQr7LOIBe15krp0SMbtKAEVUGrT.jpg"
-        },
-        {
-          "id": 1227717,
-          "name": "Himesh Patel",
-          "character": "Eurylochus",
-          "profile_path": "/icqsXLmU0FxBGTv63kkA0GcrecO.jpg"
-        },
-        {
-          "id": 6885,
-          "name": "Charlize Theron",
-          "character": "Calypso",
-          "profile_path": "/gd7ShD0yt4bsR2STeQ19KQ6hvXL.jpg"
-        },
-        {
-          "id": 5723,
-          "name": "John Leguizamo",
-          "character": "Eumaeus",
-          "profile_path": "/kwYCdxTlDh9zauUCg4mp2XTCQTw.jpg"
-        },
-        {
-          "id": 1978406,
-          "name": "Travis Scott",
-          "character": "Bard",
-          "profile_path": "/eBdm7HQS6lLGg4BocgfoJ5qB9yp.jpg"
-        },
-        {
-          "id": 1154054,
-          "name": "Corey Hawkins",
-          "character": "Polybus",
-          "profile_path": "/habqxQgt2ouTrrrjpbTfL6YVH7C.jpg"
-        },
-        {
-          "id": 84706,
-          "name": "Jarreth J. Merz",
-          "character": "Leodes",
-          "profile_path": "/ze8WDEujZmTXdCLcUy0IaymwlcS.jpg"
-        }
-      ],
-      "trailer": {
-        "key": "AyIZ9tiiN8I",
-        "name": "Official Countdown Trailer",
-        "site": "YouTube",
-        "type": "Trailer"
-      }
-    },
-    {
-      "id": 1381273,
-      "title": "Paper Tiger",
-      "original_title": "Paper Tiger",
-      "tagline": "All debts are paid in blood.",
-      "overview": "Two brothers become entangled in a scheme that turns out to be too good to be true. As they try to navigate their way through the dangerous world of the Russian mafia, family bonds begin to fray with life-altering consequences.",
-      "homepage": "https://www.neonrated.com/film/paper-tiger",
-      "poster_path": "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
-      "backdrop_path": "/rtnb10BltqPY1p1WFPMhy4tQNzr.jpg",
-      "release_date": "2026-11-13",
-      "runtime": 115,
-      "revenue": 6194824,
-      "budget": 15000000,
-      "vote_average": 7.034,
-      "vote_count": 148,
-      "genres": [
-        {
-          "id": 80,
-          "name": "Crime"
-        },
-        {
-          "id": 18,
-          "name": "Drama"
-        },
-        {
-          "id": 53,
-          "name": "Thriller"
-        }
-      ],
-      "production_companies": [
-        {
-          "id": 30666,
-          "name": "RT Features"
-        },
-        {
-          "id": 176106,
-          "name": "Leone Film Group"
-        },
-        {
-          "id": 19671,
-          "name": "Keep Your Head Productions"
-        },
-        {
-          "id": 80698,
-          "name": "Vixens"
-        }
-      ],
-      "production_countries": [
-        {
-          "iso_3166_1": "US",
-          "name": "United States"
-        },
-        {
-          "iso_3166_1": "BR",
-          "name": "Brazil"
-        },
-        {
-          "iso_3166_1": "IT",
-          "name": "Italy"
-        },
-        {
-          "iso_3166_1": "FR",
-          "name": "France"
-        },
-        {
-          "iso_3166_1": "CY",
-          "name": "Cyprus"
-        },
-        {
-          "iso_3166_1": "GB",
-          "name": "United Kingdom"
-        },
-        {
-          "iso_3166_1": "QA",
-          "name": "Qatar"
-        }
-      ],
-      "director": "James Gray",
-      "cast": [
-        {
-          "id": 1023139,
-          "name": "Adam Driver",
-          "character": "Gary Pearl",
-          "profile_path": "/b5w381C8Z33D1iF30KT4k8tJNsk.jpg"
-        },
-        {
-          "id": 996701,
-          "name": "Miles Teller",
-          "character": "Irwin Pearl",
-          "profile_path": "/aNXCuzvek1uLhI7TzCFNQ4E1MYJ.jpg"
-        },
-        {
-          "id": 1245,
-          "name": "Scarlett Johansson",
-          "character": "Hester Pearl",
-          "profile_path": "/mjReG6rR7NPMEIWb1T4YWtV11ty.jpg"
-        },
-        {
-          "id": 5267696,
-          "name": "Gavin Goudey",
-          "character": "Scott Pearl",
-          "profile_path": "/bMLs3rapyMb6QRfSQmONbxOBBoQ.jpg"
-        },
-        {
-          "id": 3248827,
-          "name": "Roman Engel",
-          "character": "Benjamin Pearl",
-          "profile_path": "/1aeMaHeWCABGCmCo4xQjOZkGMK7.jpg"
-        },
-        {
-          "id": 161939,
-          "name": "Cindy Katz",
-          "character": "Iris Belfer",
-          "profile_path": "/eJL5cVTyvGd62CN1rtVml1uSxA1.jpg"
-        },
-        {
-          "id": 2115279,
-          "name": "Yavor Vesselinov",
-          "character": "Alexei Yunov",
-          "profile_path": "/4OerAYwRyXDeWD4UiPQvU8J1v4d.jpg"
-        },
-        {
-          "id": 1267043,
-          "name": "Victor Ptak",
-          "character": "Semion Bogoyavich",
-          "profile_path": "/89laHqO4cHbbUe8pRAMdzy1mMAz.jpg"
-        },
-        {
-          "id": 1613744,
-          "name": "Dimiter D. Marinov",
-          "character": "Daniil",
-          "profile_path": "/3djKYzu3AEFeEpEO3O4Vp0lyFVU.jpg"
-        },
-        {
-          "id": 2062731,
-          "name": "Raphael Corkhill",
-          "character": "Vasily",
-          "profile_path": "/6sfg9VpLXzJpMFrPVsrnvCWRzW8.jpg"
-        }
-      ],
-      "trailer": {
-        "key": "dUxQ3ltEEwU",
-        "name": "Final Trailer",
-        "site": "YouTube",
-        "type": "Trailer"
-      }
-    },
-    {
-      "id": 1400940,
-      "title": "Clayface",
-      "original_title": "Clayface",
-      "tagline": "Look fear in the face.",
-      "overview": "Matt Hagen's meteoric rise from Gotham street kid to Hollywood leading man is tragically cut short when a local crime boss's actions leave him horribly disfigured. Abandoned by his team and with nothing left, Matt seeks out a cutting edge treatment that miraculously returns him to his former self… but also unexpectedly affects his grip on reality, spiraling him down a destructive path of all-consuming revenge.",
-      "homepage": "https://www.clayfacemovie.com",
-      "poster_path": "/9l1NuFjel2j89hiuiJbsxfblqjy.jpg",
-      "backdrop_path": "/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
-      "release_date": "2026-10-19",
-      "runtime": 109,
-      "revenue": 138055308,
-      "budget": 44000000,
-      "vote_average": 7.73,
-      "vote_count": 1162,
-      "genres": [
-        {
-          "id": 27,
-          "name": "Horror"
-        },
-        {
-          "id": 53,
-          "name": "Thriller"
-        },
-        {
-          "id": 878,
-          "name": "Science Fiction"
-        }
-      ],
-      "production_companies": [
-        {
-          "id": 184898,
-          "name": "DC Studios"
-        },
-        {
-          "id": 216687,
-          "name": "Domain Entertainment"
-        },
-        {
-          "id": 101405,
-          "name": "6th & Idaho Motion Picture Company"
-        },
-        {
-          "id": 94218,
-          "name": "Troll Court Entertainment"
-        }
-      ],
-      "production_countries": [
-        {
-          "iso_3166_1": "US",
-          "name": "United States"
-        }
-      ],
-      "director": "James Watkins",
-      "cast": [
-        {
-          "id": 1327945,
-          "name": "Tom Rhys Harries",
-          "character": "Matt Hagen",
-          "profile_path": "/rSmdo0YnGHUL5sua6jg3YlWWGL4.jpg"
-        },
-        {
-          "id": 1537686,
-          "name": "Naomi Ackie",
-          "character": "Caitlyn Corr",
-          "profile_path": "/1MhRVn6xlShHhftRdK24HuO3TNR.jpg"
-        },
-        {
-          "id": 1665,
-          "name": "Eddie Marsan",
-          "character": "Frank Fitzpatrick",
-          "profile_path": "/9atfOgIxhfOKvv2be8HEp6SzOct.jpg"
-        },
-        {
-          "id": 2978,
-          "name": "Max Minghella",
-          "character": "John Borrelli",
-          "profile_path": "/AhVDxsOOoAnwwVBL7ZY8W0mGsYJ.jpg"
-        },
-        {
-          "id": 93236,
-          "name": "David Dencik",
-          "character": "Markos Szabo",
-          "profile_path": "/q5wLADc6yYd3owxSEG8VKbf7YWV.jpg"
-        },
-        {
-          "id": 30323,
-          "name": "Tim Faraday",
-          "character": "Limo Driver",
-          "profile_path": "/rsvGQ50FcCJg2yfcZV3mTbgXoYL.jpg"
-        },
-        {
-          "id": 1967592,
-          "name": "Naomi Joy Todd",
-          "character": "Dialogue Coach",
-          "profile_path": "/A2u5l32wi29OHh4htJL7tbDN8C3.jpg"
-        },
-        {
-          "id": 5580500,
-          "name": "Melanie-Joyce Bermudez",
-          "character": "Makeup Artist",
-          "profile_path": "/1oqOgAxWmrCVKi72fyBOQFsSoWg.jpg"
-        },
-        {
-          "id": 6473010,
-          "name": "Emma Monnickendam",
-          "character": "Makeup Trainee",
-          "profile_path": "/t7qh6nWz8Xz9uFPiKJXXy7eHpZ9.jpg"
-        },
-        {
-          "id": 1344715,
-          "name": "Joshua James",
-          "character": "Corey Bowery",
-          "profile_path": "/jw1n2Pzi2LJvyu6OkXTHMXPV7Q4.jpg"
-        }
-      ],
-      "trailer": {
-        "key": "f7jlCqdtwdM",
-        "name": "The Plane",
-        "site": "YouTube",
-        "type": "Trailer"
-      }
+      ]
     },
     {
       "id": 1584720,
@@ -1376,8 +1865,9 @@
       "runtime": 88,
       "revenue": 0,
       "budget": 0,
-      "vote_average": 5.417,
-      "vote_count": 18,
+      "vote_average": 5.1,
+      "vote_count": 22,
+      "popularity": 183.0675,
       "genres": [
         {
           "id": 35,
@@ -1392,6 +1882,7 @@
         }
       ],
       "director": "Togan Gökbakar",
+      "director_id": 144194,
       "cast": [
         {
           "id": 144191,
@@ -1452,136 +1943,46 @@
           "name": "İbrahim Korkunç",
           "character": "Hulusi",
           "profile_path": null
+        },
+        {
+          "id": 6036189,
+          "name": "Gürkan Arıkboğa",
+          "character": "Güvenlik Eğitmeni",
+          "profile_path": null
+        },
+        {
+          "id": 6734746,
+          "name": "Kamil Livatyalı",
+          "character": "",
+          "profile_path": null
         }
       ],
-      "trailer": null
-    },
-    {
-      "id": 1300968,
-      "title": "The Hunger Games: Sunrise on the Reaping",
-      "original_title": "The Hunger Games: Sunrise on the Reaping",
-      "tagline": "Welcome to the Second Quarter Quell.",
-      "overview": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
-      "homepage": "https://hungergames.movie",
-      "poster_path": "/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
-      "backdrop_path": "/vezToHmUsQApQKHChwz8E9LBfEA.jpg",
-      "release_date": "2026-11-18",
-      "runtime": 159,
-      "revenue": 567796672,
-      "budget": 150000000,
-      "vote_average": 7.6,
-      "vote_count": 768,
-      "genres": [
-        {
-          "id": 878,
-          "name": "Science Fiction"
-        },
-        {
-          "id": 28,
-          "name": "Action"
-        },
-        {
-          "id": 12,
-          "name": "Adventure"
-        }
-      ],
-      "production_companies": [
-        {
-          "id": 1632,
-          "name": "Lionsgate"
-        },
-        {
-          "id": 5420,
-          "name": "Color Force"
-        },
-        {
-          "id": 161357,
-          "name": "about:blank"
-        },
-        {
-          "id": 264,
-          "name": "Studio Babelsberg"
-        }
-      ],
-      "production_countries": [
-        {
-          "iso_3166_1": "US",
-          "name": "United States"
-        },
-        {
-          "iso_3166_1": "DE",
-          "name": "Germany"
-        }
-      ],
-      "director": "Francis Lawrence",
-      "cast": [
-        {
-          "id": 4744857,
-          "name": "Joseph Zada",
-          "character": "Haymitch Abernathy",
-          "profile_path": "/9im3Kn4J41tK2j90E3YhKbjd8qg.jpg"
-        },
-        {
-          "id": 88124,
-          "name": "Jesse Plemons",
-          "character": "Plutarch Heavensbee",
-          "profile_path": "/v6WBJbm02mfzLhs8zeUzFRDtoly.jpg"
-        },
-        {
-          "id": 1172108,
-          "name": "Mckenna Grace",
-          "character": "Maysilee Donner / Merrilee Donner",
-          "profile_path": "/xDu93HDRDCKuzotH1Ojz2gXPjmc.jpg"
-        },
-        {
-          "id": 5469,
-          "name": "Ralph Fiennes",
-          "character": "President Snow",
-          "profile_path": "/tJr9GcmGNHhLVVEH3i7QYbj6hBi.jpg"
-        },
-        {
-          "id": 515,
-          "name": "Glenn Close",
-          "character": "Drusilla Sickle",
-          "profile_path": "/4VHZ1GfLwN7MUgApy0LCBzdDF9L.jpg"
-        },
-        {
-          "id": 1842860,
-          "name": "Whitney Peak",
-          "character": "Lenore Dove",
-          "profile_path": "/AmfuOBQkvTmSvYNdtWDjfflkgmj.jpg"
-        },
-        {
-          "id": 18050,
-          "name": "Elle Fanning",
-          "character": "Effie Trinket",
-          "profile_path": "/hGL46Q5bkVkQbKAT0SrXcV6ZvRg.jpg"
-        },
-        {
-          "id": 18793,
-          "name": "Kieran Culkin",
-          "character": "Caesar Flickerman",
-          "profile_path": "/4TiNEWVb5R0E62H9ljkY9RU4PoK.jpg"
-        },
-        {
-          "id": 1344361,
-          "name": "Kelvin Harrison Jr.",
-          "character": "Beetee Latier",
-          "profile_path": "/eZzlQfYpvDc649h17tXpKKQusnt.jpg"
-        },
-        {
-          "id": 1903874,
-          "name": "Maya Hawke",
-          "character": "Wiress",
-          "profile_path": "/7oihORN6wlSC9qKULcpVq7Kqv1l.jpg"
-        }
-      ],
-      "trailer": {
-        "key": "Dr060OLTodE",
-        "name": "Official Fan Edit Trailer",
-        "site": "YouTube",
-        "type": "Trailer"
-      }
+      "trailer": null,
+      "collection": {
+        "id": 131989,
+        "name": "Recep Ivedik Collection",
+        "poster_path": "/4182jAAQNkxfqW6JHwfLp6zQ1tz.jpg",
+        "backdrop_path": "/eqax0ICsE63vw7J1PnqTdHYTZaR.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1584720-recep-ivedik-8-bolum-1-veresiye/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 337,
+            "name": "Disney Plus",
+            "logo_path": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
+            "id": 15,
+            "name": "Hulu",
+            "logo_path": "/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
+          }
+        ],
+        "rent": [],
+        "buy": []
+      },
+      "reviews": []
     },
     {
       "id": 1560520,
@@ -1596,8 +1997,9 @@
       "runtime": 79,
       "revenue": 0,
       "budget": 0,
-      "vote_average": 9,
-      "vote_count": 556,
+      "vote_average": 8.955,
+      "vote_count": 563,
+      "popularity": 35.4058,
       "genres": [
         {
           "id": 16,
@@ -1633,6 +2035,7 @@
         }
       ],
       "director": "Jeff Wamester",
+      "director_id": 2927725,
       "cast": [
         {
           "id": 56675,
@@ -1693,6 +2096,18 @@
           "name": "Jason Flemyng",
           "character": "Mad Hatter (voice)",
           "profile_path": "/nYl0180ACnLzVlGbaAfuPtdGr9K.jpg"
+        },
+        {
+          "id": 1277364,
+          "name": "Jack Griffo",
+          "character": "Robin / Tim Drake (voice)",
+          "profile_path": "/tPXgQ7FRoN2SOxkDncLOjwSiPdH.jpg"
+        },
+        {
+          "id": 1720506,
+          "name": "Jason Hightower",
+          "character": "The Riddler Henchman / Behemoth / Prisoner (voice)",
+          "profile_path": "/wdNUd3qVk66VunB2wH9iYLqgxhk.jpg"
         }
       ],
       "trailer": {
@@ -1700,7 +2115,98 @@
         "name": "Official Trailer",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": {
+        "id": 1560779,
+        "name": "Batman: Knightfall Collection",
+        "poster_path": "/sSFNbFCnr7ABiDpRhzH2QnHNWSh.jpg",
+        "backdrop_path": "/GWqEszUZbp3019yuuWdjgkhf6V.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1560520-batman-knightfall-part-1-knightfall/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 1825,
+            "name": "HBO Max Amazon Channel",
+            "logo_path": "/64fLWeSyZ1KQZhIdvTdy4QHeWty.png"
+          },
+          {
+            "id": 1899,
+            "name": "HBO Max",
+            "logo_path": "/skypuy7SXuugIQeYg0IglmzoKaS.png"
+          }
+        ],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          },
+          {
+            "id": 538,
+            "name": "Plex",
+            "logo_path": "/blAEhvx3XX8sV0fFVFk88FFjubs.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "6aba09223669e849eb6657aa",
+          "author": "JPV852",
+          "rating": 8,
+          "content": "The last few of DC's animated releases had been less than stellar in my view. However, I was looking forward to this trilogy release of the Knightfall storyline and this is a great first entry from the character designs and voice talents with both Anson Mount (Batman) and Michael Mando (Bane) doing excellent work.\r\n\r\nIf I had one complaint, and they did do a fine job adapting this first chapter, I felt this was a bit too short (clocks in around 78-minutes with credits). Still, looking forward to part 2 which will probably come out in December.",
+          "created_at": "2026-09-28T06:28:50Z",
+          "url": "https://www.themoviedb.org/review/6aba09223669e849eb6657aa"
+        }
+      ]
     },
     {
       "id": 980431,
@@ -1715,8 +2221,9 @@
       "runtime": 99,
       "revenue": 0,
       "budget": 0,
-      "vote_average": 8.901,
-      "vote_count": 1525,
+      "vote_average": 8.893,
+      "vote_count": 1541,
+      "popularity": 31.931,
       "genres": [
         {
           "id": 16,
@@ -1768,6 +2275,7 @@
         }
       ],
       "director": "Lauren Montgomery",
+      "director_id": 74863,
       "cast": [
         {
           "id": 1610783,
@@ -1828,6 +2336,18 @@
           "name": "Taika Waititi",
           "character": "Gorillavark (voice)",
           "profile_path": "/ww6L2ksfJNMbuiIdDuvVKndUHsv.jpg"
+        },
+        {
+          "id": 1803287,
+          "name": "Geraldine Viswanathan",
+          "character": "Kallik (voice)",
+          "profile_path": "/mZ1dKqL2ymRipGEudzr8TQliB52.jpg"
+        },
+        {
+          "id": 220914,
+          "name": "Peta Sergeant",
+          "character": "Jie (voice)",
+          "profile_path": "/owkSN29t7P6hpazZKsUMt7FybrP.jpg"
         }
       ],
       "trailer": {
@@ -1835,7 +2355,80 @@
         "name": "Official Trailer",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/980431-avatar-aang-the-last-airbender/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 2303,
+            "name": "Paramount Plus Premium",
+            "logo_path": "/4N4BMd0Mm0kHAmF7RZgL5lW3cwc.png"
+          },
+          {
+            "id": 2616,
+            "name": "Paramount Plus Essential",
+            "logo_path": "/uPWQPyF4nqwtfPNmGcFcenU57HG.png"
+          },
+          {
+            "id": 582,
+            "name": "Paramount+ Amazon Channel",
+            "logo_path": "/bxX0YVOCY7bI85BKRlJAAQ2EjUR.png"
+          },
+          {
+            "id": 633,
+            "name": "Paramount+ Roku Premium Channel",
+            "logo_path": "/tnZCMxbcKdxuVmjxefyXCaip7q3.png"
+          }
+        ],
+        "rent": [],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "6aaa21493f8a35b412e951d1",
+          "author": "HungryMonsters",
+          "rating": null,
+          "content": "I love that they gave them anime eyes... and made them hot. There was also a great plot :3 I love that they kept with the lore of the shows and built off of the comics!",
+          "created_at": "2026-09-16T04:55:37Z",
+          "url": "https://www.themoviedb.org/review/6aaa21493f8a35b412e951d1"
+        },
+        {
+          "id": "6ac3723ed3d0453a2dcd9876",
+          "author": "LM1010",
+          "rating": 8,
+          "content": "Avatar Aang: The Last Airbender (2026) is a solid, enjoyable return to the franchise, even if it feels a bit different from the classic series we’re all used to.\r\n\r\nAt a tight 1 hour and 39 minutes, the movie moves fast. The plot centers on a global quest to locate an ancient power capable of restoring Airbender culture before a new threat, gets to it first. Because of the shorter runtime, it trades the slow-burn, episodic character development of the TV series for a sleeker, movie-scale adventure. It’s also great to have Dee Bradley Baker back providing the iconic sounds for Appa and Momo, keeping that classic connective tissue intact.\r\n\r\nIt might not hit the exact same hit of pure nostalgia as the original series, but as a fresh chapter showing where these characters go next, it's a super fun watch that easily lands at a strong 80%\r\n\r\n-Refined by AI\r\n\r\n",
+          "created_at": "2026-10-05T09:47:42Z",
+          "url": "https://www.themoviedb.org/review/6ac3723ed3d0453a2dcd9876"
+        }
+      ]
     },
     {
       "id": 1007757,
@@ -1850,8 +2443,9 @@
       "runtime": 102,
       "revenue": 0,
       "budget": 0,
-      "vote_average": 8.81,
-      "vote_count": 2353,
+      "vote_average": 8.807,
+      "vote_count": 2362,
+      "popularity": 19.883,
       "genres": [
         {
           "id": 12,
@@ -1891,6 +2485,7 @@
         }
       ],
       "director": "Nathan Greno",
+      "director_id": 121830,
       "cast": [
         {
           "id": 135651,
@@ -1951,6 +2546,18 @@
           "name": "Lolly Adefope",
           "character": "Lily (voice)",
           "profile_path": "/qPS57Mw1vjydSSfSYoMw8u81waI.jpg"
+        },
+        {
+          "id": 7907,
+          "name": "John Ratzenberger",
+          "character": "Elder Javan (voice)",
+          "profile_path": "/oRtDEOuIO1yDhTz5dORBdxXuLMO.jpg"
+        },
+        {
+          "id": 116315,
+          "name": "Kari Wahlgren",
+          "character": "Female Pookoo / Nurse Javan (voice)",
+          "profile_path": "/kc0BOnSdzCfq8w9qoNVEm5K12x1.jpg"
         }
       ],
       "trailer": {
@@ -1958,7 +2565,60 @@
         "name": "Official Trailer",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1007757-swapped/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 8,
+            "name": "Netflix",
+            "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "id": 1796,
+            "name": "Netflix Standard with Ads",
+            "logo_path": "/eGUwOOIxcazwEBxqJpSN5sWEu6V.png"
+          }
+        ],
+        "rent": [],
+        "buy": []
+      },
+      "reviews": [
+        {
+          "id": "6a039e6883ec4e522fb3be62",
+          "author": "juliosnchz26",
+          "rating": 9,
+          "content": "I recently watched this movie and found it to be an enjoyable experience overall. The performances were solid, the visuals were impressive, and the story kept me interested from beginning to end. While some parts felt predictable, the emotional moments and pacing made it worth watching.",
+          "created_at": "2026-05-12T21:40:56Z",
+          "url": "https://www.themoviedb.org/review/6a039e6883ec4e522fb3be62"
+        },
+        {
+          "id": "6a528b7eecaf201f1f4e2cdd",
+          "author": "Claire8921",
+          "rating": null,
+          "content": "love thissssssssssssssssssssssssss love love loveeee3eeeeeeeeei watched this and it went great i must say thank you",
+          "created_at": "2026-07-11T18:29:18Z",
+          "url": "https://www.themoviedb.org/review/6a528b7eecaf201f1f4e2cdd"
+        },
+        {
+          "id": "6a748b8efb7cd50c6039fd68",
+          "author": "mikeramoore",
+          "rating": 8,
+          "content": "you know what...i liked it surprisingly enough great plot twist fun characters good message. this review needs 100 characters though so...3 stars on this sites review system",
+          "created_at": "2026-08-06T13:26:38Z",
+          "url": "https://www.themoviedb.org/review/6a748b8efb7cd50c6039fd68"
+        },
+        {
+          "id": "6a9346424820cf35a27c7549",
+          "author": "ona",
+          "rating": 7,
+          "content": "*(note4me: copied from letterboxed) - 15 August 2026*\r\n\r\n***SPOILERS.. kinda, beware***\r\n\r\nWtf that plot twist actually killed me I was deadass rooting for Boogle man. Solid movie though cl teaches an important message about looking through the perspectives of other people and working together, a message that we very much need today. The only gripe I have was the ending felt a little rushed, with no explanation WHY Ollie is there with all of the Dzo, I mean I can sort of infer what happened but it is pretty ambiguous. Still a good movie though, good for kids.",
+          "created_at": "2026-08-29T20:51:14Z",
+          "url": "https://www.themoviedb.org/review/6a9346424820cf35a27c7549"
+        }
+      ]
     },
     {
       "id": 1632181,
@@ -1975,6 +2635,7 @@
       "budget": 0,
       "vote_average": 8.8,
       "vote_count": 412,
+      "popularity": 8.811,
       "genres": [
         {
           "id": 35,
@@ -2006,6 +2667,7 @@
         }
       ],
       "director": "Ihtzi Hurtado",
+      "director_id": 3009489,
       "cast": [
         {
           "id": 1244197,
@@ -2066,6 +2728,18 @@
           "name": "Rolando Breme",
           "character": "Ratero",
           "profile_path": "/iCGyKDH0ogBxf7Ha5VBDwlbIn36.jpg"
+        },
+        {
+          "id": 4251145,
+          "name": "Cecilia de los Santos Vargas",
+          "character": "Olivia",
+          "profile_path": "/hfbQ8W1v2axJSX1XmB1iihn2z9d.jpg"
+        },
+        {
+          "id": 985540,
+          "name": "Tomihuatzi Xelhuantzi",
+          "character": "Don Onofre",
+          "profile_path": "/nmWEjGTnyqExEb8QYku88sGhBve.jpg"
         }
       ],
       "trailer": {
@@ -2073,7 +2747,54 @@
         "name": "Official Trailer",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1632181-socias-por-accidente/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 1866,
+            "name": "ViX Premium Amazon Channel",
+            "logo_path": "/dZn7SR1rarhMVKnO0OXCAvMjbcv.png"
+          }
+        ],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          }
+        ]
+      },
+      "reviews": []
     },
     {
       "id": 1311031,
@@ -2088,8 +2809,9 @@
       "runtime": 156,
       "revenue": 793594078,
       "budget": 20000000,
-      "vote_average": 8.8,
-      "vote_count": 2439,
+      "vote_average": 8.783,
+      "vote_count": 2445,
+      "popularity": 23.6272,
       "genres": [
         {
           "id": 16,
@@ -2133,6 +2855,7 @@
         }
       ],
       "director": "Haruo Sotozaki",
+      "director_id": 1283010,
       "cast": [
         {
           "id": 1256603,
@@ -2193,6 +2916,18 @@
           "name": "Lynn",
           "character": "Koyuki (voice)",
           "profile_path": "/eJ2NqgzpnzNbT6Nt9EpDfzqNeZM.jpg"
+        },
+        {
+          "id": 90571,
+          "name": "Toshihiko Seki",
+          "character": "Muzan Kibutsuji (voice)",
+          "profile_path": "/7jUPvx4hxWZWZJgyiCwd8KxWuvI.jpg"
+        },
+        {
+          "id": 144655,
+          "name": "Tomokazu Sugita",
+          "character": "Gyomei Himejima (voice)",
+          "profile_path": "/cv5zuPZySNsHXu24pjKLYCRzJ2J.jpg"
         }
       ],
       "trailer": {
@@ -2200,7 +2935,904 @@
         "name": "Doma [Subtitled]",
         "site": "YouTube",
         "type": "Trailer"
-      }
+      },
+      "collection": {
+        "id": 925155,
+        "name": "Demon Slayer: Kimetsu no Yaiba Collection",
+        "poster_path": "/3exjjYTseefny9nYjSbkIblZZdK.jpg",
+        "backdrop_path": "/zOPOA1bKO4C8KmtJyNhsTSqyt1B.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/1311031-ju-chang-ban-gui-mie-no-ren-wu-xian-cheng-bian-di-yi-zhang-yi-wo-zuo-zai-lai/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 8,
+            "name": "Netflix",
+            "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "id": 9,
+            "name": "Amazon Prime Video",
+            "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"
+          },
+          {
+            "id": 15,
+            "name": "Hulu",
+            "logo_path": "/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
+          },
+          {
+            "id": 283,
+            "name": "Crunchyroll",
+            "logo_path": "/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png"
+          },
+          {
+            "id": 1968,
+            "name": "Crunchyroll Amazon Channel",
+            "logo_path": "/qHLLmKo7udRgiSnIASVTwP2IxfJ.png"
+          },
+          {
+            "id": 1796,
+            "name": "Netflix Standard with Ads",
+            "logo_path": "/eGUwOOIxcazwEBxqJpSN5sWEu6V.png"
+          }
+        ],
+        "rent": [],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "688fb43e7bebb3a325f3e6c6",
+          "author": "Jenny",
+          "rating": 10,
+          "content": "🌟 10/10 – A Visual Masterpiece That Redefines Anime Cinema 🌟\r\n\r\nDemon Slayer: Kimetsu no Yaiba – Infinity Castle is not just anime—it's an art form in motion. Ufotable has once again shattered expectations, delivering what is arguably the greatest animation ever seen in anime history. Every frame of Infinity Castle is a painting. Every battle is a symphony of light, color, movement, and emotion.\r\n\r\nThe sheer scale of the Infinity Castle arc is staggering. Shifting gravity, kaleidoscopic architecture, and relentless pacing pull you into a world that feels boundless and terrifying. And through this madness, the animators create visual clarity and storytelling precision that defy logic. The fights aren’t just flashy—they’re intimate, brutal, and deeply emotional. You feel every breath, every strike, every sacrifice.\r\n\r\nTanjiro, Zenitsu, Inosuke, and the Hashira face impossible odds with a",
+          "created_at": "2025-08-03T19:10:54Z",
+          "url": "https://www.themoviedb.org/review/688fb43e7bebb3a325f3e6c6"
+        },
+        {
+          "id": "68c393a2cb51e54e59cdc7a2",
+          "author": "dumasori",
+          "rating": 7,
+          "content": "Good but not extraordinary \r\n\r\nI watched it yesterday, and movies like this deserve no less than an IMAX experience.\r\n\r\nHaving said that, I walked out with a mixed experience. I felt that they tried to squeeze too many side stories in one movie. In the first 2/3 of the movie, you keep going back and forth from fight scenes to side stories, which breaks the tempo. It was not well executed, and I would have preferred if they just finished one side story and then come back to the fight scenes to finish it. Also, many side stories were finished in rush, which did not add much context of emotions.\r\n\r\nOverall, the actions sequences and sound effects were great. I think they have 2 more movies linked up to finale, and hope they conclude the story in a more meaningful way.",
+          "created_at": "2025-09-12T03:29:38Z",
+          "url": "https://www.themoviedb.org/review/68c393a2cb51e54e59cdc7a2"
+        },
+        {
+          "id": "68cd69c330e8cb44820a89cc",
+          "author": "CinemaSerf",
+          "rating": 7,
+          "content": "This latest series of adventures sees “Tanjiro” and “Nezuko” drawn into the equivalent of an animated Escher drawing as both they and the Hashira have to face a formidable array of Upper Rank demons as they sink lower and lower into this perfectly detailed, fluid, abyss of a construction. With the ultimate battle against “Muzan” getting ever closer, they must first face the mighty “Akaza” who has not only a remarkable arsenal of quirks and skills, but also something hitherto unseen by our intrepid “Tanjiro” - bit how to defeat it? It’s a film that starts as we are used to, with end to end combat scenes but around the midway point, we flip the vinyl over and enter onto an altogether more informative path. We are being told of the tragedies that touched the life of “Akaza” before his demonic days. We learn of a time when he was capable of love and affection, but was in turn subject to the ",
+          "created_at": "2025-09-19T14:33:39Z",
+          "url": "https://www.themoviedb.org/review/68cd69c330e8cb44820a89cc"
+        },
+        {
+          "id": "68cf8af7ab0f4ec6accd7579",
+          "author": "Nick",
+          "rating": 9,
+          "content": "Infinity Castle is a breathtaking kickoff to the final Demon Slayer saga, and it wastes no time plunging us into the chaos. The animation is jaw-dropping, with Ufotable pushing their craft to dizzying new heights—fluid battles, haunting visuals, and a sense of scale that makes every frame feel monumental. The pacing is relentless but never empty, balancing spectacle with raw emotion as Tanjiro and the Hashira face their darkest trials yet. While it’s clearly setting the stage for an epic trilogy (with 2027 and 2029 still looming), this first entry stands tall on its own—delivering both tragedy and triumph in equal measure. It ends not with closure, but with anticipation, leaving you desperate for what comes next. A near-perfect blend of heart and spectacle.",
+          "created_at": "2025-09-21T05:19:51Z",
+          "url": "https://www.themoviedb.org/review/68cf8af7ab0f4ec6accd7579"
+        }
+      ]
+    },
+    {
+      "id": 278,
+      "title": "The Shawshank Redemption",
+      "original_title": "The Shawshank Redemption",
+      "tagline": "Fear can hold you prisoner. Hope can set you free.",
+      "overview": "Imprisoned in the 1940s for the double murder of his wife and her lover, upstanding banker Andy Dufresne begins a new life at the Shawshank prison, where he puts his accounting skills to work for an amoral warden. During his long stretch in prison, Dufresne comes to be admired by the other inmates -- including an older prisoner named Red -- for his integrity and unquenchable sense of hope.",
+      "homepage": "",
+      "poster_path": "/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
+      "backdrop_path": "/kXfqcdQKsToO0OUXHcrrNCHDBzO.jpg",
+      "release_date": "1994-09-23",
+      "runtime": 142,
+      "revenue": 28341469,
+      "budget": 25000000,
+      "vote_average": 8.737,
+      "vote_count": 32185,
+      "popularity": 58.9688,
+      "genres": [
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 80,
+          "name": "Crime"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 97,
+          "name": "Castle Rock Entertainment"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Frank Darabont",
+      "director_id": 4027,
+      "cast": [
+        {
+          "id": 504,
+          "name": "Tim Robbins",
+          "character": "Andy Dufresne",
+          "profile_path": "/djLVFETFTvPyVUdrd7aLVykobof.jpg"
+        },
+        {
+          "id": 192,
+          "name": "Morgan Freeman",
+          "character": "Ellis Boyd 'Red' Redding",
+          "profile_path": "/jPsLqiYGSofU4s6BjrxnefMfabb.jpg"
+        },
+        {
+          "id": 4029,
+          "name": "Bob Gunton",
+          "character": "Warden Norton",
+          "profile_path": "/ulbVvuBToBN3aCGcV028hwO0MOP.jpg"
+        },
+        {
+          "id": 6573,
+          "name": "William Sadler",
+          "character": "Heywood",
+          "profile_path": "/rWeb2kjYCA7V9MC9kRwRpm57YoY.jpg"
+        },
+        {
+          "id": 6574,
+          "name": "Clancy Brown",
+          "character": "Captain Byron T. Hadley",
+          "profile_path": "/1JeBRNG7VS7r64V9lOvej9bZXW5.jpg"
+        },
+        {
+          "id": 6575,
+          "name": "Gil Bellows",
+          "character": "Tommy",
+          "profile_path": "/eCOIv2nSGnWTHdn88NoMyNOKWyR.jpg"
+        },
+        {
+          "id": 6577,
+          "name": "James Whitmore",
+          "character": "Brooks Hatlen",
+          "profile_path": "/nYMAbkfwFIgKK84vnLoQctI6vHg.jpg"
+        },
+        {
+          "id": 6576,
+          "name": "Mark Rolston",
+          "character": "Bogs Diamond",
+          "profile_path": "/hcrNRIptYMRXgkJ9k76BlQu6DQp.jpg"
+        },
+        {
+          "id": 12645,
+          "name": "Jeffrey DeMunn",
+          "character": "1946 D.A.",
+          "profile_path": "/eSouAAduXaziFpqLw59AG55jtGY.jpg"
+        },
+        {
+          "id": 92119,
+          "name": "Larry Brandenburg",
+          "character": "Skeet",
+          "profile_path": "/y13c1a4keaLnoTbi3dERwolQXWP.jpg"
+        },
+        {
+          "id": 168323,
+          "name": "Neil Giuntoli",
+          "character": "Jigger",
+          "profile_path": "/dRFzPIAinOjXbYOqYEax0sGrfTl.jpg"
+        },
+        {
+          "id": 6580,
+          "name": "Brian Libby",
+          "character": "Floyd",
+          "profile_path": "/sumWxPgIbCpnp1v1exfJWIt43i3.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "PLl99DlL6b4",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": null,
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/278-the-shawshank-redemption/watch?locale=US",
+        "flatrate": [],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          },
+          {
+            "id": 486,
+            "name": "Spectrum On Demand",
+            "logo_path": "/6qPtM96UZkt3Bu4ZFPsDeHFWUZ2.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "5723a329c3a3682e720005db",
+          "author": "elshaarawy",
+          "rating": 9,
+          "content": "very good movie 9.5/10 محمد الشعراوى",
+          "created_at": "2016-04-29T18:08:41Z",
+          "url": "https://www.themoviedb.org/review/5723a329c3a3682e720005db"
+        },
+        {
+          "id": "578193f29251417c28001764",
+          "author": "John Chard",
+          "rating": 10,
+          "content": "Some birds aren't meant to be caged.\r\n\r\nThe Shawshank Redemption is written and directed by Frank Darabont. It is an adaptation of the Stephen King novella Rita Hayworth and Shawshank Redemption. Starring Tim Robbins and Morgan Freeman, the film portrays the story of Andy Dufresne (Robbins), a banker who is sentenced to two life sentences at Shawshank State Prison for apparently murdering his wife and her lover. Andy finds it tough going but finds solace in the friendship he forms with fellow inmate Ellis \"Red\" Redding (Freeman). While things start to pick up when the warden finds Andy a prison job more befitting his talents as a banker. However, the arrival of another inmate is going to vastly change things for all of them.\r\n\r\nThere was no fanfare or bunting put out for the release of the film back in 94, with a title that didn't give much inkling to anyone about what it was about, and ",
+          "created_at": "2016-07-10T00:16:50Z",
+          "url": "https://www.themoviedb.org/review/578193f29251417c28001764"
+        },
+        {
+          "id": "5a0712aec3a3687914014a4b",
+          "author": "tmdb73913433",
+          "rating": 6,
+          "content": "Make way for the best film ever made people. **Make way.**",
+          "created_at": "2017-11-11T15:09:34Z",
+          "url": "https://www.themoviedb.org/review/5a0712aec3a3687914014a4b"
+        },
+        {
+          "id": "5ae800510e0a264fa7000c70",
+          "author": "thommo_nz",
+          "rating": 10,
+          "content": "There is a reason why this movie is at the top of any popular list your will find.\r\nVery strong performances from lead actors and a story line from the literary brilliance of Stephen King (and no, its not a horror).\r\nSufficient drama and depth to keep you interested and occupied without stupefying your brain. It is the movie that has something for everyone.",
+          "created_at": "2018-05-01T05:51:13Z",
+          "url": "https://www.themoviedb.org/review/5ae800510e0a264fa7000c70"
+        }
+      ]
+    },
+    {
+      "id": 656908,
+      "title": "Ramayana: Rise of a Legend",
+      "original_title": "रामायणम्",
+      "tagline": "Our truth. Our history",
+      "overview": "An ancient epic follows a young prince and princess whose marriage and subsequent exile mark the beginning of a legendary journey. Their story of love, duty and destiny sets the stage for greater challenges ahead.",
+      "homepage": "http://ramayanariseofalegend.com/",
+      "poster_path": "/vBQ7wks68OhJKlb3RnXSl2yXBXK.jpg",
+      "backdrop_path": "/prbMZ3DPf8taS6JYQd6igPnm2mA.jpg",
+      "release_date": "2026-11-05",
+      "runtime": 195,
+      "revenue": 209334515,
+      "budget": 260000000,
+      "vote_average": 7.341,
+      "vote_count": 116,
+      "popularity": 103.4235,
+      "genres": [
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 215476,
+          "name": "Monster Mind Creations"
+        },
+        {
+          "id": 264230,
+          "name": "Prime Focus Studios"
+        },
+        {
+          "id": 31922,
+          "name": "DNEG"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "IN",
+          "name": "India"
+        },
+        {
+          "iso_3166_1": "GB",
+          "name": "United Kingdom"
+        }
+      ],
+      "director": "Nitesh Tiwari",
+      "director_id": 1042010,
+      "cast": [
+        {
+          "id": 85034,
+          "name": "Ranbir Kapoor",
+          "character": "Rama / Parashurama",
+          "profile_path": "/ymYNHV9luwgyrw17NXHqbOWTQkg.jpg"
+        },
+        {
+          "id": 1293681,
+          "name": "Yash",
+          "character": "Dashanan Ravana",
+          "profile_path": "/es8St0vl9otL1XAAZJKYmNpL3Wy.jpg"
+        },
+        {
+          "id": 1473119,
+          "name": "Sai Pallavi",
+          "character": "Sita",
+          "profile_path": "/qAPdGKUIUEzLibdgVCey7oKvvME.jpg"
+        },
+        {
+          "id": 1252841,
+          "name": "Ravi Dubey",
+          "character": "Lakshmana",
+          "profile_path": "/dUhZ0E8nchBkjYV0okWfj4BLxy2.jpg"
+        },
+        {
+          "id": 1228593,
+          "name": "Arun Govil",
+          "character": "King Dashrath",
+          "profile_path": "/xgefRNWurCiwyLSlpnDGgfMIF7H.jpg"
+        },
+        {
+          "id": 110298,
+          "name": "Shobana",
+          "character": "Kaikesi",
+          "profile_path": "/t6niRFC3xCV6hJSuyC9ACWLSVXu.jpg"
+        },
+        {
+          "id": 55063,
+          "name": "Lara Dutta",
+          "character": "Kaikeyi",
+          "profile_path": "/tt0qUlMx7tlDa8XyhBm6OQPurG0.jpg"
+        },
+        {
+          "id": 1143308,
+          "name": "Rakul Preet Singh",
+          "character": "Surpanakha",
+          "profile_path": "/4n4MmOFNyxKc4qMfzyapglvDDlF.jpg"
+        },
+        {
+          "id": 85668,
+          "name": "Vivek Oberoi",
+          "character": "Vidyutjihva",
+          "profile_path": "/60T3Q8CsxF4kF6RIHZ1yis2Q0wA.jpg"
+        },
+        {
+          "id": 1682080,
+          "name": "Adinath Kothare",
+          "character": "Bharata",
+          "profile_path": "/mqvDNAFiy2kkFZZUJCyIgM46nm1.jpg"
+        },
+        {
+          "id": 5567248,
+          "name": "Nitish Sharma",
+          "character": "Shatrughna",
+          "profile_path": "/rOJuahpVwaRt3caFjC5jGUC0M5S.jpg"
+        },
+        {
+          "id": 1255589,
+          "name": "Indira Krishnan",
+          "character": "Kaushalya",
+          "profile_path": "/fbN5eUSX9UjizTfotFh8Ka6NyqV.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "AYkPRN874m8",
+        "name": "New Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": {
+        "id": 1389156,
+        "name": "World of Ramayana",
+        "poster_path": "/i25yBKQnLBC69TGUMDr1oRdMgXk.jpg",
+        "backdrop_path": null
+      },
+      "similarIds": [],
+      "watchProviders": null,
+      "reviews": [
+        {
+          "id": "6aef5ca2ea22c6a9f21a2846",
+          "author": "krppp@09",
+          "rating": 10,
+          "content": "An ambitious and visually breathtaking retelling of one of the greatest epics ever told. What makes Ramayana truly special is not just its scale, grand visuals, or technical brilliance, but the timeless story, profound emotions, and cultural significance behind it.\r\n\r\nThe film carries the weight of an epic while reminding us of values that transcend generations righteousness, sacrifice, courage, devotion, and the eternal struggle between good and evil. Its larger-than-life presentation makes the experience even more immersive.\r\n\r\nRamayana is not merely a story that deserves to be told; it is a legacy that deserves to be experienced. A promising beginning to an epic journey, leaving us eager for what comes next.\r\n\r\nSome stories entertain us. Some stay with us. Ramayana belongs to the latter.",
+          "created_at": "2026-11-07T17:15:15Z",
+          "url": "https://www.themoviedb.org/review/6aef5ca2ea22c6a9f21a2846"
+        },
+        {
+          "id": "6af69589b4c78683259de505",
+          "author": "CinemaSerf",
+          "rating": 7,
+          "content": "After the Asuras are reduced to living in squalor in underground caves by the Devas, \"Ravan\" (the slightly over-the-top Yash), a son of their Princess, determines to seek the help of the divine Brahma in restoring his people to their rightful homes and driving out their enemies. After a lengthy quest that puts even that for the Holy Grail to shame, that sagely being allows \"Ravan\" to assume almost godlike powers which naturally enable him to not only defeat their ertswhile persecutors, but also to set off on a mission to conquer all of the three realms - peacefully or not! Seemingly now invulnerable, it looks like only the Protector Vishnu can challenge him and so he takes on the avatar of a newborn babe so that he may grow up (and into \"Ram\" - Ranbur Kapoor) in the Kingdom of Ayodhya and acquire the skills to ultimately depose this mighty warrior. He is a son of it's king, and together ",
+          "created_at": "2026-11-13T04:43:53Z",
+          "url": "https://www.themoviedb.org/review/6af69589b4c78683259de505"
+        },
+        {
+          "id": "6af9b441b204e6f720271d6a",
+          "author": "Zeus",
+          "rating": null,
+          "content": "0/10 stars ratings fro me.\r\n\r\nThe movie is presented with war scenes at theearly very beginning and from those scenes on wards it feels like just narration upon narration. One cant help but feels like the movie is way to rushing towards the end.  After more than 10 minutes you will know it is never near the Epic movie Bahubali  ...\r\n\r\nWell it tries but yet seems like it never delivers the punch line right up till the end. It is a drop.",
+          "created_at": "2026-11-15T13:31:45Z",
+          "url": "https://www.themoviedb.org/review/6af9b441b204e6f720271d6a"
+        },
+        {
+          "id": "6afe5b758599483d6881c09b",
+          "author": "anshitpareta",
+          "rating": null,
+          "content": "The best Ramayan adaptation I've ever seen — the visual effects are unlike anything I've experienced before. This feels like the beginning of a new era in Indian cinema, and it has set a benchmark for Ramayan adaptations that will be hard to beat",
+          "created_at": "2026-11-19T02:14:13Z",
+          "url": "https://www.themoviedb.org/review/6afe5b758599483d6881c09b"
+        }
+      ]
+    },
+    {
+      "id": 1260649,
+      "title": "Jumanji: Open World",
+      "original_title": "Jumanji: Open World",
+      "tagline": "Two worlds collide. One final game.",
+      "overview": "Our heroes have escaped the ever-changing jungles of Jumanji before, but this time, the game comes home—as Jumanji breaks free of its console, unleashing its chaos into our world.",
+      "homepage": "https://jumanji.movie",
+      "poster_path": "/qGFuvcXqQdXS5ZNblDlVTOmK6mq.jpg",
+      "backdrop_path": "/v6WWebk9e4wu9Ft8y623eDVgiYw.jpg",
+      "release_date": "2026-12-23",
+      "runtime": 121,
+      "revenue": 0,
+      "budget": 0,
+      "vote_average": 7.575,
+      "vote_count": 20,
+      "popularity": 67.62,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 35,
+          "name": "Comedy"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 53462,
+          "name": "Matt Tolmach Productions"
+        },
+        {
+          "id": 73669,
+          "name": "Seven Bucks Productions"
+        },
+        {
+          "id": 5,
+          "name": "Columbia Pictures"
+        },
+        {
+          "id": 92693,
+          "name": "The Detective Agency"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Jake Kasdan",
+      "director_id": 51851,
+      "cast": [
+        {
+          "id": 18918,
+          "name": "Dwayne Johnson",
+          "character": "Dr. Smolder Bravestone",
+          "profile_path": "/5QApZVV8FUFlVxQpIK3Ew6cqotq.jpg"
+        },
+        {
+          "id": 55638,
+          "name": "Kevin Hart",
+          "character": "Franklin 'Mouse' Finbar",
+          "profile_path": "/byiNydUlM6oP8diA7WMvYbNM7a1.jpg"
+        },
+        {
+          "id": 70851,
+          "name": "Jack Black",
+          "character": "Professor Sheldon 'Shelly' Oberon",
+          "profile_path": "/rtCx0fiYxJVhzXXdwZE2XRTfIKE.jpg"
+        },
+        {
+          "id": 543261,
+          "name": "Karen Gillan",
+          "character": "Ruby Roundhouse",
+          "profile_path": "/qYx8CflXVq48nGKX1IJsDrAj0sT.jpg"
+        },
+        {
+          "id": 934281,
+          "name": "Alex Wolff",
+          "character": "Spencer Gilpin",
+          "profile_path": "/7PMu5zFOEH7PqFDzrKThgKD4Ndf.jpg"
+        },
+        {
+          "id": 1188567,
+          "name": "Morgan Turner",
+          "character": "Martha Kaply",
+          "profile_path": "/oIpJr6lOOwixCGfpcTT42n7VKsO.jpg"
+        },
+        {
+          "id": 1597855,
+          "name": "Madison Iseman",
+          "character": "Bethany",
+          "profile_path": "/AfFSYlXXbcXnRj6k8Mheffw7HiF.jpg"
+        },
+        {
+          "id": 1160181,
+          "name": "Ser'Darius Blain",
+          "character": "Anthony 'Fridge' Johnson",
+          "profile_path": "/4INvD4RYdjGCznboNgdyfWA6dpG.jpg"
+        },
+        {
+          "id": 1695070,
+          "name": "Brittany O'Grady",
+          "character": "Princess Jewell",
+          "profile_path": "/bNuz4XvSbvYw229j9gkO24qzsQm.jpg"
+        },
+        {
+          "id": 39659,
+          "name": "Burn Gorman",
+          "character": "Ambrose Slyke",
+          "profile_path": "/hGmVCoFhe6FfOEvOQdQFuvEQibg.jpg"
+        },
+        {
+          "id": 10739,
+          "name": "Bebe Neuwirth",
+          "character": "Nora",
+          "profile_path": "/yFOdER8Fc07DU6U3kq2PRcbvDR.jpg"
+        },
+        {
+          "id": 518,
+          "name": "Danny DeVito",
+          "character": "Eddie",
+          "profile_path": "/6kO4IN7ndoIGw2JhyhAQN3SFmdx.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "SLiWA0DIMQw",
+        "name": "Final Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": {
+        "id": 495527,
+        "name": "Jumanji Collection",
+        "poster_path": "/AetcZzB9dcbzEWmnvvTF74HjCOU.jpg",
+        "backdrop_path": "/lk1rUYIZZ8yBIfkPhr0Llwdda28.jpg"
+      },
+      "similarIds": [
+        1007757
+      ],
+      "watchProviders": null,
+      "reviews": [
+        {
+          "id": "6b2c00e0567fcd0d86b46359",
+          "author": "ReviewedbyMe",
+          "rating": 4,
+          "content": "This Review Contains Spoilers:\r\n\r\nI was leaning towards 5/10 until they teased a returning character near the end at was just Nick Jonas' avatar playing a character from earlier in the film and Jonas' acting and accent were horrific. The jokes landed and were really funny, the plot was fine but by the numbers and it really was rushed, in the first 3 minutes the open world things start not really giving you time to adjust to returning to this world. Also I feel like NOT killing Spencer / the Rock was a waste. Burn Gorman was amazing as the villain and stole the entire show, Karen Gillan also stole the show she is fantastic. I also really loved seeing both the open world and the Jumanji world simultaneously as part of one giant conclusion, even if it was rushed.\r\n\r\nSadly it just is formulaic, rushed, and has a really shitty nostalgia bait ending, ending in the game being thrown into the wa",
+          "created_at": "2026-12-23T17:12:00Z",
+          "url": "https://www.themoviedb.org/review/6b2c00e0567fcd0d86b46359"
+        }
+      ]
+    },
+    {
+      "id": 420818,
+      "title": "The Lion King",
+      "original_title": "The Lion King",
+      "tagline": "The king has returned.",
+      "overview": "Simba idolizes his father, King Mufasa, and takes to heart his own royal destiny. But not everyone in the kingdom celebrates the new cub's arrival. Scar, Mufasa's brother—and former heir to the throne—has plans of his own. The battle for Pride Rock is ravaged with betrayal, tragedy and drama, ultimately resulting in Simba's exile. With help from a curious pair of newfound friends, Simba will have to figure out how to grow up and take back what is rightfully his.",
+      "homepage": "https://movies.disney.com/the-lion-king-2019",
+      "poster_path": "/dzBtMocZuJbjLOXvrl4zGYigDzh.jpg",
+      "backdrop_path": "/1TUg5pO1VZ4B0Q1amk3OlXvlpXV.jpg",
+      "release_date": "2019-07-12",
+      "runtime": 118,
+      "revenue": 1662020819,
+      "budget": 260000000,
+      "vote_average": 7.088,
+      "vote_count": 11084,
+      "popularity": 13.6353,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 10751,
+          "name": "Family"
+        },
+        {
+          "id": 16,
+          "name": "Animation"
+        }
+      ],
+      "production_companies": [
+        {
+          "id": 2,
+          "name": "Walt Disney Pictures"
+        },
+        {
+          "id": 7297,
+          "name": "Fairview Entertainment"
+        }
+      ],
+      "production_countries": [
+        {
+          "iso_3166_1": "US",
+          "name": "United States"
+        }
+      ],
+      "director": "Jon Favreau",
+      "director_id": 15277,
+      "cast": [
+        {
+          "id": 5294,
+          "name": "Chiwetel Ejiofor",
+          "character": "Scar (voice)",
+          "profile_path": "/kq5DDnqqofoRI0t6ddtRlsJnNPT.jpg"
+        },
+        {
+          "id": 84292,
+          "name": "John Oliver",
+          "character": "Zazu (voice)",
+          "profile_path": "/wI7LRInWUT3RgCByYx69wRMqgsy.jpg"
+        },
+        {
+          "id": 119589,
+          "name": "Donald Glover",
+          "character": "Simba (voice)",
+          "profile_path": "/jqVkQfeeEmdga1G0jpBwwXXwwSK.jpg"
+        },
+        {
+          "id": 15152,
+          "name": "James Earl Jones",
+          "character": "Mufasa (voice)",
+          "profile_path": "/sgc8yxYr8ecNn1TXjWXWx3wmUYA.jpg"
+        },
+        {
+          "id": 51878,
+          "name": "John Kani",
+          "character": "Rafiki (voice)",
+          "profile_path": "/g7tqg3q128a5O2qXMCwVnXsow9I.jpg"
+        },
+        {
+          "id": 1981,
+          "name": "Alfre Woodard",
+          "character": "Sarabi (voice)",
+          "profile_path": "/erXesg092Pi7SHKEK2UHeimPPKf.jpg"
+        },
+        {
+          "id": 14386,
+          "name": "Beyoncé",
+          "character": "Nala (voice)",
+          "profile_path": "/c3uLX5V71MCt44akUsllSO1y1wR.jpg"
+        },
+        {
+          "id": 1828695,
+          "name": "JD McCrary",
+          "character": "Young Simba (voice)",
+          "profile_path": "/htmTGqA0yASNdMefUuQrTLfLMvs.jpg"
+        },
+        {
+          "id": 1915962,
+          "name": "Shahadi Wright Joseph",
+          "character": "Young Nala (voice)",
+          "profile_path": "/aOIwpf4CaXxzzBMowzKjJ9ieinu.jpg"
+        },
+        {
+          "id": 1218219,
+          "name": "Penny Johnson Jerald",
+          "character": "Sarafina (voice)",
+          "profile_path": "/hv0eISflcwdUq0hsbalk2EnfctQ.jpg"
+        },
+        {
+          "id": 298410,
+          "name": "Keegan-Michael Key",
+          "character": "Kamari (voice)",
+          "profile_path": "/xmdzYXP9j87a43FSiL138nLesuS.jpg"
+        },
+        {
+          "id": 934159,
+          "name": "Eric André",
+          "character": "Azizi (voice)",
+          "profile_path": "/e9XlcFnZQiBSQ1vISQVyTOrkIaq.jpg"
+        }
+      ],
+      "trailer": {
+        "key": "7TavVZMewpY",
+        "name": "Official Trailer",
+        "site": "YouTube",
+        "type": "Trailer"
+      },
+      "collection": {
+        "id": 762512,
+        "name": "The Lion King (Reboot) Collection",
+        "poster_path": "/dGpIRn4Nqi63JO1RlKxjcPbQSAw.jpg",
+        "backdrop_path": "/1KeXF239BkqLChcAcF8gKl1stZz.jpg"
+      },
+      "similarIds": [],
+      "watchProviders": {
+        "link": "https://www.themoviedb.org/movie/420818-the-lion-king/watch?locale=US",
+        "flatrate": [
+          {
+            "id": 337,
+            "name": "Disney Plus",
+            "logo_path": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          }
+        ],
+        "rent": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          }
+        ],
+        "buy": [
+          {
+            "id": 10,
+            "name": "Amazon Video",
+            "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+          },
+          {
+            "id": 2,
+            "name": "Apple TV Store",
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+          },
+          {
+            "id": 3,
+            "name": "Google Play Movies",
+            "logo_path": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
+          },
+          {
+            "id": 192,
+            "name": "YouTube",
+            "logo_path": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
+          },
+          {
+            "id": 7,
+            "name": "Fandango At Home",
+            "logo_path": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+          }
+        ]
+      },
+      "reviews": [
+        {
+          "id": "5d2ddc7d6a300b0011a469df",
+          "author": "SWITCH.",
+          "rating": 2,
+          "content": "‘The Lion King’ is a catastrophe; a new low in the ever-diminishing returns of Disney’s endless run of remakes. There’s nothing redeeming about it, with every decision either ill-conceived or mishandled to the point of incompetence. In Favreau’s hands, ‘The Lion King’ is rendered thunderously dull, lacking in any tension or complex characterisation, taking a laboriously long time to go nowhere and never once justifying its contentious existence. Even with my dislike of the original, I was flabbergasted at how thoroughly this film never attempts to understand why so many people love the 1994 film. If nothing else, this film makes it abundantly clear that Disney has no interest in making great cinema or honouring its own legacy. They don’t care whether the film is good or whether you enjoy it. All they care about is using nostalgia to trick you into buying your ticket so they can make as m",
+          "created_at": "2019-07-16T14:17:33Z",
+          "url": "https://www.themoviedb.org/review/5d2ddc7d6a300b0011a469df"
+        },
+        {
+          "id": "5d31d3991d78f2000ee0b492",
+          "author": "Manuel São Bento",
+          "rating": 9,
+          "content": "If you enjoy reading my Spoiler-Free reviews, please follow my blog :)\r\n\r\nI don’t know how I should start, but I guess I’ll address something that people might ask: yes, it’s a SPOILER-FREE review. Why? Well, the story might follow the same essential plot points, and the characters might have similar narrative paths, but there are so many details that make this movie stand on its own. From tiny little improvements to moments of the original that wouldn’t make sense in a realistic environment to adjustments to character’s backstory, musical moments or other significant parts. With that said, I need to discuss the controversy surrounding this remake, but I won’t take longer than one paragraph.\r\n\r\nPeople need to understand that these Disney’s remakes aren’t here to replace the originals. They’re here to honor them, and bring their stories and characters to this new century so that new gener",
+          "created_at": "2019-07-19T14:28:41Z",
+          "url": "https://www.themoviedb.org/review/5d31d3991d78f2000ee0b492"
+        },
+        {
+          "id": "5e073ed64c1d9a0015e16e4c",
+          "author": "Gimly",
+          "rating": 3,
+          "content": "_Vulgar Display of Dour_\r\n\r\n_Final rating:★½: - Boring/disappointing. Avoid where possible._",
+          "created_at": "2019-12-28T11:39:02Z",
+          "url": "https://www.themoviedb.org/review/5e073ed64c1d9a0015e16e4c"
+        },
+        {
+          "id": "5ea18295ea37e00023288361",
+          "author": "sykobanana",
+          "rating": 4,
+          "content": "**Its not as bad as Cats or Star Wars 9.**\r\n\r\nDisappointing and inconsistent.  2019 seems to be the year where the big movies were made to look good, but are in reality vapid and this is no exception.  \r\nThis looks good mostly (except when Simba is a \"teenager\" and a lack of genitals means that the animals do not look really real), but everything else is below average.  Also, the \"real-ness\" of the animals make some scenes way more scary for children.\r\n\r\nThe choices made in this are....strange.  \r\n-The voice casting is weird (some African sounding, some American, and others in between) - like there was no plan.  \r\n-Extra scenes and dialogue do not add to the movie and even lessen it when compared to its predecessor.  \r\n-The way the songs have been re-done/ recorded are just wrong and **this is the first Zimmer score that I have not liked** in....forever (it feels like he just phoned it i",
+          "created_at": "2020-04-23T11:57:09Z",
+          "url": "https://www.themoviedb.org/review/5ea18295ea37e00023288361"
+        }
+      ]
     }
   ]
 }

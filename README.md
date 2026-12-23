@@ -125,7 +125,6 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 │   ├── index.css             # Tailwind CSS v4 & dark cinema tokens
 │   ├── main.tsx
 │   └── vite-env.d.ts
-├── MovieDB_react_APP/        # Original imported React 15 + Gulp legacy repo
 ├── server.ts                 # Express API proxy + Vite middleware / static server
 ├── index.html                # HTML entry point & fonts
 ├── vite.config.ts
@@ -140,11 +139,17 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
+| `GET` | `/api/movies/genres` | Movie genre list for filtering |
 | `GET` | `/api/movies/trending` | Weekly trending movies |
 | `GET` | `/api/movies/popular` | Currently popular releases |
 | `GET` | `/api/movies/top-rated` | Top-rated movies |
+| `GET` | `/api/movies/now-playing` | Movies currently playing in theaters |
+| `GET` | `/api/movies/upcoming` | Upcoming theatrical releases |
+| `GET` | `/api/movies/discover` | Filter and sort by `genre`, `year`, `minRating`, and `sort` |
 | `GET` | `/api/movies/search?q=<query>` | Movie search (up to 12 results, query max 100 chars) |
-| `GET` | `/api/movies/:id` | Full details with director, top cast, box office, and YouTube trailer |
+| `GET` | `/api/movies/:id` | Full details with cast, director, budget/revenue, watch providers, reviews, recommendations, and trailer |
+| `GET` | `/api/collections/:id` | Collection overview and ordered series lineup |
+| `GET` | `/api/people/:id` | Actor/director biography and filmography |
 
 ---
 

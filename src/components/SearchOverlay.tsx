@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { Clock, Loader2, Search, X } from 'lucide-react';
 import type { MovieSummary } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
@@ -9,6 +9,9 @@ interface SearchOverlayProps {
   onClose: () => void;
   onSelectMovie: (movieId: number) => void;
   suggestedMovies: MovieSummary[];
+  recentSearches: string[];
+  onSaveSearch: (query: string) => void;
+  onClearRecent: () => void;
 }
 
 export function SearchOverlay({
@@ -16,6 +19,9 @@ export function SearchOverlay({
   onClose,
   onSelectMovie,
   suggestedMovies,
+  recentSearches,
+  onSaveSearch,
+  onClearRecent,
 }: SearchOverlayProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
@@ -100,13 +106,14 @@ export function SearchOverlay({
         setActiveIndex((prev) => (list.length === 0 ? -1 : (prev - 1 + list.length) % list.length));
       } else if (event.key === 'Enter' && activeIndex >= 0 && list[activeIndex]) {
         event.preventDefault();
+        if (query.trim()) onSaveSearch(query.trim());
         onSelectMovie(list[activeIndex].id);
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, query, results, suggestedMovies, activeIndex, onClose, onSelectMovie]);
+  }, [isOpen, query, results, suggestedMovies, activeIndex, onClose, onSelectMovie, onSaveSearch]);
 
   if (!isOpen) return null;
 
@@ -166,6 +173,39 @@ export function SearchOverlay({
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-3">
+          {!trimmed && recentSearches.length > 0 && (
+            <div className="mb-3 border-b border-[#26262C]/80 px-3 pb-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>Recent Searches</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={onClearRecent}
+                  className="cursor-pointer text-xs text-[#71717A] transition-colors hover:text-[#D4D4D8]"
+                >
+                  Clear
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {recentSearches.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => {
+                      setQuery(item);
+                      inputRef.current?.focus();
+                    }}
+                    className="h-8 cursor-pointer whitespace-nowrap rounded-md border border-[#26262C] bg-[#1A1A1F] px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:border-[#A3E635]/60 hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {error ? (
             <p className="px-4 py-10 text-center text-sm text-[#FCA5A5]">{error}</p>
           ) : trimmed && !loading && results.length === 0 ? (
@@ -196,6 +236,7 @@ export function SearchOverlay({
                       <button
                         type="button"
                         onClick={() => {
+                          if (trimmed) onSaveSearch(trimmed);
                           onSelectMovie(movie.id);
                           onClose();
                         }}

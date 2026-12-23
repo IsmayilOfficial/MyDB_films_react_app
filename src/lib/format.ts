@@ -1,6 +1,6 @@
 export function tmdbImageUrl(
   path: string | null | undefined,
-  size: 'w185' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original' = 'w500'
+  size: 'w92' | 'w185' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original' = 'w500'
 ): string | null {
   if (!path || typeof path !== 'string' || !path.startsWith('/')) {
     return null;
@@ -14,9 +14,9 @@ export function formatYear(dateString: string | undefined): string {
   return /^\d{4}$/.test(year) ? year : '';
 }
 
-export function formatReleaseDate(dateString: string | undefined): string {
+export function formatReleaseDate(dateString: string | null | undefined): string {
   if (!dateString) return '—';
-  const parsed = new Date(`${dateString}T00:00:00Z`);
+  const parsed = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return '—';
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -55,7 +55,13 @@ export function formatRating(vote: number | undefined): string {
   return `${vote.toFixed(1)} / 10`;
 }
 
-export function safeExternalUrl(raw: string | undefined): string | null {
+export function formatRoiMultiple(budget: number, revenue: number): string | null {
+  if (!budget || budget <= 0 || !revenue || revenue <= 0) return null;
+  const ratio = revenue / budget;
+  return `${ratio.toFixed(1)}× budget`;
+}
+
+export function safeExternalUrl(raw: string | null | undefined): string | null {
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
@@ -66,6 +72,12 @@ export function safeExternalUrl(raw: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+export function buildMovieShareUrl(movieId: number): string {
+  const url = new URL(window.location.href);
+  url.searchParams.set('movie', String(movieId));
+  return url.toString();
 }
 
 export function getInitials(name: string): string {
