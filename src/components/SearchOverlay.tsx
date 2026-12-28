@@ -1,23 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
-import { Clock, Loader2, Search, X } from 'lucide-react';
-import type { MovieSummary } from '../types/movie';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, Film, Loader2, Search, Tv, User, X } from 'lucide-react';
+import type { MediaType, MovieSummary, PersonSearchResult } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
 interface SearchOverlayProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectMovie: (movieId: number) => void;
+  onSelectMedia: (id: number, type: MediaType) => void;
+  onSelectPerson: (personId: number) => void;
   suggestedMovies: MovieSummary[];
   recentSearches: string[];
   onSaveSearch: (query: string) => void;
   onClearRecent: () => void;
 }
 
+type FlatResult =
+  | { kind: 'media'; mediaType: MediaType; item: MovieSummary }
+  | { kind: 'person'; item: PersonSearchResult };
+
 export function SearchOverlay({
   isOpen,
   onClose,
-  onSelectMovie,
+  onSelectMedia,
+  onSelectPerson,
   suggestedMovies,
   recentSearches,
   onSaveSearch,
@@ -25,7 +31,9 @@ export function SearchOverlay({
 }: SearchOverlayProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<MovieSummary[]>([]);
+  const [movies, setMovies] = useState<MovieSummary[]>([]);
+  const [tv, setTv] = useState<MovieSummary[]>([]);
+  const [people, setPeople] = useState<PersonSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -34,14 +42,14 @@ export function SearchOverlay({
   useEffect(() => {
     if (!isOpen) {
       setQuery('');
-      setResults([]);
+      setMovies([]);
+      setTv([]);
+      setPeople([]);
       setError(null);
       setActiveIndex(-1);
       return;
     }
-    const timer = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 30);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
@@ -49,7 +57,9 @@ export function SearchOverlay({
     if (!isOpen) return;
     const trimmed = query.trim();
     if (!trimmed) {
-      setResults([]);
+      setMovies([]);
+      setTv([]);
+      setPeople([]);
       setError(null);
       setLoading(false);
       setActiveIndex(-1);
@@ -61,22 +71,24 @@ export function SearchOverlay({
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/movies/search?q=${encodeURIComponent(trimmed)}`, {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
           signal: controller.signal,
         });
-        if (!res.ok) {
-          throw new Error('Search request failed');
-        }
+        if (!res.ok) throw new Error('Search request failed');
         const data = (await res.json()) as {
           source?: 'live' | 'catalog';
-          results?: MovieSummary[];
+          movies?: MovieSummary[];
+          tv?: MovieSummary[];
+          people?: PersonSearchResult[];
         };
         setDataSource(data.source ?? null);
-        setResults(Array.isArray(data.results) ? data.results : []);
+        setMovies(Array.isArray(data.movies) ? data.movies : []);
+        setTv(Array.isArray(data.tv) ? data.tv : []);
+        setPeople(Array.isArray(data.people) ? data.people : []);
         setActiveIndex(-1);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setError('Could not search movies right now. Please try again.');
+          setError('Could not search right now. Please try again.');
         }
       } finally {
         setLoading(false);
@@ -89,10 +101,36 @@ export function SearchOverlay({
     };
   }, [query, isOpen]);
 
+  const trimmed = query.trim();
+
+  const flatList: FlatResult[] = useMemo(() => {
+    if (!trimmed) {
+      return suggestedMovies.slice(0, 6).map((item) => ({
+        kind: 'media' as const,
+        mediaType: item.media_type === 'tv' ? 'tv' : 'movie',
+        item,
+      }));
+    }
+    return [
+      ...movies.map((item) => ({ kind: 'media' as const, mediaType: 'movie' as MediaType, item })),
+      ...tv.map((item) => ({ kind: 'media' as const, mediaType: 'tv' as MediaType, item })),
+      ...people.map((item) => ({ kind: 'person' as const, item })),
+    ];
+  }, [trimmed, suggestedMovies, movies, tv, people]);
+
+  const chooseResult = (result: FlatResult) => {
+    if (trimmed) onSaveSearch(trimmed);
+    if (result.kind === 'person') {
+      onSelectPerson(result.item.id);
+    } else {
+      onSelectMedia(result.item.id, result.mediaType);
+    }
+    onClose();
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      const list = query.trim() ? results : suggestedMovies.slice(0, 6);
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
@@ -100,55 +138,54 @@ export function SearchOverlay({
       }
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        setActiveIndex((prev) => (list.length === 0 ? -1 : (prev + 1) % list.length));
+        setActiveIndex((prev) => (flatList.length === 0 ? -1 : (prev + 1) % flatList.length));
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        setActiveIndex((prev) => (list.length === 0 ? -1 : (prev - 1 + list.length) % list.length));
-      } else if (event.key === 'Enter' && activeIndex >= 0 && list[activeIndex]) {
+        setActiveIndex((prev) =>
+          flatList.length === 0 ? -1 : (prev - 1 + flatList.length) % flatList.length
+        );
+      } else if (event.key === 'Enter' && activeIndex >= 0 && flatList[activeIndex]) {
         event.preventDefault();
-        if (query.trim()) onSaveSearch(query.trim());
-        onSelectMovie(list[activeIndex].id);
-        onClose();
+        chooseResult(flatList[activeIndex]);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, query, results, suggestedMovies, activeIndex, onClose, onSelectMovie, onSaveSearch]);
+  });
 
   if (!isOpen) return null;
 
-  const trimmed = query.trim();
-  const displayList = trimmed ? results : suggestedMovies.slice(0, 6);
+  let runningIndex = 0;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search movies"
-      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh] sm:px-6"
+      aria-label="Search movies, TV shows, and people"
+      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[8vh] sm:px-6"
     >
       <button
         type="button"
         aria-label="Close search"
         onClick={onClose}
-        className="fixed inset-0 cursor-default bg-black/75 backdrop-blur-sm"
+        className="fixed inset-0 cursor-default bg-black/70 backdrop-blur-sm"
       />
 
-      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[#26262C] bg-[#121215] shadow-2xl animate-cinema-in">
-        <div className="flex items-center gap-3 border-b border-[#26262C] px-5 py-4">
+      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] shadow-2xl animate-cinema-in">
+        <div className="flex items-center gap-3 border-b border-[var(--cinema-border)] px-5 py-4">
           {loading ? (
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#A3E635]" />
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[var(--cinema-accent)]" />
           ) : (
-            <Search className="h-5 w-5 shrink-0 text-[#A1A1AA]" />
+            <Search className="h-5 w-5 shrink-0 text-[var(--cinema-muted)]" />
           )}
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by movie title, director, cast, or genre..."
-            aria-label="Search movie title"
-            className="w-full bg-transparent text-base text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none"
+            placeholder="Search movies, TV shows, actors, or directors..."
+            aria-label="Search movies, TV shows, or people"
+            className="w-full bg-transparent text-base text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:outline-none"
           />
           {query && (
             <button
@@ -157,7 +194,7 @@ export function SearchOverlay({
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="whitespace-nowrap shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F4F4F5]"
+              className="whitespace-nowrap shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]"
             >
               Clear
             </button>
@@ -166,24 +203,24 @@ export function SearchOverlay({
             type="button"
             onClick={onClose}
             aria-label="Close search overlay"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#A1A1AA] transition-colors hover:bg-[#1A1A1F] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--cinema-muted)] hover:bg-[var(--cinema-surface-hover)] hover:text-[var(--cinema-ink)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-3">
+        <div className="max-h-[66vh] overflow-y-auto p-3">
           {!trimmed && recentSearches.length > 0 && (
-            <div className="mb-3 border-b border-[#26262C]/80 px-3 pb-3">
+            <div className="mb-3 border-b border-[var(--cinema-border)] px-3 pb-3">
               <div className="mb-2 flex items-center justify-between gap-3">
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--cinema-faint)]">
                   <Clock className="h-3.5 w-3.5" />
                   <span>Recent Searches</span>
                 </p>
                 <button
                   type="button"
                   onClick={onClearRecent}
-                  className="cursor-pointer text-xs text-[#71717A] transition-colors hover:text-[#D4D4D8]"
+                  className="cursor-pointer text-xs text-[var(--cinema-faint)] hover:text-[var(--cinema-ink)]"
                 >
                   Clear
                 </button>
@@ -197,7 +234,7 @@ export function SearchOverlay({
                       setQuery(item);
                       inputRef.current?.focus();
                     }}
-                    className="h-8 cursor-pointer whitespace-nowrap rounded-md border border-[#26262C] bg-[#1A1A1F] px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:border-[#A3E635]/60 hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+                    className="h-8 cursor-pointer whitespace-nowrap rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
                   >
                     {item}
                   </button>
@@ -207,76 +244,186 @@ export function SearchOverlay({
           )}
 
           {error ? (
-            <p className="px-4 py-10 text-center text-sm text-[#FCA5A5]">{error}</p>
-          ) : trimmed && !loading && results.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-red-400">{error}</p>
+          ) : trimmed && !loading && flatList.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <p className="text-sm font-medium text-[#F4F4F5]">
-                No movies matched &ldquo;{trimmed}&rdquo;
+              <p className="text-sm font-medium text-[var(--cinema-ink)]">
+                No results matched &ldquo;{trimmed}&rdquo;
               </p>
-              <p className="mt-1.5 text-xs text-[#A1A1AA]">
+              <p className="mt-1.5 text-xs text-[var(--cinema-muted)]">
                 {dataSource === 'catalog'
-                  ? 'Try another title from the starter catalog, or set TMDB_API_KEY in server secrets for full live search.'
+                  ? 'Try another title or person from the starter catalog, or set TMDB_API_KEY for full live multi-search.'
                   : 'Check your spelling or try a shorter keyword.'}
               </p>
             </div>
-          ) : (
+          ) : !trimmed ? (
             <div>
-              <p className="px-3 pb-2 pt-1 text-xs font-medium text-[#71717A]">
-                {trimmed ? 'Search Results' : 'Trending Suggestions'}
+              <p className="px-3 pb-2 pt-1 text-xs font-medium text-[var(--cinema-faint)]">
+                Trending Suggestions
               </p>
               <ul role="listbox" className="space-y-1">
-                {displayList.map((movie, index) => {
+                {flatList.map((entry, index) => {
+                  if (entry.kind !== 'media') return null;
+                  const movie = entry.item;
                   const poster = tmdbImageUrl(movie.poster_path, 'w185');
                   const year = formatYear(movie.release_date);
                   const rating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
                   const isActive = index === activeIndex;
-
                   return (
-                    <li key={movie.id} role="option" aria-selected={isActive}>
+                    <li key={`${entry.mediaType}-${movie.id}`} role="option" aria-selected={isActive}>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (trimmed) onSaveSearch(trimmed);
-                          onSelectMovie(movie.id);
-                          onClose();
-                        }}
+                        onClick={() => chooseResult(entry)}
                         onMouseEnter={() => setActiveIndex(index)}
-                        className={`flex w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
-                          isActive ? 'bg-[#1F1F26]' : 'hover:bg-[#1A1A1F]'
+                        className={`flex w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                          isActive
+                            ? 'bg-[var(--cinema-surface-subtle)]'
+                            : 'hover:bg-[var(--cinema-surface-hover)]'
                         }`}
                       >
-                        <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md bg-[#1A1A1F]">
-                          <SafeImage
-                            src={poster}
-                            alt={movie.title}
-                            label=""
-                            className="h-full w-full object-cover"
-                          />
+                        <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                          <SafeImage src={poster} alt={movie.title} label="" className="h-full w-full object-cover" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-semibold text-[#F4F4F5]">
-                            {movie.title}
+                          <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
+                          <p className="font-data mt-0.5 flex items-center gap-2 text-xs text-[var(--cinema-muted)]">
+                            <span>{entry.mediaType === 'tv' ? 'TV' : 'Movie'}</span>
+                            {year && <span>· {year}</span>}
+                            {rating && <span>· {rating}</span>}
                           </p>
-                          <p className="font-data mt-0.5 flex items-center gap-2 text-xs text-[#A1A1AA]">
-                            {year && <span>{year}</span>}
-                            {year && rating && (
-                              <span aria-hidden="true" className="text-[#52525B]">
-                                ·
-                              </span>
-                            )}
-                            {rating && <span className="text-[#D4D4D8]">{rating} / 10</span>}
-                          </p>
-                          {movie.overview && (
-                            <p className="mt-1 line-clamp-1 text-xs text-[#71717A]">
-                              {movie.overview}
-                            </p>
-                          )}
                         </div>
                       </button>
                     </li>
                   );
                 })}
               </ul>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {movies.length > 0 && (
+                <div>
+                  <p className="flex items-center gap-1.5 px-3 pb-2 pt-1 text-xs font-medium text-[var(--cinema-faint)]">
+                    <Film className="h-3.5 w-3.5" />
+                    <span>Movies ({movies.length})</span>
+                  </p>
+                  <ul className="space-y-1">
+                    {movies.map((movie) => {
+                      const idx = runningIndex++;
+                      const isActive = idx === activeIndex;
+                      const poster = tmdbImageUrl(movie.poster_path, 'w185');
+                      const year = formatYear(movie.release_date);
+                      return (
+                        <li key={`movie-${movie.id}`}>
+                          <button
+                            type="button"
+                            onClick={() => chooseResult({ kind: 'media', mediaType: 'movie', item: movie })}
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                              isActive ? 'bg-[var(--cinema-surface-subtle)]' : 'hover:bg-[var(--cinema-surface-hover)]'
+                            }`}
+                          >
+                            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                              <SafeImage src={poster} alt={movie.title} label="" className="h-full w-full object-cover" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
+                              <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
+                                {year || '—'}
+                                {movie.vote_average > 0 ? ` · ${movie.vote_average.toFixed(1)} / 10` : ''}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {tv.length > 0 && (
+                <div className="border-t border-[var(--cinema-border)] pt-3">
+                  <p className="flex items-center gap-1.5 px-3 pb-2 text-xs font-medium text-[var(--cinema-faint)]">
+                    <Tv className="h-3.5 w-3.5" />
+                    <span>TV Shows ({tv.length})</span>
+                  </p>
+                  <ul className="space-y-1">
+                    {tv.map((show) => {
+                      const idx = runningIndex++;
+                      const isActive = idx === activeIndex;
+                      const poster = tmdbImageUrl(show.poster_path, 'w185');
+                      const year = formatYear(show.release_date);
+                      return (
+                        <li key={`tv-${show.id}`}>
+                          <button
+                            type="button"
+                            onClick={() => chooseResult({ kind: 'media', mediaType: 'tv', item: show })}
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                              isActive ? 'bg-[var(--cinema-surface-subtle)]' : 'hover:bg-[var(--cinema-surface-hover)]'
+                            }`}
+                          >
+                            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                              <SafeImage src={poster} alt={show.title} label="" className="h-full w-full object-cover" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{show.title}</p>
+                              <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
+                                {year || '—'}
+                                {show.vote_average > 0 ? ` · ${show.vote_average.toFixed(1)} / 10` : ''}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {people.length > 0 && (
+                <div className="border-t border-[var(--cinema-border)] pt-3">
+                  <p className="flex items-center gap-1.5 px-3 pb-2 text-xs font-medium text-[var(--cinema-faint)]">
+                    <User className="h-3.5 w-3.5" />
+                    <span>Actors &amp; Directors ({people.length})</span>
+                  </p>
+                  <ul className="space-y-1">
+                    {people.map((person) => {
+                      const idx = runningIndex++;
+                      const isActive = idx === activeIndex;
+                      const avatar = tmdbImageUrl(person.profile_path, 'w185');
+                      return (
+                        <li key={`person-${person.id}`}>
+                          <button
+                            type="button"
+                            onClick={() => chooseResult({ kind: 'person', item: person })}
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                              isActive ? 'bg-[var(--cinema-surface-subtle)]' : 'hover:bg-[var(--cinema-surface-hover)]'
+                            }`}
+                          >
+                            <div className="h-12 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                              <SafeImage
+                                src={avatar}
+                                alt={person.name}
+                                label={person.name}
+                                variant="portrait"
+                                className="h-full w-full object-cover object-top"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{person.name}</p>
+                              <p className="mt-0.5 truncate text-xs text-[var(--cinema-muted)]">
+                                {person.known_for_department}
+                                {person.known_for.length > 0 ? ` · ${person.known_for.join(', ')}` : ''}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>

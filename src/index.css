@@ -1,29 +1,49 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
+  --cinema-bg: #F6F6F3;
+  --cinema-surface: #FFFFFF;
+  --cinema-surface-hover: #EFEFEA;
+  --cinema-surface-subtle: #EAEAE4;
+  --cinema-border: #DDDCD4;
+  --cinema-ink: #121215;
+  --cinema-muted: #52525B;
+  --cinema-faint: #71717A;
+  --cinema-accent: #4D7C0F;
+  --cinema-accent-bright: #65A30D;
+  --cinema-accent-ink: #FFFFFF;
+  --cinema-accent-soft: rgba(101, 163, 13, 0.12);
+}
+
+.dark {
   color-scheme: dark;
   --cinema-bg: #0A0A0B;
   --cinema-surface: #121215;
   --cinema-surface-hover: #1A1A1F;
+  --cinema-surface-subtle: #1E1E24;
   --cinema-border: #26262C;
-  --cinema-text: #F4F4F5;
+  --cinema-ink: #F4F4F5;
   --cinema-muted: #A1A1AA;
+  --cinema-faint: #71717A;
   --cinema-accent: #A3E635;
-  --cinema-accent-hover: #BEF264;
+  --cinema-accent-bright: #BEF264;
   --cinema-accent-ink: #0A0A0B;
+  --cinema-accent-soft: rgba(163, 230, 53, 0.12);
 }
 
 @layer base {
   html {
     background-color: var(--cinema-bg);
-    color: var(--cinema-text);
+    color: var(--cinema-ink);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--cinema-bg);
-    color: var(--cinema-text);
+    color: var(--cinema-ink);
     margin: 0;
     min-height: 100vh;
     overflow-x: hidden;
@@ -60,7 +80,7 @@
 }
 
 .animate-cinema-in {
-  animation: cinemaFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: cinemaFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

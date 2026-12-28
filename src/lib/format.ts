@@ -1,3 +1,18 @@
+export const STREAMING_REGIONS = [
+  { code: 'US', label: 'United States' },
+  { code: 'GB', label: 'United Kingdom' },
+  { code: 'CA', label: 'Canada' },
+  { code: 'DE', label: 'Germany' },
+  { code: 'FR', label: 'France' },
+  { code: 'JP', label: 'Japan' },
+  { code: 'AU', label: 'Australia' },
+  { code: 'ES', label: 'Spain' },
+  { code: 'TR', label: 'Turkey' },
+  { code: 'BR', label: 'Brazil' },
+  { code: 'IN', label: 'India' },
+  { code: 'KR', label: 'South Korea' },
+] as const;
+
 export function tmdbImageUrl(
   path: string | null | undefined,
   size: 'w92' | 'w185' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original' = 'w500'
@@ -74,10 +89,19 @@ export function safeExternalUrl(raw: string | null | undefined): string | null {
   }
 }
 
-export function buildMovieShareUrl(movieId: number): string {
+export function buildMediaShareUrl(mediaId: number, mediaType: 'movie' | 'tv' = 'movie'): string {
   const url = new URL(window.location.href);
-  url.searchParams.set('movie', String(movieId));
+  url.searchParams.delete('movie');
+  url.searchParams.delete('tv');
+  url.searchParams.set(mediaType, String(mediaId));
   return url.toString();
+}
+
+export function escapeCsvCell(value: unknown): string {
+  const raw = String(value ?? '');
+  // Neutralize spreadsheet formula prefixes before quoting
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 export function getInitials(name: string): string {

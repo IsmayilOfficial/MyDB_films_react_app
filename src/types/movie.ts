@@ -1,3 +1,5 @@
+export type MediaType = 'movie' | 'tv';
+
 export interface Genre {
   id: number;
   name: string;
@@ -20,11 +22,18 @@ export interface CastMember {
   profile_path: string | null;
 }
 
-export interface TrailerVideo {
+export interface VideoItem {
   key: string;
   name: string;
   site: string;
   type: string;
+  official?: boolean;
+}
+
+export interface BackdropImage {
+  file_path: string;
+  width?: number;
+  height?: number;
 }
 
 export interface WatchProvider {
@@ -66,6 +75,7 @@ export interface CollectionDetail {
 
 export interface MovieSummary {
   id: number;
+  media_type?: MediaType;
   title: string;
   original_title: string;
   overview: string;
@@ -77,22 +87,38 @@ export interface MovieSummary {
 }
 
 export interface MovieDetail extends MovieSummary {
+  media_type: MediaType;
   tagline: string;
   homepage: string;
   runtime: number;
   revenue: number;
   budget: number;
+  number_of_seasons?: number;
+  number_of_episodes?: number;
+  status?: string;
+  networks?: ProductionCompany[];
   genres: Genre[];
   production_companies: ProductionCompany[];
   production_countries: ProductionCountry[];
   director: string | null;
   director_id: number | null;
   cast: CastMember[];
-  trailer: TrailerVideo | null;
+  trailer: VideoItem | null;
+  videos: VideoItem[];
+  backdrops: BackdropImage[];
   collection: CollectionRef | null;
   recommendations: MovieSummary[];
   watchProviders: WatchProviders | null;
+  availableRegions?: string[];
   reviews: ReviewItem[];
+}
+
+export interface PersonSearchResult {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  known_for_department: string;
+  known_for: string[];
 }
 
 export interface PersonCredit extends MovieSummary {
@@ -111,6 +137,9 @@ export interface PersonDetail {
 }
 
 export interface WatchlistEntry extends MovieSummary {
+  media_type: MediaType;
+  runtime?: number;
+  genreNames?: string[];
   addedAt: string;
   watched: boolean;
   personalRating: number | null;
@@ -130,4 +159,4 @@ export interface DiscoverFilters {
   sort: 'popularity.desc' | 'vote_average.desc' | 'release_date.desc' | 'revenue.desc';
 }
 
-export type ActiveTab = 'discover' | 'trending' | 'popular' | 'watchlist';
+export type ActiveTab = 'discover' | 'tv' | 'compare' | 'watchlist';

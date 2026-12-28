@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
-import type { PersonDetail } from '../types/movie';
+import type { MediaType, PersonDetail } from '../types/movie';
 import { formatReleaseDate, formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
 interface PersonModalProps {
   personId: number | null;
   onClose: () => void;
-  onSelectMovie: (movieId: number) => void;
+  onSelectMedia: (id: number, type: MediaType) => void;
 }
 
-export function PersonModal({ personId, onClose, onSelectMovie }: PersonModalProps) {
+export function PersonModal({ personId, onClose, onSelectMedia }: PersonModalProps) {
   const [person, setPerson] = useState<PersonDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +34,7 @@ export function PersonModal({ personId, onClose, onSelectMovie }: PersonModalPro
         }
         return res.json() as Promise<{ person: PersonDetail }>;
       })
-      .then((data) => {
-        setPerson(data.person);
-      })
+      .then((data) => setPerson(data.person))
       .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
           setError((err as Error).message || 'Could not load filmography.');
@@ -81,33 +79,33 @@ export function PersonModal({ personId, onClose, onSelectMovie }: PersonModalPro
         type="button"
         aria-label="Close filmography"
         onClick={onClose}
-        className="fixed inset-0 cursor-default bg-black/80 backdrop-blur-sm"
+        className="fixed inset-0 cursor-default bg-black/75 backdrop-blur-sm"
       />
 
-      <div className="relative z-10 flex max-h-screen w-full max-w-4xl flex-col overflow-hidden bg-[#121215] shadow-2xl animate-cinema-in sm:max-h-[88vh] sm:rounded-2xl sm:border sm:border-[#26262C]">
+      <div className="relative z-10 flex max-h-screen w-full max-w-4xl flex-col overflow-hidden bg-[var(--cinema-surface)] shadow-2xl animate-cinema-in sm:max-h-[88vh] sm:rounded-2xl sm:border sm:border-[var(--cinema-border)]">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close filmography modal"
-          className="absolute right-4 top-4 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#3F3F46]/80 bg-[#0A0A0B]/75 text-[#F4F4F5] backdrop-blur-md transition-colors hover:border-[#A3E635] hover:text-[#A3E635] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+          className="absolute right-4 top-4 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--cinema-border)] bg-[var(--cinema-bg)]/80 text-[var(--cinema-ink)] backdrop-blur-md hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
         >
           <X className="h-5 w-5" />
         </button>
 
         {loading && (
-          <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 text-[#A1A1AA]">
-            <Loader2 className="h-7 w-7 animate-spin text-[#A3E635]" />
+          <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 text-[var(--cinema-muted)]">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--cinema-accent)]" />
             <span className="text-sm">Loading filmography...</span>
           </div>
         )}
 
         {!loading && error && (
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 p-8 text-center">
-            <p className="text-base font-medium text-[#FCA5A5]">{error}</p>
+            <p className="text-base font-medium text-red-400">{error}</p>
             <button
               type="button"
               onClick={onClose}
-              className="h-10 cursor-pointer rounded-lg border border-[#3F3F46] px-5 text-sm font-medium text-[#F4F4F5] hover:border-[#A3E635]"
+              className="h-10 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-5 text-sm font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
             >
               Close
             </button>
@@ -117,7 +115,7 @@ export function PersonModal({ personId, onClose, onSelectMovie }: PersonModalPro
         {!loading && !error && person && (
           <div className="overflow-y-auto p-6 sm:p-8">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-              <div className="w-[140px] shrink-0 overflow-hidden rounded-xl border border-[#26262C] bg-[#1A1A1F]">
+              <div className="w-[140px] shrink-0 overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)]">
                 <div className="aspect-[3/4]">
                   <SafeImage
                     src={profileUrl}
@@ -130,49 +128,50 @@ export function PersonModal({ personId, onClose, onSelectMovie }: PersonModalPro
               </div>
 
               <div className="min-w-0 flex-1 pr-10">
-                <h2 className="font-display text-3xl font-bold tracking-tight text-[#F4F4F5]">
+                <h2 className="font-display text-3xl font-bold tracking-tight text-[var(--cinema-ink)]">
                   {person.name}
                 </h2>
                 {meta.length > 0 && (
-                  <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#A1A1AA]">
+                  <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--cinema-muted)]">
                     {meta.map((part, i) => (
                       <span key={`${part}-${i}`} className="inline-flex items-center gap-2.5">
-                        {i > 0 && <span aria-hidden="true" className="text-[#52525B]">·</span>}
+                        {i > 0 && <span aria-hidden="true" className="opacity-50">·</span>}
                         <span>{part}</span>
                       </span>
                     ))}
                   </p>
                 )}
                 {person.biography ? (
-                  <p className="mt-4 line-clamp-6 max-w-[65ch] text-sm leading-relaxed text-[#D4D4D8]">
+                  <p className="mt-4 line-clamp-6 max-w-[65ch] text-sm leading-relaxed text-[var(--cinema-muted)]">
                     {person.biography}
                   </p>
                 ) : (
-                  <p className="mt-4 text-sm text-[#A1A1AA]">
+                  <p className="mt-4 text-sm text-[var(--cinema-muted)]">
                     Showing known credits from the available catalog. Set{' '}
-                    <span className="font-data text-[#D4D4D8]">TMDB_API_KEY</span> in server secrets
-                    for full biographies and complete filmographies.
+                    <span className="font-data text-[var(--cinema-ink)]">TMDB_API_KEY</span> for
+                    full biographies and complete filmographies.
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="mt-8 border-t border-[#26262C] pt-6">
-              <h3 className="font-display text-xl font-semibold text-[#F4F4F5]">
-                Filmography ({person.credits.length})
+            <div className="mt-8 border-t border-[var(--cinema-border)] pt-6">
+              <h3 className="font-display text-xl font-semibold text-[var(--cinema-ink)]">
+                Credits ({person.credits.length})
               </h3>
               <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
                 {person.credits.map((credit) => {
+                  const mediaType: MediaType = credit.media_type === 'tv' ? 'tv' : 'movie';
                   const poster = tmdbImageUrl(credit.poster_path, 'w342');
                   const year = formatYear(credit.release_date);
                   return (
                     <button
-                      key={`${credit.id}-${credit.role}`}
+                      key={`${mediaType}-${credit.id}-${credit.role}`}
                       type="button"
-                      onClick={() => onSelectMovie(credit.id)}
-                      className="group cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] rounded-lg"
+                      onClick={() => onSelectMedia(credit.id, mediaType)}
+                      className="group cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-lg"
                     >
-                      <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[#26262C] bg-[#1A1A1F] transition-colors group-hover:border-[#A3E635]/60">
+                      <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] group-hover:border-[var(--cinema-accent)]/60">
                         <SafeImage
                           src={poster}
                           alt={credit.title}
@@ -180,10 +179,11 @@ export function PersonModal({ personId, onClose, onSelectMovie }: PersonModalPro
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       </div>
-                      <p className="mt-2.5 truncate text-sm font-semibold text-[#F4F4F5] group-hover:text-[#BEF264]">
+                      <p className="mt-2.5 truncate text-sm font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
                         {credit.title}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
+                      <p className="mt-0.5 truncate text-xs text-[var(--cinema-muted)]">
+                        {mediaType === 'tv' ? 'TV · ' : ''}
                         {year ? `${year} · ` : ''}
                         {credit.role}
                       </p>

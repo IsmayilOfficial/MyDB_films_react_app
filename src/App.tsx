@@ -1,21 +1,39 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { ActiveTab, DiscoverFilters, Genre, MovieDetail, MovieSummary } from './types/movie';
+import type {
+  ActiveTab,
+  DiscoverFilters,
+  Genre,
+  MediaType,
+  MovieDetail,
+  MovieSummary,
+} from './types/movie';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useRecentSearches } from './hooks/useRecentSearches';
+import { useTheme } from './hooks/useTheme';
 import { Navbar } from './components/Navbar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { HeroCarousel } from './components/HeroCarousel';
 import { DiscoverFiltersBar } from './components/DiscoverFiltersBar';
 import { MovieRow } from './components/MovieRow';
 import { SearchOverlay } from './components/SearchOverlay';
 import { MovieDetailModal } from './components/MovieDetailModal';
 import { PersonModal } from './components/PersonModal';
+import { CompareView } from './components/CompareView';
+import { SurprisePickerModal } from './components/SurprisePickerModal';
 import { WatchlistView } from './components/WatchlistView';
 import { Footer } from './components/Footer';
 
 interface ListResponse {
   source?: 'live' | 'catalog';
+  page?: number;
+  hasMore?: boolean;
   results?: MovieSummary[];
+}
+
+interface CompareRef {
+  id: number;
+  media_type: MediaType;
 }
 
 const DEFAULT_FILTERS: DiscoverFilters = {
@@ -25,63 +43,114 @@ const DEFAULT_FILTERS: DiscoverFilters = {
   sort: 'popularity.desc',
 };
 
+const REGION_STORAGE_KEY = 'fm_cinema_region_v1';
+
 export function App() {
+  const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<ActiveTab>('discover');
+  const [region, setRegion] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(REGION_STORAGE_KEY) || 'US';
+    } catch {
+      return 'US';
+    }
+  });
+
   const [trending, setTrending] = useState<MovieSummary[]>([]);
   const [popular, setPopular] = useState<MovieSummary[]>([]);
+  const [popularPage, setPopularPage] = useState(1);
+  const [popularHasMore, setPopularHasMore] = useState(false);
+  const [popularLoadingMore, setPopularLoadingMore] = useState(false);
+
   const [topRated, setTopRated] = useState<MovieSummary[]>([]);
   const [nowPlaying, setNowPlaying] = useState<MovieSummary[]>([]);
   const [upcoming, setUpcoming] = useState<MovieSummary[]>([]);
-  const [genres, setGenres] = useState<Genre[]>([]);
+  const [movieGenres, setMovieGenres] = useState<Genre[]>([]);
+
+  const [tvTrending, setTvTrending] = useState<MovieSummary[]>([]);
+  const [tvPopular, setTvPopular] = useState<MovieSummary[]>([]);
+  const [tvPopularPage, setTvPopularPage] = useState(1);
+  const [tvPopularHasMore, setTvPopularHasMore] = useState(false);
+  const [tvPopularLoadingMore, setTvPopularLoadingMore] = useState(false);
+  const [tvTopRated, setTvTopRated] = useState<MovieSummary[]>([]);
+  const [tvGenres, setTvGenres] = useState<Genre[]>([]);
+
   const [featured, setFeatured] = useState<MovieDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [selectedMovieId, setSelectedMovieId] = useState<number | null>(null);
-  const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null);
-  const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
   const [catalogMode, setCatalogMode] = useState(false);
 
-  const [filters, setFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
-  const [filteredMovies, setFilteredMovies] = useState<MovieSummary[]>([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
+  const [selectedMedia, setSelectedMedia] = useState<{ id: number; type: MediaType } | null>(null);
+  const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null);
+  const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
+
+  const [movieFilters, setMovieFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
+  const [tvFilters, setTvFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
+  const [filteredResults, setFilteredResults] = useState<MovieSummary[]>([]);
+  const [filterPage, setFilterPage] = useState(1);
+  const [filterHasMore, setFilterHasMore] = useState(false);
   const [filterLoading, setFilterLoading] = useState(false);
+  const [filterLoadingMore, setFilterLoadingMore] = useState(false);
+
+  const [compareSlots, setCompareSlots] = useState<[CompareRef | null, CompareRef | null]>([null, null]);
 
   const watchlist = useWatchlist();
   const recentSearches = useRecentSearches();
 
+  const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
+  const currentFilters = activeTab === 'tv' ? tvFilters : movieFilters;
+  const setCurrentFilters = activeTab === 'tv' ? setTvFilters : setMovieFilters;
+
   const hasActiveFilters = useMemo(
     () =>
-      Boolean(filters.genre || filters.year || filters.minRating || filters.sort !== 'popularity.desc'),
-    [filters]
+      Boolean(
+        currentFilters.genre ||
+          currentFilters.year ||
+          currentFilters.minRating ||
+          currentFilters.sort !== 'popularity.desc'
+      ),
+    [currentFilters]
   );
 
-  // Open shared ?movie=<id> deep-link on initial load
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(REGION_STORAGE_KEY, region);
+    } catch {
+      // ignore
+    }
+  }, [region]);
+
+  // Read ?movie=<id> or ?tv=<id> deep-link on initial load
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const tvParam = params.get('tv');
       const movieParam = params.get('movie');
-      if (movieParam && /^\d{1,10}$/.test(movieParam)) {
-        setSelectedMovieId(Number(movieParam));
+      if (tvParam && /^\d{1,10}$/.test(tvParam)) {
+        setSelectedMedia({ id: Number(tvParam), type: 'tv' });
+      } else if (movieParam && /^\d{1,10}$/.test(movieParam)) {
+        setSelectedMedia({ id: Number(movieParam), type: 'movie' });
       }
     } catch {
-      // Ignore malformed URLs
+      // ignore
     }
   }, []);
 
-  // Keep URL query parameter in sync with selected movie modal for shareable links
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
-      if (selectedMovieId !== null) {
-        url.searchParams.set('movie', String(selectedMovieId));
-      } else {
-        url.searchParams.delete('movie');
+      url.searchParams.delete('movie');
+      url.searchParams.delete('tv');
+      if (selectedMedia) {
+        url.searchParams.set(selectedMedia.type, String(selectedMedia.id));
       }
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     } catch {
-      // Ignore history API restrictions
+      // ignore
     }
-  }, [selectedMovieId]);
+  }, [selectedMedia]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,26 +159,35 @@ export function App() {
       setLoading(true);
       setError(null);
       try {
-        const [trRes, popRes, topRes, npRes, upRes, genresRes] = await Promise.all([
-          fetch('/api/movies/trending', { signal: controller.signal }),
-          fetch('/api/movies/popular', { signal: controller.signal }),
-          fetch('/api/movies/top-rated', { signal: controller.signal }),
-          fetch('/api/movies/now-playing', { signal: controller.signal }),
-          fetch('/api/movies/upcoming', { signal: controller.signal }),
-          fetch('/api/movies/genres', { signal: controller.signal }),
-        ]);
+        const [trRes, popRes, topRes, npRes, upRes, gRes, tvTrRes, tvPopRes, tvTopRes, tvGRes] =
+          await Promise.all([
+            fetch('/api/movies/trending', { signal: controller.signal }),
+            fetch('/api/movies/popular?page=1', { signal: controller.signal }),
+            fetch('/api/movies/top-rated', { signal: controller.signal }),
+            fetch('/api/movies/now-playing', { signal: controller.signal }),
+            fetch('/api/movies/upcoming', { signal: controller.signal }),
+            fetch('/api/movies/genres', { signal: controller.signal }),
+            fetch('/api/tv/trending', { signal: controller.signal }),
+            fetch('/api/tv/popular?page=1', { signal: controller.signal }),
+            fetch('/api/tv/top-rated', { signal: controller.signal }),
+            fetch('/api/tv/genres', { signal: controller.signal }),
+          ]);
 
-        if (!trRes.ok || !popRes.ok || !topRes.ok) {
-          throw new Error('Could not load movie rows right now.');
+        if (!trRes.ok || !popRes.ok) {
+          throw new Error('Failed to load catalog.');
         }
 
-        const [trData, popData, topData, npData, upData, genresData] = (await Promise.all([
+        const [trD, popD, topD, npD, upD, gD, tvTrD, tvPopD, tvTopD, tvGD] = (await Promise.all([
           trRes.json(),
           popRes.json(),
-          topRes.json(),
+          topRes.ok ? topRes.json() : Promise.resolve({ results: [] }),
           npRes.ok ? npRes.json() : Promise.resolve({ results: [] }),
           upRes.ok ? upRes.json() : Promise.resolve({ results: [] }),
-          genresRes.ok ? genresRes.json() : Promise.resolve({ genres: [] }),
+          gRes.ok ? gRes.json() : Promise.resolve({ genres: [] }),
+          tvTrRes.ok ? tvTrRes.json() : Promise.resolve({ results: [] }),
+          tvPopRes.ok ? tvPopRes.json() : Promise.resolve({ results: [] }),
+          tvTopRes.ok ? tvTopRes.json() : Promise.resolve({ results: [] }),
+          tvGRes.ok ? tvGRes.json() : Promise.resolve({ genres: [] }),
         ])) as [
           ListResponse,
           ListResponse,
@@ -117,22 +195,33 @@ export function App() {
           ListResponse,
           ListResponse,
           { genres?: Genre[] },
+          ListResponse,
+          ListResponse,
+          ListResponse,
+          { genres?: Genre[] },
         ];
 
-        const trendingList = Array.isArray(trData.results) ? trData.results : [];
-        setTrending(trendingList);
-        setPopular(Array.isArray(popData.results) ? popData.results : []);
-        setTopRated(Array.isArray(topData.results) ? topData.results : []);
-        setNowPlaying(Array.isArray(npData.results) ? npData.results : []);
-        setUpcoming(Array.isArray(upData.results) ? upData.results : []);
-        setGenres(Array.isArray(genresData.genres) ? genresData.genres : []);
-        setCatalogMode(
-          trData.source === 'catalog' || popData.source === 'catalog' || topData.source === 'catalog'
-        );
+        setTrending(trD.results ?? []);
+        setPopular(popD.results ?? []);
+        setPopularHasMore(Boolean(popD.hasMore));
+        setTopRated(topD.results ?? []);
+        setNowPlaying(npD.results ?? []);
+        setUpcoming(upD.results ?? []);
+        setMovieGenres(gD.genres ?? []);
 
-        const heroId = trendingList[0]?.id;
+        setTvTrending(tvTrD.results ?? []);
+        setTvPopular(tvPopD.results ?? []);
+        setTvPopularHasMore(Boolean(tvPopD.hasMore));
+        setTvTopRated(tvTopD.results ?? []);
+        setTvGenres(tvGD.genres ?? []);
+
+        setCatalogMode(trD.source === 'catalog' || popD.source === 'catalog');
+
+        const heroId = trD.results?.[0]?.id;
         if (heroId) {
-          const detailRes = await fetch(`/api/movies/${heroId}`, { signal: controller.signal });
+          const detailRes = await fetch(`/api/movies/${heroId}?region=${region}`, {
+            signal: controller.signal,
+          });
           if (detailRes.ok) {
             const detailData = (await detailRes.json()) as { movie: MovieDetail };
             setFeatured(detailData.movie);
@@ -140,7 +229,7 @@ export function App() {
         }
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setError('Unable to load movies right now. Please refresh to try again.');
+          setError('Unable to load movies and TV shows right now. Please refresh to try again.');
         }
       } finally {
         setLoading(false);
@@ -152,35 +241,97 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!hasActiveFilters) {
-      setFilteredMovies([]);
+    if ((activeTab !== 'discover' && activeTab !== 'tv') || !hasActiveFilters) {
+      setFilteredResults([]);
+      setFilterHasMore(false);
+      setFilterPage(1);
       setFilterLoading(false);
       return;
     }
 
     const controller = new AbortController();
     setFilterLoading(true);
+    setFilterPage(1);
 
-    const params = new URLSearchParams();
-    if (filters.genre) params.set('genre', filters.genre);
-    if (filters.year) params.set('year', filters.year);
-    if (filters.minRating) params.set('minRating', filters.minRating);
-    if (filters.sort) params.set('sort', filters.sort);
+    const params = new URLSearchParams({
+      mediaType: currentMediaType,
+      page: '1',
+      sort: currentFilters.sort,
+    });
+    if (currentFilters.genre) params.set('genre', currentFilters.genre);
+    if (currentFilters.year) params.set('year', currentFilters.year);
+    if (currentFilters.minRating) params.set('minRating', currentFilters.minRating);
 
-    fetch(`/api/movies/discover?${params.toString()}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : Promise.resolve({ results: [] })))
+    fetch(`/api/discover?${params.toString()}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : Promise.resolve({ results: [], hasMore: false })))
       .then((data: ListResponse) => {
-        setFilteredMovies(Array.isArray(data.results) ? data.results : []);
+        setFilteredResults(Array.isArray(data.results) ? data.results : []);
+        setFilterHasMore(Boolean(data.hasMore));
       })
-      .catch((err) => {
-        if ((err as Error).name !== 'AbortError') {
-          setFilteredMovies([]);
-        }
+      .catch(() => {
+        setFilteredResults([]);
       })
       .finally(() => setFilterLoading(false));
 
     return () => controller.abort();
-  }, [filters, hasActiveFilters]);
+  }, [activeTab, currentMediaType, currentFilters, hasActiveFilters]);
+
+  const handleLoadMoreFiltered = async () => {
+    const nextPage = filterPage + 1;
+    setFilterLoadingMore(true);
+    try {
+      const params = new URLSearchParams({
+        mediaType: currentMediaType,
+        page: String(nextPage),
+        sort: currentFilters.sort,
+      });
+      if (currentFilters.genre) params.set('genre', currentFilters.genre);
+      if (currentFilters.year) params.set('year', currentFilters.year);
+      if (currentFilters.minRating) params.set('minRating', currentFilters.minRating);
+
+      const res = await fetch(`/api/discover?${params.toString()}`);
+      if (res.ok) {
+        const data = (await res.json()) as ListResponse;
+        setFilteredResults((prev) => [...prev, ...(data.results ?? [])]);
+        setFilterPage(nextPage);
+        setFilterHasMore(Boolean(data.hasMore));
+      }
+    } finally {
+      setFilterLoadingMore(false);
+    }
+  };
+
+  const handleLoadMorePopularMovies = async () => {
+    const nextPage = popularPage + 1;
+    setPopularLoadingMore(true);
+    try {
+      const res = await fetch(`/api/movies/popular?page=${nextPage}`);
+      if (res.ok) {
+        const data = (await res.json()) as ListResponse;
+        setPopular((prev) => [...prev, ...(data.results ?? [])]);
+        setPopularPage(nextPage);
+        setPopularHasMore(Boolean(data.hasMore));
+      }
+    } finally {
+      setPopularLoadingMore(false);
+    }
+  };
+
+  const handleLoadMorePopularTv = async () => {
+    const nextPage = tvPopularPage + 1;
+    setTvPopularLoadingMore(true);
+    try {
+      const res = await fetch(`/api/tv/popular?page=${nextPage}`);
+      if (res.ok) {
+        const data = (await res.json()) as ListResponse;
+        setTvPopular((prev) => [...prev, ...(data.results ?? [])]);
+        setTvPopularPage(nextPage);
+        setTvPopularHasMore(Boolean(data.hasMore));
+      }
+    } finally {
+      setTvPopularLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -192,154 +343,159 @@ export function App() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setIsSearchOpen(true);
-      } else if (!isInput && event.key === '/' && selectedMovieId === null && selectedPersonId === null) {
+      } else if (!isInput && event.key === '/' && !selectedMedia && selectedPersonId === null) {
         event.preventDefault();
         setIsSearchOpen(true);
       }
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [selectedMovieId, selectedPersonId]);
+  }, [selectedMedia, selectedPersonId]);
 
-  const handleOpenDetails = useCallback((movieId: number, playTrailer = false) => {
+  const handleOpenDetails = useCallback((id: number, type: MediaType, playTrailer = false) => {
     setSelectedPersonId(null);
     setAutoPlayTrailer(playTrailer);
-    setSelectedMovieId(movieId);
+    setSelectedMedia({ id, type });
   }, []);
 
   const handleOpenPerson = useCallback((personId: number) => {
-    setSelectedMovieId(null);
+    setSelectedMedia(null);
     setSelectedPersonId(personId);
   }, []);
 
-  const handleSelectGenre = useCallback((genreId: number) => {
-    setSelectedMovieId(null);
+  const handleSelectGenre = useCallback((genreId: number, type: MediaType) => {
+    setSelectedMedia(null);
     setSelectedPersonId(null);
-    setActiveTab('discover');
-    setFilters({ ...DEFAULT_FILTERS, genre: String(genreId) });
-    window.scrollTo({ top: 520, behavior: 'smooth' });
+    if (type === 'tv') {
+      setActiveTab('tv');
+      setTvFilters({ ...DEFAULT_FILTERS, genre: String(genreId) });
+    } else {
+      setActiveTab('discover');
+      setMovieFilters({ ...DEFAULT_FILTERS, genre: String(genreId) });
+    }
+    window.scrollTo({ top: 480, behavior: 'smooth' });
   }, []);
+
+  const isCompared = useCallback(
+    (id: number, type: MediaType) =>
+      compareSlots.some((slot) => slot && slot.id === id && slot.media_type === type),
+    [compareSlots]
+  );
+
+  const toggleCompare = useCallback((movie: MovieSummary) => {
+    const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+    setCompareSlots((prev) => {
+      const existingIdx = prev.findIndex((s) => s && s.id === movie.id && s.media_type === type);
+      if (existingIdx !== -1) {
+        const next: [CompareRef | null, CompareRef | null] = [prev[0], prev[1]];
+        next[existingIdx] = null;
+        return next;
+      }
+      if (!prev[0]) return [{ id: movie.id, media_type: type }, prev[1]];
+      if (!prev[1]) return [prev[0], { id: movie.id, media_type: type }];
+      return [prev[0], { id: movie.id, media_type: type }];
+    });
+  }, []);
+
+  const compareCount = (compareSlots[0] ? 1 : 0) + (compareSlots[1] ? 1 : 0);
+
+  const combinedCatalog = useMemo(() => {
+    const map = new Map<string, MovieSummary>();
+    for (const item of [...trending, ...popular, ...topRated, ...nowPlaying, ...tvTrending, ...tvPopular]) {
+      const type: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+      map.set(`${type}:${item.id}`, { ...item, media_type: type });
+    }
+    return [...map.values()];
+  }, [trending, popular, topRated, nowPlaying, tvTrending, tvPopular]);
 
   const handleSelectTab = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const heroSlides = trending.slice(0, 5);
-
   return (
-    <div className="flex min-h-screen flex-col bg-[#0A0A0B] text-[#F4F4F5]">
+    <div className="flex min-h-screen flex-col bg-[var(--cinema-bg)] text-[var(--cinema-ink)] transition-colors duration-200">
       <Navbar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         onOpenSearch={() => setIsSearchOpen(true)}
         watchlistCount={watchlist.items.length}
+        compareCount={compareCount}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
-
-      <div className="no-scrollbar flex items-center gap-6 overflow-x-auto border-b border-[#26262C]/80 px-5 py-2.5 text-sm md:hidden">
-        {(['discover', 'trending', 'popular', 'watchlist'] as ActiveTab[]).map((tab) => {
-          const labels: Record<ActiveTab, string> = {
-            discover: 'Discover',
-            trending: 'Trending',
-            popular: 'Popular',
-            watchlist: watchlist.items.length > 0 ? `Watchlist (${watchlist.items.length})` : 'Watchlist',
-          };
-          const active = activeTab === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => handleSelectTab(tab)}
-              className={`whitespace-nowrap shrink-0 cursor-pointer font-medium transition-colors ${
-                active ? 'text-[#A3E635]' : 'text-[#A1A1AA]'
-              }`}
-            >
-              {labels[tab]}
-            </button>
-          );
-        })}
-      </div>
 
       <main className="flex-1">
         {activeTab === 'watchlist' ? (
           <WatchlistView
             items={watchlist.items}
             lists={watchlist.lists}
-            onSelectMovie={(id) => handleOpenDetails(id, false)}
+            onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
             onRemove={watchlist.remove}
             onToggleWatched={watchlist.setWatched}
             onCreateList={watchlist.createList}
             onDeleteList={watchlist.deleteList}
             onClearAll={watchlist.clear}
             onExplore={() => handleSelectTab('discover')}
+            onExportJson={watchlist.exportJson}
+            onExportCsv={watchlist.exportCsv}
+            onImportJson={watchlist.importJson}
+            onSurpriseMe={() => setIsSurpriseOpen(true)}
+          />
+        ) : activeTab === 'compare' ? (
+          <CompareView
+            compareItems={compareSlots}
+            region={region}
+            suggestions={combinedCatalog}
+            onSetSlot={(idx, ref) =>
+              setCompareSlots((prev) => (idx === 0 ? [ref, prev[1]] : [prev[0], ref]))
+            }
+            onClear={() => setCompareSlots([null, null])}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
         ) : loading ? (
-          <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-[#A1A1AA]">
-            <Loader2 className="h-7 w-7 animate-spin text-[#A3E635]" />
+          <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-[var(--cinema-muted)]">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--cinema-accent)]" />
             <p className="text-sm">Loading cinema catalog...</p>
           </div>
         ) : error ? (
           <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 text-center">
-            <p className="text-base font-medium text-[#FCA5A5]">{error}</p>
+            <p className="text-base font-medium text-red-400">{error}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 h-10 cursor-pointer rounded-lg bg-[#A3E635] px-5 text-sm font-semibold text-[#0A0A0B] hover:bg-[#BEF264]"
+              className="mt-5 h-10 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-5 text-sm font-semibold text-[var(--cinema-accent-ink)]"
             >
               Retry
             </button>
           </div>
-        ) : activeTab === 'trending' ? (
-          <div className="py-12">
-            <MovieRow
-              title="Trending This Week"
-              subtitle="Most-watched films capturing audiences right now."
-              movies={trending}
-              layout="grid"
-              isSaved={watchlist.isSaved}
-              onToggleWatchlist={watchlist.toggle}
-              onSelectMovie={(id) => handleOpenDetails(id, false)}
-            />
-          </div>
-        ) : activeTab === 'popular' ? (
-          <div className="py-12">
-            <MovieRow
-              title="Popular Now"
-              subtitle="Top box office releases and crowd favorites."
-              movies={popular}
-              layout="grid"
-              isSaved={watchlist.isSaved}
-              onToggleWatchlist={watchlist.toggle}
-              onSelectMovie={(id) => handleOpenDetails(id, false)}
-            />
-          </div>
         ) : (
           <>
-            {heroSlides.length > 0 && (
-              <HeroCarousel
-                slides={heroSlides}
-                featuredDetail={featured}
-                isSaved={watchlist.isSaved}
-                onToggleWatchlist={watchlist.toggle}
-                onOpenDetails={handleOpenDetails}
-              />
-            )}
+            <HeroCarousel
+              slides={(activeTab === 'tv' ? tvTrending : trending).slice(0, 5)}
+              featuredDetail={featured}
+              isSaved={watchlist.isSaved}
+              onToggleWatchlist={watchlist.toggle}
+              onOpenDetails={handleOpenDetails}
+              onSurpriseMe={() => setIsSurpriseOpen(true)}
+            />
 
             {catalogMode && (
               <div className="mx-auto max-w-[1360px] px-5 pt-6 sm:px-8">
-                <p className="text-xs text-[#A1A1AA]">
-                  Showing the starter catalog. Set{' '}
-                  <span className="font-data text-[#D4D4D8]">TMDB_API_KEY</span> in server secrets
-                  for full live TMDb search, filmographies, and streaming availability.
+                <p className="text-xs text-[var(--cinema-muted)]">
+                  Showing the starter movie &amp; TV catalog. Set{' '}
+                  <span className="font-data text-[var(--cinema-ink)]">TMDB_API_KEY</span> in server
+                  secrets for full live search, filmographies, pagination, and streaming regions.
                 </p>
               </div>
             )}
 
             <DiscoverFiltersBar
-              genres={genres}
-              filters={filters}
-              onChange={setFilters}
-              onReset={() => setFilters(DEFAULT_FILTERS)}
+              mediaType={currentMediaType}
+              genres={activeTab === 'tv' ? tvGenres : movieGenres}
+              filters={currentFilters}
+              onChange={setCurrentFilters}
+              onReset={() => setCurrentFilters(DEFAULT_FILTERS)}
               hasActiveFilters={hasActiveFilters}
             />
 
@@ -347,20 +503,20 @@ export function App() {
               {hasActiveFilters && (
                 <div>
                   {filterLoading ? (
-                    <div className="mx-auto flex max-w-[1360px] items-center gap-3 px-5 py-10 text-sm text-[#A1A1AA] sm:px-8">
-                      <Loader2 className="h-5 w-5 animate-spin text-[#A3E635]" />
-                      <span>Filtering films...</span>
+                    <div className="mx-auto flex max-w-[1360px] items-center gap-3 px-5 py-10 text-sm text-[var(--cinema-muted)] sm:px-8">
+                      <Loader2 className="h-5 w-5 animate-spin text-[var(--cinema-accent)]" />
+                      <span>Filtering catalog...</span>
                     </div>
-                  ) : filteredMovies.length === 0 ? (
+                  ) : filteredResults.length === 0 ? (
                     <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
-                      <div className="rounded-xl border border-[#26262C] bg-[#121215] px-6 py-12 text-center">
-                        <p className="text-sm text-[#D4D4D8]">
-                          No movies match these filters in the current catalog.
+                      <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-12 text-center">
+                        <p className="text-sm text-[var(--cinema-ink)]">
+                          No titles match these filters in the current catalog.
                         </p>
                         <button
                           type="button"
-                          onClick={() => setFilters(DEFAULT_FILTERS)}
-                          className="mt-4 h-9 cursor-pointer rounded-lg border border-[#3F3F46] px-4 text-xs font-medium text-[#F4F4F5] hover:border-[#A3E635]"
+                          onClick={() => setCurrentFilters(DEFAULT_FILTERS)}
+                          className="mt-4 h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
                         >
                           Clear Filters
                         </button>
@@ -369,66 +525,131 @@ export function App() {
                   ) : (
                     <MovieRow
                       title="Filtered Results"
-                      subtitle={`${filteredMovies.length} ${filteredMovies.length === 1 ? 'film' : 'films'} matching your selection.`}
-                      movies={filteredMovies}
+                      subtitle={`${filteredResults.length} matching ${currentMediaType === 'tv' ? 'TV shows' : 'movies'}.`}
+                      movies={filteredResults}
+                      defaultMediaType={currentMediaType}
                       layout="grid"
+                      hasMore={filterHasMore}
+                      loadingMore={filterLoadingMore}
+                      onLoadMore={handleLoadMoreFiltered}
                       isSaved={watchlist.isSaved}
                       onToggleWatchlist={watchlist.toggle}
-                      onSelectMovie={(id) => handleOpenDetails(id, false)}
+                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                      onToggleCompare={toggleCompare}
+                      isCompared={isCompared}
                     />
                   )}
                 </div>
               )}
 
-              <MovieRow
-                title="Trending This Week"
-                subtitle="Films drawing the biggest momentum right now."
-                movies={trending}
-                isSaved={watchlist.isSaved}
-                onToggleWatchlist={watchlist.toggle}
-                onSelectMovie={(id) => handleOpenDetails(id, false)}
-              />
-
-              {nowPlaying.length > 0 && (
-                <MovieRow
-                  title="Now Playing"
-                  subtitle="Currently showing in theaters."
-                  movies={nowPlaying}
-                  isSaved={watchlist.isSaved}
-                  onToggleWatchlist={watchlist.toggle}
-                  onSelectMovie={(id) => handleOpenDetails(id, false)}
-                />
-              )}
-
-              <MovieRow
-                title="Popular Now"
-                subtitle="Widely watched releases across theaters and streaming."
-                movies={popular}
-                isSaved={watchlist.isSaved}
-                onToggleWatchlist={watchlist.toggle}
-                onSelectMovie={(id) => handleOpenDetails(id, false)}
-              />
-
-              {upcoming.length > 0 && (
-                <MovieRow
-                  title="Upcoming Releases"
-                  subtitle="Anticipated films arriving soon."
-                  movies={upcoming}
-                  isSaved={watchlist.isSaved}
-                  onToggleWatchlist={watchlist.toggle}
-                  onSelectMovie={(id) => handleOpenDetails(id, false)}
-                />
-              )}
-
-              {topRated.length > 0 && (
-                <MovieRow
-                  title="Critically Acclaimed"
-                  subtitle="Highest-rated selections by audience score."
-                  movies={topRated}
-                  isSaved={watchlist.isSaved}
-                  onToggleWatchlist={watchlist.toggle}
-                  onSelectMovie={(id) => handleOpenDetails(id, false)}
-                />
+              {activeTab === 'tv' ? (
+                <>
+                  <MovieRow
+                    title="Trending TV Shows"
+                    subtitle="Series capturing viewers this week."
+                    movies={tvTrending}
+                    defaultMediaType="tv"
+                    isSaved={watchlist.isSaved}
+                    onToggleWatchlist={watchlist.toggle}
+                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                    onToggleCompare={toggleCompare}
+                    isCompared={isCompared}
+                  />
+                  <MovieRow
+                    title="Popular Series"
+                    subtitle="Most-watched shows right now."
+                    movies={tvPopular}
+                    defaultMediaType="tv"
+                    layout="grid"
+                    hasMore={tvPopularHasMore}
+                    loadingMore={tvPopularLoadingMore}
+                    onLoadMore={handleLoadMorePopularTv}
+                    isSaved={watchlist.isSaved}
+                    onToggleWatchlist={watchlist.toggle}
+                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                    onToggleCompare={toggleCompare}
+                    isCompared={isCompared}
+                  />
+                  <MovieRow
+                    title="Top Rated Series"
+                    subtitle="Highest-rated television dramas and comedies."
+                    movies={tvTopRated}
+                    defaultMediaType="tv"
+                    isSaved={watchlist.isSaved}
+                    onToggleWatchlist={watchlist.toggle}
+                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                    onToggleCompare={toggleCompare}
+                    isCompared={isCompared}
+                  />
+                </>
+              ) : (
+                <>
+                  <MovieRow
+                    title="Trending This Week"
+                    subtitle="Films drawing the biggest momentum right now."
+                    movies={trending}
+                    defaultMediaType="movie"
+                    isSaved={watchlist.isSaved}
+                    onToggleWatchlist={watchlist.toggle}
+                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                    onToggleCompare={toggleCompare}
+                    isCompared={isCompared}
+                  />
+                  {nowPlaying.length > 0 && (
+                    <MovieRow
+                      title="Now Playing"
+                      subtitle="Currently showing in theaters."
+                      movies={nowPlaying}
+                      defaultMediaType="movie"
+                      isSaved={watchlist.isSaved}
+                      onToggleWatchlist={watchlist.toggle}
+                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                      onToggleCompare={toggleCompare}
+                      isCompared={isCompared}
+                    />
+                  )}
+                  <MovieRow
+                    title="Popular Now"
+                    subtitle="Widely watched releases across theaters and streaming."
+                    movies={popular}
+                    defaultMediaType="movie"
+                    layout="grid"
+                    hasMore={popularHasMore}
+                    loadingMore={popularLoadingMore}
+                    onLoadMore={handleLoadMorePopularMovies}
+                    isSaved={watchlist.isSaved}
+                    onToggleWatchlist={watchlist.toggle}
+                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                    onToggleCompare={toggleCompare}
+                    isCompared={isCompared}
+                  />
+                  {upcoming.length > 0 && (
+                    <MovieRow
+                      title="Upcoming Releases"
+                      subtitle="Anticipated films arriving soon."
+                      movies={upcoming}
+                      defaultMediaType="movie"
+                      isSaved={watchlist.isSaved}
+                      onToggleWatchlist={watchlist.toggle}
+                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                      onToggleCompare={toggleCompare}
+                      isCompared={isCompared}
+                    />
+                  )}
+                  {topRated.length > 0 && (
+                    <MovieRow
+                      title="Critically Acclaimed"
+                      subtitle="Highest-rated selections by audience score."
+                      movies={topRated}
+                      defaultMediaType="movie"
+                      isSaved={watchlist.isSaved}
+                      onToggleWatchlist={watchlist.toggle}
+                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                      onToggleCompare={toggleCompare}
+                      isCompared={isCompared}
+                    />
+                  )}
+                </>
               )}
             </div>
           </>
@@ -437,23 +658,36 @@ export function App() {
 
       <Footer />
 
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        watchlistCount={watchlist.items.length}
+      />
+
       <SearchOverlay
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
-        onSelectMovie={(id) => handleOpenDetails(id, false)}
-        suggestedMovies={trending.length > 0 ? trending : popular}
+        onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
+        onSelectPerson={handleOpenPerson}
+        suggestedMovies={activeTab === 'tv' ? tvTrending : trending}
         recentSearches={recentSearches.recent}
         onSaveSearch={recentSearches.addSearch}
         onClearRecent={recentSearches.clearRecent}
       />
 
       <MovieDetailModal
-        movieId={selectedMovieId}
+        movieId={selectedMedia?.id ?? null}
+        mediaType={selectedMedia?.type ?? 'movie'}
+        region={region}
+        onChangeRegion={setRegion}
         autoPlayTrailer={autoPlayTrailer}
-        onClose={() => setSelectedMovieId(null)}
-        onSelectMovie={(id) => handleOpenDetails(id, false)}
+        onClose={() => setSelectedMedia(null)}
+        onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
         onSelectPerson={handleOpenPerson}
         onSelectGenre={handleSelectGenre}
+        onToggleCompare={toggleCompare}
+        isCompared={isCompared}
         isSaved={watchlist.isSaved}
         getEntry={watchlist.getEntry}
         lists={watchlist.lists}
@@ -467,7 +701,15 @@ export function App() {
       <PersonModal
         personId={selectedPersonId}
         onClose={() => setSelectedPersonId(null)}
-        onSelectMovie={(id) => handleOpenDetails(id, false)}
+        onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
+      />
+
+      <SurprisePickerModal
+        isOpen={isSurpriseOpen}
+        onClose={() => setIsSurpriseOpen(false)}
+        poolCatalog={combinedCatalog}
+        poolWatchlist={watchlist.items}
+        onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
       />
     </div>
   );

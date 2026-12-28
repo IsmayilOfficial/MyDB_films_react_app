@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CustomList, MovieSummary, WatchlistEntry } from '../types/movie';
+import type { CustomList, MediaType, MovieDetail, MovieSummary, WatchlistEntry } from '../types/movie';
+import { escapeCsvCell } from '../lib/format';
 
 const STORAGE_KEY = 'fm_cinema_library_v2';
 const LEGACY_KEY = 'fm_cinema_watchlist_v1';
@@ -14,9 +15,28 @@ interface LibraryState {
   lists: CustomList[];
 }
 
-function normalizeSummary(movie: MovieSummary) {
+function entryKey(id: number, mediaType: MediaType = 'movie') {
+  return `${mediaType}:${id}`;
+}
+
+function normalizeSummary(movie: MovieSummary | MovieDetail): {
+  id: number;
+  media_type: MediaType;
+  title: string;
+  original_title: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string;
+  vote_average: number;
+  vote_count: number;
+  runtime?: number;
+  genreNames?: string[];
+} {
+  const detail = movie as Partial<MovieDetail>;
   return {
     id: movie.id,
+    media_type: movie.media_type === 'tv' ? 'tv' : 'movie',
     title: movie.title,
     original_title: movie.original_title,
     overview: movie.overview,
@@ -25,10 +45,12 @@ function normalizeSummary(movie: MovieSummary) {
     release_date: movie.release_date,
     vote_average: movie.vote_average,
     vote_count: movie.vote_count,
+    runtime: typeof detail.runtime === 'number' && detail.runtime > 0 ? detail.runtime : undefined,
+    genreNames: Array.isArray(detail.genres) ? detail.genres.map((g) => g.name) : undefined,
   };
 }
 
-function makeEntry(movie: MovieSummary): WatchlistEntry {
+function makeEntry(movie: MovieSummary | MovieDetail): WatchlistEntry {
   return {
     ...normalizeSummary(movie),
     addedAt: new Date().toISOString(),
@@ -39,16 +61,48 @@ function makeEntry(movie: MovieSummary): WatchlistEntry {
   };
 }
 
+function sanitizeEntry(raw: unknown): WatchlistEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  if (typeof item.id !== 'number' || !Number.isFinite(item.id) || typeof item.title !== 'string') {
+    return null;
+  }
+  const mediaType: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+  return {
+    id: Math.trunc(item.id),
+    media_type: mediaType,
+    title: item.title.slice(0, 200),
+    original_title: typeof item.original_title === 'string' ? item.original_title.slice(0, 200) : item.title.slice(0, 200),
+    overview: typeof item.overview === 'string' ? item.overview.slice(0, 2000) : '',
+    poster_path: typeof item.poster_path === 'string' && item.poster_path.startsWith('/') ? item.poster_path : null,
+    backdrop_path: typeof item.backdrop_path === 'string' && item.backdrop_path.startsWith('/') ? item.backdrop_path : null,
+    release_date: typeof item.release_date === 'string' ? item.release_date.slice(0, 20) : '',
+    vote_average: typeof item.vote_average === 'number' && Number.isFinite(item.vote_average) ? item.vote_average : 0,
+    vote_count: typeof item.vote_count === 'number' && Number.isFinite(item.vote_count) ? item.vote_count : 0,
+    runtime: typeof item.runtime === 'number' && item.runtime > 0 ? Math.min(item.runtime, 2000) : undefined,
+    genreNames: Array.isArray(item.genreNames)
+      ? item.genreNames.filter((g): g is string => typeof g === 'string').slice(0, 8)
+      : undefined,
+    addedAt: typeof item.addedAt === 'string' ? item.addedAt : new Date().toISOString(),
+    watched: Boolean(item.watched),
+    personalRating:
+      typeof item.personalRating === 'number' && item.personalRating >= 1 && item.personalRating <= 10
+        ? Math.round(item.personalRating)
+        : null,
+    note: typeof item.note === 'string' ? item.note.slice(0, 400) : '',
+    listIds: Array.isArray(item.listIds)
+      ? item.listIds.filter((id): id is string => typeof id === 'string').slice(0, 20)
+      : [],
+  };
+}
+
 function readStoredLibrary(): LibraryState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<LibraryState>;
       const items = Array.isArray(parsed.items)
-        ? parsed.items.filter(
-            (item): item is WatchlistEntry =>
-              Boolean(item) && typeof item.id === 'number' && typeof item.title === 'string'
-          )
+        ? parsed.items.map(sanitizeEntry).filter((x): x is WatchlistEntry => x !== null)
         : [];
       const lists =
         Array.isArray(parsed.lists) && parsed.lists.length > 0
@@ -56,17 +110,7 @@ function readStoredLibrary(): LibraryState {
               (l): l is CustomList => Boolean(l) && typeof l.id === 'string' && typeof l.name === 'string'
             )
           : DEFAULT_LISTS;
-      return {
-        items: items.map((item) => ({
-          ...item,
-          addedAt: typeof item.addedAt === 'string' ? item.addedAt : new Date().toISOString(),
-          watched: Boolean(item.watched),
-          personalRating: typeof item.personalRating === 'number' ? item.personalRating : null,
-          note: typeof item.note === 'string' ? item.note : '',
-          listIds: Array.isArray(item.listIds) ? item.listIds : [],
-        })),
-        lists,
-      };
+      return { items, lists };
     }
 
     const legacyRaw = window.localStorage.getItem(LEGACY_KEY);
@@ -74,11 +118,8 @@ function readStoredLibrary(): LibraryState {
       const legacyParsed = JSON.parse(legacyRaw);
       if (Array.isArray(legacyParsed)) {
         const migrated = legacyParsed
-          .filter(
-            (item): item is MovieSummary =>
-              Boolean(item) && typeof item.id === 'number' && typeof item.title === 'string'
-          )
-          .map(makeEntry);
+          .map(sanitizeEntry)
+          .filter((x): x is WatchlistEntry => x !== null);
         return { items: migrated, lists: DEFAULT_LISTS };
       }
     }
@@ -88,6 +129,18 @@ function readStoredLibrary(): LibraryState {
   return { items: [], lists: DEFAULT_LISTS };
 }
 
+function triggerDownload(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function useWatchlist() {
   const [state, setState] = useState<LibraryState>(() => readStoredLibrary());
 
@@ -95,38 +148,52 @@ export function useWatchlist() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore storage quota or private browsing errors
+      // Ignore storage write errors
     }
   }, [state]);
 
   const isSaved = useCallback(
-    (movieId: number) => state.items.some((entry) => entry.id === movieId),
+    (movieId: number, mediaType: MediaType = 'movie') =>
+      state.items.some((entry) => entry.id === movieId && entry.media_type === mediaType),
     [state.items]
   );
 
   const getEntry = useCallback(
-    (movieId: number) => state.items.find((entry) => entry.id === movieId) ?? null,
+    (movieId: number, mediaType: MediaType = 'movie') =>
+      state.items.find((entry) => entry.id === movieId && entry.media_type === mediaType) ?? null,
     [state.items]
   );
 
-  const toggle = useCallback((movie: MovieSummary) => {
+  const toggle = useCallback((movie: MovieSummary | MovieDetail) => {
+    const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
     setState((prev) => {
-      if (prev.items.some((entry) => entry.id === movie.id)) {
-        return { ...prev, items: prev.items.filter((entry) => entry.id !== movie.id) };
+      if (prev.items.some((entry) => entry.id === movie.id && entry.media_type === type)) {
+        return {
+          ...prev,
+          items: prev.items.filter((entry) => !(entry.id === movie.id && entry.media_type === type)),
+        };
       }
       return { ...prev, items: [makeEntry(movie), ...prev.items] };
     });
   }, []);
 
   const updateEntry = useCallback(
-    (movie: MovieSummary, updater: (existing: WatchlistEntry) => WatchlistEntry) => {
+    (movie: MovieSummary | MovieDetail, updater: (existing: WatchlistEntry) => WatchlistEntry) => {
+      const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
       setState((prev) => {
-        const idx = prev.items.findIndex((entry) => entry.id === movie.id);
+        const idx = prev.items.findIndex((entry) => entry.id === movie.id && entry.media_type === type);
         if (idx === -1) {
           return { ...prev, items: [updater(makeEntry(movie)), ...prev.items] };
         }
+        const existing = prev.items[idx];
+        const enriched = normalizeSummary(movie);
+        const merged: WatchlistEntry = {
+          ...existing,
+          runtime: enriched.runtime ?? existing.runtime,
+          genreNames: enriched.genreNames && enriched.genreNames.length > 0 ? enriched.genreNames : existing.genreNames,
+        };
         const nextItems = [...prev.items];
-        nextItems[idx] = updater(nextItems[idx]);
+        nextItems[idx] = updater(merged);
         return { ...prev, items: nextItems };
       });
     },
@@ -134,28 +201,28 @@ export function useWatchlist() {
   );
 
   const setWatched = useCallback(
-    (movie: MovieSummary, watched: boolean) => {
+    (movie: MovieSummary | MovieDetail, watched: boolean) => {
       updateEntry(movie, (entry) => ({ ...entry, watched }));
     },
     [updateEntry]
   );
 
   const setPersonalRating = useCallback(
-    (movie: MovieSummary, rating: number | null) => {
+    (movie: MovieSummary | MovieDetail, rating: number | null) => {
       updateEntry(movie, (entry) => ({ ...entry, personalRating: rating }));
     },
     [updateEntry]
   );
 
   const setNote = useCallback(
-    (movie: MovieSummary, note: string) => {
+    (movie: MovieSummary | MovieDetail, note: string) => {
       updateEntry(movie, (entry) => ({ ...entry, note: note.slice(0, 400) }));
     },
     [updateEntry]
   );
 
   const toggleMovieInList = useCallback(
-    (movie: MovieSummary, listId: string) => {
+    (movie: MovieSummary | MovieDetail, listId: string) => {
       updateEntry(movie, (entry) => {
         const has = entry.listIds.includes(listId);
         return {
@@ -172,9 +239,7 @@ export function useWatchlist() {
     if (!name) return;
     const id = `list_${Date.now().toString(36)}`;
     setState((prev) => {
-      if (prev.lists.some((l) => l.name.toLowerCase() === name.toLowerCase())) {
-        return prev;
-      }
+      if (prev.lists.some((l) => l.name.toLowerCase() === name.toLowerCase())) return prev;
       return { ...prev, lists: [...prev.lists, { id, name }] };
     });
   }, []);
@@ -189,12 +254,84 @@ export function useWatchlist() {
     }));
   }, []);
 
-  const remove = useCallback((movieId: number) => {
-    setState((prev) => ({ ...prev, items: prev.items.filter((entry) => entry.id !== movieId) }));
+  const remove = useCallback((movieId: number, mediaType: MediaType = 'movie') => {
+    setState((prev) => ({
+      ...prev,
+      items: prev.items.filter((entry) => !(entry.id === movieId && entry.media_type === mediaType)),
+    }));
   }, []);
 
   const clear = useCallback(() => {
     setState((prev) => ({ ...prev, items: [] }));
+  }, []);
+
+  const exportJson = useCallback(() => {
+    const payload = JSON.stringify(
+      { version: 2, exportedAt: new Date().toISOString(), ...state },
+      null,
+      2
+    );
+    triggerDownload('fm-cinema-watchlist.json', payload, 'application/json;charset=utf-8');
+  }, [state]);
+
+  const exportCsv = useCallback(() => {
+    const headers = ['Title', 'Type', 'Release Date', 'TMDb Rating', 'Watched', 'My Rating', 'Runtime (min)', 'Genres', 'Lists', 'Note'];
+    const listNameMap = new Map(state.lists.map((l) => [l.id, l.name]));
+    const rows = state.items.map((item) => [
+      item.title,
+      item.media_type === 'tv' ? 'TV Show' : 'Movie',
+      item.release_date,
+      item.vote_average ? item.vote_average.toFixed(1) : '',
+      item.watched ? 'Yes' : 'No',
+      item.personalRating ?? '',
+      item.runtime ?? '',
+      (item.genreNames ?? []).join('; '),
+      item.listIds.map((id) => listNameMap.get(id) ?? id).join('; '),
+      item.note,
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+    triggerDownload('fm-cinema-watchlist.csv', csv, 'text/csv;charset=utf-8');
+  }, [state]);
+
+  const importJson = useCallback(async (file: File): Promise<{ ok: boolean; message: string }> => {
+    if (file.size > 2 * 1024 * 1024) {
+      return { ok: false, message: 'Backup file is too large (max 2 MB).' };
+    }
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { items?: unknown; lists?: unknown };
+      const rawItems = Array.isArray(parsed) ? parsed : Array.isArray(parsed.items) ? parsed.items : null;
+      if (!rawItems) {
+        return { ok: false, message: 'Invalid backup format. Expected a JSON watchlist export.' };
+      }
+      const validItems = rawItems.map(sanitizeEntry).filter((x): x is WatchlistEntry => x !== null).slice(0, 500);
+      if (validItems.length === 0) {
+        return { ok: false, message: 'No valid titles found in that file.' };
+      }
+      const rawLists = !Array.isArray(parsed) && Array.isArray(parsed.lists) ? parsed.lists : [];
+      const validLists = rawLists
+        .filter((l): l is CustomList => Boolean(l) && typeof (l as CustomList).id === 'string' && typeof (l as CustomList).name === 'string')
+        .map((l) => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 32) }))
+        .slice(0, 20);
+
+      setState((prev) => {
+        const mergedMap = new Map<string, WatchlistEntry>();
+        for (const existing of prev.items) mergedMap.set(entryKey(existing.id, existing.media_type), existing);
+        for (const incoming of validItems) mergedMap.set(entryKey(incoming.id, incoming.media_type), incoming);
+
+        const listMap = new Map<string, CustomList>();
+        for (const l of prev.lists) listMap.set(l.id, l);
+        for (const l of validLists) listMap.set(l.id, l);
+
+        return {
+          items: [...mergedMap.values()],
+          lists: [...listMap.values()],
+        };
+      });
+      return { ok: true, message: `Imported ${validItems.length} ${validItems.length === 1 ? 'title' : 'titles'}.` };
+    } catch {
+      return { ok: false, message: 'Could not parse JSON backup file.' };
+    }
   }, []);
 
   return {
@@ -211,5 +348,8 @@ export function useWatchlist() {
     deleteList,
     remove,
     clear,
+    exportJson,
+    exportCsv,
+    importJson,
   };
 }

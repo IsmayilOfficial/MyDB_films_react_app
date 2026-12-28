@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { Bookmark, Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { MovieSummary } from '../types/movie';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Columns2, Loader2 } from 'lucide-react';
+import type { MediaType, MovieSummary } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
@@ -8,20 +8,32 @@ interface MovieRowProps {
   title: string;
   subtitle?: string;
   movies: MovieSummary[];
-  isSaved: (id: number) => boolean;
+  defaultMediaType?: MediaType;
+  isSaved: (id: number, type: MediaType) => boolean;
   onToggleWatchlist: (movie: MovieSummary) => void;
-  onSelectMovie: (movieId: number) => void;
+  onSelectMovie: (id: number, type: MediaType) => void;
+  onToggleCompare?: (movie: MovieSummary) => void;
+  isCompared?: (id: number, type: MediaType) => boolean;
   layout?: 'row' | 'grid';
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export function MovieRow({
   title,
   subtitle,
   movies,
+  defaultMediaType = 'movie',
   isSaved,
   onToggleWatchlist,
   onSelectMovie,
+  onToggleCompare,
+  isCompared,
   layout = 'row',
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
 }: MovieRowProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
@@ -38,10 +50,10 @@ export function MovieRow({
     <section className="mx-auto w-full max-w-[1360px] px-5 sm:px-8">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#F4F4F5] sm:text-[28px]">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-[var(--cinema-ink)] sm:text-[28px]">
             {title}
           </h2>
-          {subtitle && <p className="mt-1 text-sm text-[#A1A1AA]">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-sm text-[var(--cinema-muted)]">{subtitle}</p>}
         </div>
 
         {layout === 'row' && (
@@ -50,7 +62,7 @@ export function MovieRow({
               type="button"
               onClick={() => scrollRow('left')}
               aria-label={`Scroll ${title} left`}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#26262C] bg-[#121215] text-[#D4D4D8] transition-colors hover:border-[#52525B] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -58,7 +70,7 @@ export function MovieRow({
               type="button"
               onClick={() => scrollRow('right')}
               aria-label={`Scroll ${title} right`}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#26262C] bg-[#121215] text-[#D4D4D8] transition-colors hover:border-[#52525B] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -75,23 +87,25 @@ export function MovieRow({
         }
       >
         {movies.map((movie) => {
-          const saved = isSaved(movie.id);
+          const mediaType: MediaType = movie.media_type ?? defaultMediaType;
+          const saved = isSaved(movie.id, mediaType);
+          const compared = isCompared ? isCompared(movie.id, mediaType) : false;
           const posterUrl = tmdbImageUrl(movie.poster_path, 'w342');
           const year = formatYear(movie.release_date);
           const rating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
 
           return (
             <article
-              key={movie.id}
+              key={`${mediaType}-${movie.id}`}
               className={`group relative flex flex-col ${
                 layout === 'row' ? 'w-[172px] shrink-0 snap-start sm:w-[196px] lg:w-[210px]' : 'w-full'
               }`}
             >
-              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-[#121215] border border-[#26262C]/80 transition-colors duration-200 group-hover:border-[#A3E635]/50">
+              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] transition-colors duration-200 group-hover:border-[var(--cinema-accent)]/60">
                 <button
                   type="button"
-                  onClick={() => onSelectMovie(movie.id)}
-                  className="block h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A3E635]"
+                  onClick={() => onSelectMovie(movie.id, mediaType)}
+                  className="block h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--cinema-accent)]"
                   aria-label={`View details for ${movie.title}`}
                 >
                   <SafeImage
@@ -102,38 +116,70 @@ export function MovieRow({
                   />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onToggleWatchlist(movie)}
-                  aria-label={saved ? `Remove ${movie.title} from watchlist` : `Save ${movie.title} to watchlist`}
-                  className={`absolute right-2.5 top-2.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
-                    saved
-                      ? 'border-[#A3E635]/70 bg-[#0A0A0B]/85 text-[#A3E635] opacity-100'
-                      : 'border-[#3F3F46]/80 bg-[#0A0A0B]/70 text-[#F4F4F5] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-[#A3E635] hover:text-[#A3E635]'
-                  }`}
-                >
-                  {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-                </button>
+                <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onToggleWatchlist({ ...movie, media_type: mediaType })}
+                    aria-label={saved ? `Remove ${movie.title} from watchlist` : `Save ${movie.title} to watchlist`}
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
+                      saved
+                        ? 'border-[#A3E635]/80 bg-black/80 text-[#A3E635] opacity-100'
+                        : 'border-white/25 bg-black/65 text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-[#A3E635] hover:text-[#A3E635]'
+                    }`}
+                  >
+                    {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                  </button>
+
+                  {onToggleCompare && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleCompare({ ...movie, media_type: mediaType })}
+                      aria-label={compared ? `Remove ${movie.title} from comparison` : `Compare ${movie.title}`}
+                      title="Compare"
+                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
+                        compared
+                          ? 'border-[#A3E635]/80 bg-black/80 text-[#A3E635] opacity-100'
+                          : 'border-white/25 bg-black/65 text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-[#A3E635] hover:text-[#A3E635]'
+                      }`}
+                    >
+                      <Columns2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <button
                 type="button"
-                onClick={() => onSelectMovie(movie.id)}
-                className="mt-3 block cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] rounded-sm"
+                onClick={() => onSelectMovie(movie.id, mediaType)}
+                className="mt-3 block cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-sm"
               >
-                <h3 className="truncate text-[15px] font-semibold text-[#F4F4F5] transition-colors group-hover:text-[#BEF264]">
+                <h3 className="truncate text-[15px] font-semibold text-[var(--cinema-ink)] transition-colors group-hover:text-[var(--cinema-accent)]">
                   {movie.title}
                 </h3>
-                <p className="font-data mt-1 flex items-center gap-2 text-xs text-[#A1A1AA]">
+                <p className="font-data mt-1 flex items-center gap-2 text-xs text-[var(--cinema-muted)]">
                   {year && <span>{year}</span>}
-                  {year && rating && <span aria-hidden="true" className="text-[#52525B]">·</span>}
-                  {rating && <span className="text-[#D4D4D8]">{rating}</span>}
+                  {year && rating && <span aria-hidden="true" className="opacity-50">·</span>}
+                  {rating && <span className="text-[var(--cinema-ink)]/85">{rating}</span>}
                 </p>
               </button>
             </article>
           );
         })}
       </div>
+
+      {hasMore && onLoadMore && (
+        <div className="mt-8 flex justify-center">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={onLoadMore}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 text-sm font-medium text-[var(--cinema-ink)] transition-colors hover:border-[var(--cinema-accent)] disabled:opacity-60"
+          >
+            {loadingMore && <Loader2 className="h-4 w-4 animate-spin text-[var(--cinema-accent)]" />}
+            <span>{loadingMore ? 'Loading more...' : 'Load More'}</span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }

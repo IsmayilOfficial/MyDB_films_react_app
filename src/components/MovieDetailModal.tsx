@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   Bookmark,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
   Copy,
   ExternalLink,
   Eye,
+  Image as ImageIcon,
   Layers,
   Loader2,
   Play,
@@ -14,13 +18,14 @@ import {
 import type {
   CollectionDetail,
   CustomList,
+  MediaType,
   MovieDetail,
   MovieSummary,
   WatchlistEntry,
   WatchProvider,
 } from '../types/movie';
 import {
-  buildMovieShareUrl,
+  buildMediaShareUrl,
   formatCurrency,
   formatRating,
   formatReleaseDate,
@@ -28,32 +33,38 @@ import {
   formatRuntime,
   formatYear,
   safeExternalUrl,
+  STREAMING_REGIONS,
   tmdbImageUrl,
 } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
 interface MovieDetailModalProps {
   movieId: number | null;
+  mediaType: MediaType;
+  region: string;
+  onChangeRegion: (region: string) => void;
   autoPlayTrailer: boolean;
   onClose: () => void;
-  onSelectMovie: (movieId: number) => void;
+  onSelectMedia: (id: number, type: MediaType) => void;
   onSelectPerson: (personId: number) => void;
-  onSelectGenre: (genreId: number) => void;
-  isSaved: (id: number) => boolean;
-  getEntry: (id: number) => WatchlistEntry | null;
+  onSelectGenre: (genreId: number, type: MediaType) => void;
+  onToggleCompare: (movie: MovieSummary) => void;
+  isCompared: (id: number, type: MediaType) => boolean;
+  isSaved: (id: number, type: MediaType) => boolean;
+  getEntry: (id: number, type: MediaType) => WatchlistEntry | null;
   lists: CustomList[];
-  onToggleWatchlist: (movie: MovieSummary) => void;
-  onSetWatched: (movie: MovieSummary, watched: boolean) => void;
-  onSetPersonalRating: (movie: MovieSummary, rating: number | null) => void;
-  onSetNote: (movie: MovieSummary, note: string) => void;
-  onToggleMovieInList: (movie: MovieSummary, listId: string) => void;
+  onToggleWatchlist: (movie: MovieSummary | MovieDetail) => void;
+  onSetWatched: (movie: MovieSummary | MovieDetail, watched: boolean) => void;
+  onSetPersonalRating: (movie: MovieSummary | MovieDetail, rating: number | null) => void;
+  onSetNote: (movie: MovieSummary | MovieDetail, note: string) => void;
+  onToggleMovieInList: (movie: MovieSummary | MovieDetail, listId: string) => void;
 }
 
 function ProviderStrip({ label, providers }: { label: string; providers: WatchProvider[] }) {
   if (providers.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span className="w-16 shrink-0 text-xs font-medium text-[#A1A1AA]">{label}</span>
+      <span className="w-16 shrink-0 text-xs font-medium text-[var(--cinema-muted)]">{label}</span>
       <div className="flex flex-wrap items-center gap-2.5">
         {providers.map((provider) => {
           const logoUrl = tmdbImageUrl(provider.logo_path, 'w92');
@@ -61,17 +72,12 @@ function ProviderStrip({ label, providers }: { label: string; providers: WatchPr
             <div
               key={`${label}-${provider.id}`}
               title={provider.name}
-              className="flex items-center gap-2 rounded-lg border border-[#26262C] bg-[#1A1A1F] px-2.5 py-1.5"
+              className="flex items-center gap-2 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] px-2.5 py-1.5"
             >
               {logoUrl && (
-                <img
-                  src={logoUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="h-5 w-5 rounded object-cover"
-                />
+                <img src={logoUrl} alt="" referrerPolicy="no-referrer" className="h-5 w-5 rounded object-cover" />
               )}
-              <span className="text-xs font-medium text-[#E4E4E7]">{provider.name}</span>
+              <span className="text-xs font-medium text-[var(--cinema-ink)]">{provider.name}</span>
             </div>
           );
         })}
@@ -82,11 +88,16 @@ function ProviderStrip({ label, providers }: { label: string; providers: WatchPr
 
 export function MovieDetailModal({
   movieId,
+  mediaType,
+  region,
+  onChangeRegion,
   autoPlayTrailer,
   onClose,
-  onSelectMovie,
+  onSelectMedia,
   onSelectPerson,
   onSelectGenre,
+  onToggleCompare,
+  isCompared,
   isSaved,
   getEntry,
   lists,
@@ -100,6 +111,8 @@ export function MovieDetailModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
+  const [activeVideoKey, setActiveVideoKey] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const [collection, setCollection] = useState<CollectionDetail | null>(null);
@@ -107,17 +120,19 @@ export function MovieDetailModal({
   const [noteDraft, setNoteDraft] = useState('');
   const [showNoteEditor, setShowNoteEditor] = useState(false);
 
-  const entry = movie ? getEntry(movie.id) : null;
+  const entry = movie ? getEntry(movie.id, movie.media_type) : null;
 
   useEffect(() => {
     setNoteDraft(entry?.note ?? '');
-  }, [movie?.id, entry?.note]);
+  }, [movie?.id, movie?.media_type, entry?.note]);
 
   useEffect(() => {
     if (movieId === null) {
       setMovie(null);
       setError(null);
       setShowTrailer(false);
+      setActiveVideoKey(null);
+      setLightboxIndex(null);
       setCollection(null);
       setExpandedReviews({});
       setShowNoteEditor(false);
@@ -129,33 +144,35 @@ export function MovieDetailModal({
     setLoading(true);
     setError(null);
     setShowTrailer(autoPlayTrailer);
+    setLightboxIndex(null);
     setCollection(null);
     setExpandedReviews({});
     setShowNoteEditor(false);
     setCopied(false);
 
-    fetch(`/api/movies/${movieId}`, { signal: controller.signal })
+    const endpoint = mediaType === 'tv' ? `/api/tv/${movieId}` : `/api/movies/${movieId}`;
+    fetch(`${endpoint}?region=${encodeURIComponent(region)}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           const body = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(body.error || 'Could not load movie details.');
+          throw new Error(body.error || 'Could not load details.');
         }
         return res.json() as Promise<{ movie: MovieDetail }>;
       })
       .then((data) => {
         setMovie(data.movie);
+        const firstVideo = data.movie.videos?.[0]?.key ?? data.movie.trailer?.key ?? null;
+        setActiveVideoKey(firstVideo);
       })
       .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
-          setError((err as Error).message || 'Could not load movie details.');
+          setError((err as Error).message || 'Could not load details.');
         }
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [movieId, autoPlayTrailer]);
+  }, [movieId, mediaType, region, autoPlayTrailer]);
 
   useEffect(() => {
     if (movieId === null) return;
@@ -164,7 +181,17 @@ export function MovieDetailModal({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        if (lightboxIndex !== null) {
+          setLightboxIndex(null);
+        } else {
+          onClose();
+        }
+      } else if (lightboxIndex !== null && movie?.backdrops.length) {
+        if (event.key === 'ArrowRight') {
+          setLightboxIndex((lightboxIndex + 1) % movie.backdrops.length);
+        } else if (event.key === 'ArrowLeft') {
+          setLightboxIndex((lightboxIndex - 1 + movie.backdrops.length) % movie.backdrops.length);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -172,13 +199,12 @@ export function MovieDetailModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [movieId, onClose]);
+  }, [movieId, lightboxIndex, movie?.backdrops.length, onClose]);
 
   const handleCopyShareLink = async () => {
     if (!movie) return;
-    const shareUrl = buildMovieShareUrl(movie.id);
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(buildMediaShareUrl(movie.id, movie.media_type));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -200,7 +226,7 @@ export function MovieDetailModal({
         setCollection(data.collection);
       }
     } catch {
-      // Keep UI clean if collection endpoint unavailable
+      // ignore
     } finally {
       setCollectionLoading(false);
     }
@@ -208,20 +234,26 @@ export function MovieDetailModal({
 
   if (movieId === null) return null;
 
-  const saved = movie ? isSaved(movie.id) : false;
+  const saved = movie ? isSaved(movie.id, movie.media_type) : false;
+  const compared = movie ? isCompared(movie.id, movie.media_type) : false;
   const backdropUrl = tmdbImageUrl(movie?.backdrop_path, 'w1280');
   const posterUrl = tmdbImageUrl(movie?.poster_path, 'w500');
   const officialSite = safeExternalUrl(movie?.homepage);
   const providerLink = safeExternalUrl(movie?.watchProviders?.link);
-  const trailerKey =
-    movie?.trailer && /^[A-Za-z0-9_-]{6,20}$/.test(movie.trailer.key)
+
+  const videos = movie?.videos ?? [];
+  const validActiveKey =
+    activeVideoKey && /^[A-Za-z0-9_-]{6,20}$/.test(activeVideoKey)
+      ? activeVideoKey
+      : movie?.trailer?.key && /^[A-Za-z0-9_-]{6,20}$/.test(movie.trailer.key)
       ? movie.trailer.key
       : null;
 
   const countriesLine = movie?.production_countries.map((c) => c.name).join(', ') ?? '';
   const companiesLine = movie?.production_companies.map((c) => c.name).join(' · ') ?? '';
+  const networksLine = movie?.networks?.map((n) => n.name).join(' · ') ?? '';
 
-  const hasFinancialBar = Boolean(movie && movie.budget > 0 && movie.revenue > 0);
+  const hasFinancialBar = Boolean(movie && movie.media_type === 'movie' && movie.budget > 0 && movie.revenue > 0);
   const maxFinancial = hasFinancialBar && movie ? Math.max(movie.budget, movie.revenue) : 1;
   const roiLabel = movie ? formatRoiMultiple(movie.budget, movie.revenue) : null;
 
@@ -236,40 +268,40 @@ export function MovieDetailModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={movie ? movie.title : 'Movie details'}
+      aria-label={movie ? movie.title : 'Details'}
       className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6"
     >
       <button
         type="button"
-        aria-label="Close movie details"
+        aria-label="Close details"
         onClick={onClose}
         className="fixed inset-0 cursor-default bg-black/80 backdrop-blur-sm"
       />
 
-      <div className="relative z-10 flex max-h-screen w-full max-w-5xl flex-col overflow-hidden bg-[#121215] shadow-2xl animate-cinema-in sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-[#26262C]">
+      <div className="relative z-10 flex max-h-screen w-full max-w-5xl flex-col overflow-hidden bg-[var(--cinema-surface)] shadow-2xl animate-cinema-in sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-[var(--cinema-border)]">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute right-4 top-4 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#3F3F46]/80 bg-[#0A0A0B]/75 text-[#F4F4F5] backdrop-blur-md transition-colors hover:border-[#A3E635] hover:text-[#A3E635] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+          className="absolute right-4 top-4 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur-md hover:border-[#A3E635] hover:text-[#A3E635]"
         >
           <X className="h-5 w-5" />
         </button>
 
         {loading && (
-          <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 p-10 text-[#A1A1AA]">
-            <Loader2 className="h-7 w-7 animate-spin text-[#A3E635]" />
-            <span className="text-sm">Loading film details...</span>
+          <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 p-10 text-[var(--cinema-muted)]">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--cinema-accent)]" />
+            <span className="text-sm">Loading details...</span>
           </div>
         )}
 
         {!loading && error && (
           <div className="flex min-h-[360px] flex-col items-center justify-center gap-4 p-10 text-center">
-            <p className="text-base font-medium text-[#FCA5A5]">{error}</p>
+            <p className="text-base font-medium text-red-400">{error}</p>
             <button
               type="button"
               onClick={onClose}
-              className="h-10 cursor-pointer rounded-lg border border-[#3F3F46] px-5 text-sm font-medium text-[#F4F4F5] transition-colors hover:border-[#A3E635]"
+              className="h-10 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-5 text-sm font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
             >
               Close
             </button>
@@ -278,15 +310,35 @@ export function MovieDetailModal({
 
         {!loading && !error && movie && (
           <div className="overflow-y-auto">
-            {showTrailer && trailerKey ? (
-              <div className="relative aspect-video w-full bg-black">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0`}
-                  title={movie.trailer?.name || `${movie.title} trailer`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
+            {showTrailer && validActiveKey ? (
+              <div className="bg-black">
+                <div className="relative aspect-video w-full">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${validActiveKey}?autoplay=1&rel=0`}
+                    title={`${movie.title} video`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                </div>
+                {videos.length > 1 && (
+                  <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-white/10 bg-[#0E0E12] px-5 py-3">
+                    {videos.map((v) => (
+                      <button
+                        key={v.key}
+                        type="button"
+                        onClick={() => setActiveVideoKey(v.key)}
+                        className={`shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                          validActiveKey === v.key
+                            ? 'bg-[#A3E635] text-[#0A0A0B]'
+                            : 'bg-white/10 text-zinc-300 hover:bg-white/20'
+                        }`}
+                      >
+                        {v.type}: {v.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="relative aspect-[16/8] w-full overflow-hidden bg-[#0E0E12] sm:aspect-[16/7]">
@@ -299,7 +351,7 @@ export function MovieDetailModal({
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#121215] via-[#121215]/35 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[var(--cinema-surface)] via-[var(--cinema-surface)]/25 to-transparent"
                 />
               </div>
             )}
@@ -307,75 +359,65 @@ export function MovieDetailModal({
             <div className="px-6 pb-10 pt-6 sm:px-8">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
                 {!showTrailer && (
-                  <div className="relative z-20 hidden w-[168px] shrink-0 overflow-hidden rounded-xl border border-[#26262C] bg-[#0E0E12] shadow-xl sm:-mt-24 sm:block">
+                  <div className="relative z-20 hidden w-[168px] shrink-0 overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] shadow-xl sm:-mt-24 sm:block">
                     <div className="aspect-[2/3]">
-                      <SafeImage
-                        src={posterUrl}
-                        alt={`${movie.title} poster`}
-                        label={movie.title}
-                        className="h-full w-full object-cover"
-                      />
+                      <SafeImage src={posterUrl} alt={`${movie.title} poster`} label={movie.title} className="h-full w-full object-cover" />
                     </div>
                   </div>
                 )}
 
                 <div className="min-w-0 flex-1">
-                  {movie.genres.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium tracking-[0.06em] text-[#A3E635]">
-                      {movie.genres.map((genre, idx) => (
-                        <span key={genre.id} className="inline-flex items-center gap-2">
-                          {idx > 0 && (
-                            <span aria-hidden="true" className="text-[#52525B]">
-                              ·
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onSelectGenre(genre.id)}
-                            className="cursor-pointer transition-colors hover:text-[#ECFCCB] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#A3E635] rounded-sm"
-                          >
-                            {genre.name}
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium tracking-[0.06em] text-[var(--cinema-accent)]">
+                    <span>{movie.media_type === 'tv' ? 'TV Series' : 'Movie'}</span>
+                    {movie.genres.map((genre) => (
+                      <span key={genre.id} className="inline-flex items-center gap-2">
+                        <span aria-hidden="true" className="text-[var(--cinema-faint)]">·</span>
+                        <button
+                          type="button"
+                          onClick={() => onSelectGenre(genre.id, movie.media_type)}
+                          className="cursor-pointer hover:underline"
+                        >
+                          {genre.name}
+                        </button>
+                      </span>
+                    ))}
+                  </div>
 
                   <h2
-                    className="font-display mt-1.5 text-3xl font-bold leading-tight tracking-tight text-[#F4F4F5] sm:text-4xl"
+                    className="font-display mt-1.5 text-3xl font-bold leading-tight tracking-tight text-[var(--cinema-ink)] sm:text-4xl"
                     style={{ textWrap: 'balance' }}
                   >
                     {movie.title}
                     {formatYear(movie.release_date) && (
-                      <span className="ml-2.5 text-2xl font-medium text-[#71717A] sm:text-3xl">
+                      <span className="ml-2.5 text-2xl font-medium text-[var(--cinema-faint)] sm:text-3xl">
                         {formatYear(movie.release_date)}
                       </span>
                     )}
                   </h2>
 
                   {movie.tagline && (
-                    <p className="mt-2 text-base text-[#D4D4D8]">{movie.tagline}</p>
+                    <p className="mt-2 text-base text-[var(--cinema-muted)]">{movie.tagline}</p>
                   )}
 
                   <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                    {trailerKey && (
+                    {validActiveKey && (
                       <button
                         type="button"
                         onClick={() => setShowTrailer((prev) => !prev)}
-                        className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#A3E635] px-4 text-sm font-semibold text-[#0A0A0B] transition-colors hover:bg-[#BEF264] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+                        className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--cinema-accent)] px-4 text-sm font-semibold text-[var(--cinema-accent-ink)] hover:bg-[var(--cinema-accent-bright)]"
                       >
                         <Play className="h-4 w-4 fill-current" />
-                        <span>{showTrailer ? 'Show Backdrop' : 'Watch Trailer'}</span>
+                        <span>{showTrailer ? 'Show Backdrop' : videos.length > 1 ? `Trailers (${videos.length})` : 'Watch Trailer'}</span>
                       </button>
                     )}
 
                     <button
                       type="button"
                       onClick={() => onToggleWatchlist(movie)}
-                      className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
+                      className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors ${
                         saved
-                          ? 'border-[#A3E635]/60 bg-[#A3E635]/12 text-[#BEF264] hover:bg-[#A3E635]/20'
-                          : 'border-[#3F3F46] bg-[#1A1A1F] text-[#F4F4F5] hover:border-[#71717A]'
+                          ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                          : 'border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]'
                       }`}
                     >
                       {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
@@ -385,10 +427,10 @@ export function MovieDetailModal({
                     <button
                       type="button"
                       onClick={() => onSetWatched(movie, !entry?.watched)}
-                      className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
+                      className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 text-sm font-medium transition-colors ${
                         entry?.watched
-                          ? 'border-[#A3E635]/60 bg-[#A3E635]/12 text-[#BEF264]'
-                          : 'border-[#3F3F46] bg-[#1A1A1F] text-[#D4D4D8] hover:border-[#71717A] hover:text-[#F4F4F5]'
+                          ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                          : 'border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
                       }`}
                     >
                       <Eye className="h-4 w-4" />
@@ -397,10 +439,23 @@ export function MovieDetailModal({
 
                     <button
                       type="button"
-                      onClick={handleCopyShareLink}
-                      className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#3F3F46] px-3.5 text-sm font-medium text-[#D4D4D8] transition-colors hover:border-[#71717A] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+                      onClick={() => onToggleCompare(movie)}
+                      className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 text-sm font-medium transition-colors ${
+                        compared
+                          ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                          : 'border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                      }`}
                     >
-                      {copied ? <Copy className="h-4 w-4 text-[#A3E635]" /> : <Share2 className="h-4 w-4" />}
+                      <Columns2 className="h-4 w-4" />
+                      <span>{compared ? 'In Compare' : 'Compare'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] px-3.5 text-sm font-medium text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]"
+                    >
+                      {copied ? <Copy className="h-4 w-4 text-[var(--cinema-accent)]" /> : <Share2 className="h-4 w-4" />}
                       <span>{copied ? 'Link Copied' : 'Share'}</span>
                     </button>
 
@@ -409,7 +464,7 @@ export function MovieDetailModal({
                         href={officialSite}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3F3F46] px-3.5 text-sm font-medium text-[#D4D4D8] transition-colors hover:border-[#71717A] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+                        className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] px-3.5 text-sm font-medium text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]"
                       >
                         <span>Official Site</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -419,97 +474,87 @@ export function MovieDetailModal({
                 </div>
               </div>
 
-              <div className="mt-8 border-t border-[#26262C] pt-6">
-                <p className="max-w-[70ch] text-[15px] leading-relaxed text-[#D4D4D8]">
-                  {movie.overview || 'No synopsis available for this film.'}
+              <div className="mt-8 border-t border-[var(--cinema-border)] pt-6">
+                <p className="max-w-[70ch] text-[15px] leading-relaxed text-[var(--cinema-ink)]/90">
+                  {movie.overview || 'No synopsis available.'}
                 </p>
 
-                <dl className="mt-6 grid grid-cols-2 gap-6 border-y border-[#26262C] py-5 sm:grid-cols-4">
+                <dl className="mt-6 grid grid-cols-2 gap-6 border-y border-[var(--cinema-border)] py-5 sm:grid-cols-4">
                   <div>
-                    <dt className="text-xs text-[#A1A1AA]">Release Date</dt>
-                    <dd className="font-data mt-1 text-sm font-medium text-[#F4F4F5]">
+                    <dt className="text-xs text-[var(--cinema-faint)]">
+                      {movie.media_type === 'tv' ? 'First Aired' : 'Release Date'}
+                    </dt>
+                    <dd className="font-data mt-1 text-sm font-medium text-[var(--cinema-ink)]">
                       {formatReleaseDate(movie.release_date)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A1A1AA]">Runtime</dt>
-                    <dd className="font-data mt-1 text-sm font-medium text-[#F4F4F5]">
-                      {formatRuntime(movie.runtime)}
+                    <dt className="text-xs text-[var(--cinema-faint)]">
+                      {movie.media_type === 'tv' ? 'Seasons / Episodes' : 'Runtime'}
+                    </dt>
+                    <dd className="font-data mt-1 text-sm font-medium text-[var(--cinema-ink)]">
+                      {movie.media_type === 'tv'
+                        ? `${movie.number_of_seasons ?? 0}s · ${movie.number_of_episodes ?? 0}e`
+                        : formatRuntime(movie.runtime)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A1A1AA]">Box Office</dt>
-                    <dd className="font-data mt-1 text-sm font-medium text-[#F4F4F5]">
-                      {formatCurrency(movie.revenue)}
+                    <dt className="text-xs text-[var(--cinema-faint)]">
+                      {movie.media_type === 'tv' ? 'Status' : 'Box Office'}
+                    </dt>
+                    <dd className="font-data mt-1 text-sm font-medium text-[var(--cinema-ink)]">
+                      {movie.media_type === 'tv' ? movie.status || '—' : formatCurrency(movie.revenue)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A1A1AA]">Rating</dt>
-                    <dd className="font-data mt-1 text-sm font-medium text-[#A3E635]">
+                    <dt className="text-xs text-[var(--cinema-faint)]">Rating</dt>
+                    <dd className="font-data mt-1 text-sm font-medium text-[var(--cinema-accent)]">
                       {formatRating(movie.vote_average)}
                     </dd>
                   </div>
                 </dl>
 
                 {hasFinancialBar && (
-                  <div className="mt-6 space-y-3 border-b border-[#26262C] pb-6">
+                  <div className="mt-6 space-y-3 border-b border-[var(--cinema-border)] pb-6">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-[#A1A1AA]">
+                      <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--cinema-faint)]">
                         Budget vs. Box Office
                       </h3>
-                      {roiLabel && (
-                        <span className="font-data text-xs font-medium text-[#A3E635]">
-                          {roiLabel}
-                        </span>
-                      )}
+                      {roiLabel && <span className="font-data text-xs font-medium text-[var(--cinema-accent)]">{roiLabel}</span>}
                     </div>
                     <div className="space-y-2.5">
                       <div className="flex items-center gap-4">
-                        <span className="w-20 shrink-0 text-xs text-[#A1A1AA]">Budget</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#1E1E24]">
-                          <div
-                            className="h-full rounded-full bg-[#52525B]"
-                            style={{ width: `${Math.max((movie.budget / maxFinancial) * 100, 4)}%` }}
-                          />
+                        <span className="w-20 shrink-0 text-xs text-[var(--cinema-muted)]">Budget</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+                          <div className="h-full rounded-full bg-zinc-500" style={{ width: `${Math.max((movie.budget / maxFinancial) * 100, 4)}%` }} />
                         </div>
-                        <span className="font-data w-20 shrink-0 text-right text-xs text-[#D4D4D8]">
-                          {formatCurrency(movie.budget)}
-                        </span>
+                        <span className="font-data w-20 shrink-0 text-right text-xs text-[var(--cinema-muted)]">{formatCurrency(movie.budget)}</span>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="w-20 shrink-0 text-xs text-[#A1A1AA]">Revenue</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#1E1E24]">
-                          <div
-                            className="h-full rounded-full bg-[#A3E635]"
-                            style={{ width: `${Math.max((movie.revenue / maxFinancial) * 100, 4)}%` }}
-                          />
+                        <span className="w-20 shrink-0 text-xs text-[var(--cinema-muted)]">Revenue</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+                          <div className="h-full rounded-full bg-[var(--cinema-accent)]" style={{ width: `${Math.max((movie.revenue / maxFinancial) * 100, 4)}%` }} />
                         </div>
-                        <span className="font-data w-20 shrink-0 text-right text-xs text-[#F4F4F5]">
-                          {formatCurrency(movie.revenue)}
-                        </span>
+                        <span className="font-data w-20 shrink-0 text-right text-xs text-[var(--cinema-ink)]">{formatCurrency(movie.revenue)}</span>
                       </div>
                     </div>
                   </div>
                 )}
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#26262C] pb-6">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cinema-border)] pb-6">
                   <div className="flex flex-wrap items-center gap-3">
-                    <label htmlFor="personal-rating" className="text-xs font-medium text-[#A1A1AA]">
+                    <label htmlFor="personal-rating" className="text-xs font-medium text-[var(--cinema-muted)]">
                       Your Rating
                     </label>
                     <select
                       id="personal-rating"
                       value={entry?.personalRating ?? ''}
-                      onChange={(e) =>
-                        onSetPersonalRating(movie, e.target.value ? Number(e.target.value) : null)
-                      }
-                      className="font-data h-9 cursor-pointer rounded-lg border border-[#26262C] bg-[#1A1A1F] px-3 text-xs text-[#F4F4F5] focus:border-[#A3E635] focus:outline-none"
+                      onChange={(e) => onSetPersonalRating(movie, e.target.value ? Number(e.target.value) : null)}
+                      className="font-data h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] px-3 text-xs text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
                     >
                       <option value="">Not rated</option>
                       {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>
-                          {n} / 10
-                        </option>
+                        <option key={n} value={n}>{n} / 10</option>
                       ))}
                     </select>
 
@@ -522,8 +567,8 @@ export function MovieDetailModal({
                           onClick={() => onToggleMovieInList(movie, list.id)}
                           className={`h-9 cursor-pointer whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors ${
                             inList
-                              ? 'border-[#A3E635]/60 bg-[#A3E635]/12 text-[#BEF264]'
-                              : 'border-[#26262C] bg-[#1A1A1F] text-[#A1A1AA] hover:border-[#52525B] hover:text-[#F4F4F5]'
+                              ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                              : 'border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
                           }`}
                         >
                           {inList ? `✓ ${list.name}` : `+ ${list.name}`}
@@ -535,21 +580,21 @@ export function MovieDetailModal({
                   <button
                     type="button"
                     onClick={() => setShowNoteEditor((prev) => !prev)}
-                    className="cursor-pointer text-xs font-medium text-[#A3E635] hover:text-[#BEF264]"
+                    className="cursor-pointer text-xs font-medium text-[var(--cinema-accent)] hover:underline"
                   >
                     {showNoteEditor ? 'Hide Note' : entry?.note ? 'Edit Note' : 'Add Note'}
                   </button>
                 </div>
 
                 {showNoteEditor && (
-                  <div className="mt-4 flex flex-col gap-2 border-b border-[#26262C] pb-6 sm:flex-row">
+                  <div className="mt-4 flex flex-col gap-2 border-b border-[var(--cinema-border)] pb-6 sm:flex-row">
                     <textarea
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
                       rows={2}
                       maxLength={400}
                       placeholder="Write a quick personal note or takeaway..."
-                      className="flex-1 rounded-lg border border-[#26262C] bg-[#1A1A1F] p-3 text-sm text-[#F4F4F5] placeholder:text-[#71717A] focus:border-[#A3E635] focus:outline-none"
+                      className="flex-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] p-3 text-sm text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:border-[var(--cinema-accent)] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -557,67 +602,122 @@ export function MovieDetailModal({
                         onSetNote(movie, noteDraft.trim());
                         setShowNoteEditor(false);
                       }}
-                      className="h-10 shrink-0 cursor-pointer self-end rounded-lg bg-[#A3E635] px-4 text-xs font-semibold text-[#0A0A0B] hover:bg-[#BEF264]"
+                      className="h-10 shrink-0 cursor-pointer self-end rounded-lg bg-[var(--cinema-accent)] px-4 text-xs font-semibold text-[var(--cinema-accent-ink)]"
                     >
                       Save Note
                     </button>
                   </div>
                 )}
 
-                {hasProviders && movie.watchProviders && (
-                  <div className="mt-6 space-y-3 border-b border-[#26262C] pb-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-display text-lg font-semibold text-[#F4F4F5]">
-                        Where to Watch
-                      </h3>
+                <div className="mt-6 space-y-3 border-b border-[var(--cinema-border)] pb-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-display text-lg font-semibold text-[var(--cinema-ink)]">
+                      Where to Watch
+                    </h3>
+                    <div className="flex items-center gap-3">
+                      <select
+                        aria-label="Streaming availability region"
+                        value={region}
+                        onChange={(e) => onChangeRegion(e.target.value)}
+                        className="h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] px-2.5 text-xs text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
+                      >
+                        {STREAMING_REGIONS.map((r) => (
+                          <option key={r.code} value={r.code}>
+                            {r.label} ({r.code})
+                          </option>
+                        ))}
+                      </select>
                       {providerLink && (
                         <a
                           href={providerLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] hover:text-[#A3E635]"
+                          className="inline-flex items-center gap-1 text-xs text-[var(--cinema-muted)] hover:text-[var(--cinema-accent)]"
                         >
                           <span>All Options</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       )}
                     </div>
+                  </div>
+                  {hasProviders && movie.watchProviders ? (
                     <div className="space-y-2.5">
                       <ProviderStrip label="Stream" providers={movie.watchProviders.flatrate} />
                       <ProviderStrip label="Rent" providers={movie.watchProviders.rent} />
                       <ProviderStrip label="Buy" providers={movie.watchProviders.buy} />
                     </div>
+                  ) : (
+                    <p className="text-xs text-[var(--cinema-muted)]">
+                      No streaming or rental listings found for {region}. Try another region above.
+                    </p>
+                  )}
+                </div>
+
+                {(movie.backdrops?.length ?? 0) > 0 && (
+                  <div className="mt-6 border-b border-[var(--cinema-border)] pb-6">
+                    <h3 className="font-display flex items-center gap-2 text-lg font-semibold text-[var(--cinema-ink)]">
+                      <ImageIcon className="h-4 w-4 text-[var(--cinema-accent)]" />
+                      <span>Stills &amp; Gallery ({movie.backdrops.length})</span>
+                    </h3>
+                    <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-2">
+                      {movie.backdrops.map((still, idx) => {
+                        const thumbUrl = tmdbImageUrl(still.file_path, 'w500');
+                        return (
+                          <button
+                            key={still.file_path}
+                            type="button"
+                            onClick={() => setLightboxIndex(idx)}
+                            className="group relative aspect-video w-[220px] shrink-0 cursor-pointer overflow-hidden rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] hover:border-[var(--cinema-accent)]"
+                          >
+                            <SafeImage
+                              src={thumbUrl}
+                              alt={`${movie.title} still ${idx + 1}`}
+                              variant="backdrop"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
-                {(movie.director || companiesLine || countriesLine || movie.collection) && (
-                  <div className="mt-6 space-y-2 text-sm text-[#A1A1AA]">
+                {(movie.director || companiesLine || networksLine || countriesLine || movie.collection) && (
+                  <div className="mt-6 space-y-2 text-sm text-[var(--cinema-muted)]">
                     {movie.director && (
                       <p>
-                        <span className="text-[#71717A]">Director: </span>
+                        <span className="text-[var(--cinema-faint)]">
+                          {movie.media_type === 'tv' ? 'Creator: ' : 'Director: '}
+                        </span>
                         {movie.director_id ? (
                           <button
                             type="button"
                             onClick={() => onSelectPerson(movie.director_id!)}
-                            className="cursor-pointer font-medium text-[#E4E4E7] underline-offset-2 transition-colors hover:text-[#A3E635] hover:underline"
+                            className="cursor-pointer font-medium text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)] hover:underline"
                           >
                             {movie.director}
                           </button>
                         ) : (
-                          <span className="text-[#E4E4E7]">{movie.director}</span>
+                          <span className="text-[var(--cinema-ink)]">{movie.director}</span>
                         )}
+                      </p>
+                    )}
+                    {networksLine && (
+                      <p>
+                        <span className="text-[var(--cinema-faint)]">Network: </span>
+                        <span className="text-[var(--cinema-ink)]">{networksLine}</span>
                       </p>
                     )}
                     {companiesLine && (
                       <p>
-                        <span className="text-[#71717A]">Production: </span>
-                        <span className="text-[#E4E4E7]">{companiesLine}</span>
+                        <span className="text-[var(--cinema-faint)]">Production: </span>
+                        <span className="text-[var(--cinema-ink)]">{companiesLine}</span>
                       </p>
                     )}
                     {countriesLine && (
                       <p>
-                        <span className="text-[#71717A]">Country: </span>
-                        <span className="text-[#E4E4E7]">{countriesLine}</span>
+                        <span className="text-[var(--cinema-faint)]">Country: </span>
+                        <span className="text-[var(--cinema-ink)]">{countriesLine}</span>
                       </p>
                     )}
                     {movie.collection && (
@@ -625,9 +725,9 @@ export function MovieDetailModal({
                         <button
                           type="button"
                           onClick={handleLoadCollection}
-                          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#26262C] bg-[#1A1A1F] px-4 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-[#A3E635] hover:text-[#A3E635]"
+                          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
                         >
-                          <Layers className="h-4 w-4 text-[#A3E635]" />
+                          <Layers className="h-4 w-4 text-[var(--cinema-accent)]" />
                           <span>
                             Part of {movie.collection.name}
                             {collection ? ' (Hide)' : ' — View Series'}
@@ -638,140 +738,81 @@ export function MovieDetailModal({
                   </div>
                 )}
 
-                {collectionLoading && (
-                  <p className="mt-4 text-xs text-[#A1A1AA]">Loading collection films...</p>
-                )}
-
+                {collectionLoading && <p className="mt-4 text-xs text-[var(--cinema-muted)]">Loading collection...</p>}
                 {collection && collection.parts.length > 0 && (
-                  <div className="mt-5 rounded-xl border border-[#26262C] bg-[#0E0E12] p-4">
-                    <h4 className="font-display text-base font-semibold text-[#F4F4F5]">
-                      {collection.name}
-                    </h4>
+                  <div className="mt-5 rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4">
+                    <h4 className="font-display text-base font-semibold text-[var(--cinema-ink)]">{collection.name}</h4>
                     <div className="no-scrollbar mt-3 flex gap-4 overflow-x-auto pb-1">
-                      {collection.parts.map((part) => {
-                        const partPoster = tmdbImageUrl(part.poster_path, 'w185');
-                        return (
-                          <button
-                            key={part.id}
-                            type="button"
-                            onClick={() => onSelectMovie(part.id)}
-                            className="group w-[112px] shrink-0 cursor-pointer text-left"
-                          >
-                            <div
-                              className={`aspect-[2/3] overflow-hidden rounded-lg border bg-[#1A1A1F] ${
-                                part.id === movie.id
-                                  ? 'border-[#A3E635]'
-                                  : 'border-[#26262C] group-hover:border-[#A3E635]/60'
-                              }`}
-                            >
-                              <SafeImage
-                                src={partPoster}
-                                alt={part.title}
-                                label={part.title}
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-                            <p className="mt-1.5 truncate text-xs font-medium text-[#F4F4F5] group-hover:text-[#BEF264]">
-                              {part.title}
-                            </p>
-                            <p className="font-data text-[11px] text-[#71717A]">
-                              {formatYear(part.release_date)}
-                            </p>
-                          </button>
-                        );
-                      })}
+                      {collection.parts.map((part) => (
+                        <button
+                          key={part.id}
+                          type="button"
+                          onClick={() => onSelectMedia(part.id, 'movie')}
+                          className="group w-[112px] shrink-0 cursor-pointer text-left"
+                        >
+                          <div className={`aspect-[2/3] overflow-hidden rounded-lg border bg-[var(--cinema-surface-subtle)] ${part.id === movie.id ? 'border-[var(--cinema-accent)]' : 'border-[var(--cinema-border)] group-hover:border-[var(--cinema-accent)]/60'}`}>
+                            <SafeImage src={tmdbImageUrl(part.poster_path, 'w185')} alt={part.title} label={part.title} className="h-full w-full object-cover" />
+                          </div>
+                          <p className="mt-1.5 truncate text-xs font-medium text-[var(--cinema-ink)]">{part.title}</p>
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
 
                 {movie.cast.length > 0 && (
                   <div className="mt-8">
-                    <h3 className="font-display text-lg font-semibold text-[#F4F4F5]">
-                      Top Cast
-                    </h3>
+                    <h3 className="font-display text-lg font-semibold text-[var(--cinema-ink)]">Top Cast</h3>
                     <div className="no-scrollbar mt-4 flex gap-4 overflow-x-auto pb-2">
-                      {movie.cast.map((member) => {
-                        const profileUrl = tmdbImageUrl(member.profile_path, 'w185');
-                        return (
-                          <button
-                            key={member.id}
-                            type="button"
-                            onClick={() => onSelectPerson(member.id)}
-                            className="group w-[104px] shrink-0 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] rounded-lg"
-                          >
-                            <div className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-[#26262C] bg-[#1A1A1F] transition-colors group-hover:border-[#A3E635]/60">
-                              <SafeImage
-                                src={profileUrl}
-                                alt={member.name}
-                                label={member.name}
-                                variant="portrait"
-                                className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                              />
-                            </div>
-                            <p className="mt-2 truncate text-xs font-semibold text-[#F4F4F5] group-hover:text-[#BEF264]">
-                              {member.name}
-                            </p>
-                            {member.character && (
-                              <p className="truncate text-xs text-[#A1A1AA]">{member.character}</p>
-                            )}
-                          </button>
-                        );
-                      })}
+                      {movie.cast.map((member) => (
+                        <button
+                          key={member.id}
+                          type="button"
+                          onClick={() => onSelectPerson(member.id)}
+                          className="group w-[104px] shrink-0 cursor-pointer text-left"
+                        >
+                          <div className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] group-hover:border-[var(--cinema-accent)]/60">
+                            <SafeImage
+                              src={tmdbImageUrl(member.profile_path, 'w185')}
+                              alt={member.name}
+                              label={member.name}
+                              variant="portrait"
+                              className="h-full w-full object-cover object-top"
+                            />
+                          </div>
+                          <p className="mt-2 truncate text-xs font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">{member.name}</p>
+                          {member.character && <p className="truncate text-xs text-[var(--cinema-muted)]">{member.character}</p>}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
 
                 {movie.reviews.length > 0 && (
-                  <div className="mt-8 border-t border-[#26262C] pt-6">
-                    <h3 className="font-display text-lg font-semibold text-[#F4F4F5]">
-                      Audience Reviews
-                    </h3>
-                    <div className="mt-4 divide-y divide-[#26262C]">
+                  <div className="mt-8 border-t border-[var(--cinema-border)] pt-6">
+                    <h3 className="font-display text-lg font-semibold text-[var(--cinema-ink)]">Audience Reviews</h3>
+                    <div className="mt-4 divide-y divide-[var(--cinema-border)]">
                       {movie.reviews.map((review) => {
                         const isExpanded = Boolean(expandedReviews[review.id]);
                         const isLong = review.content.length > 260;
-                        const text =
-                          isExpanded || !isLong
-                            ? review.content
-                            : `${review.content.slice(0, 260).trimEnd()}…`;
+                        const text = isExpanded || !isLong ? review.content : `${review.content.slice(0, 260).trimEnd()}…`;
                         return (
                           <article key={review.id} className="py-4 first:pt-0">
                             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                              <span className="font-semibold text-[#F4F4F5]">{review.author}</span>
+                              <span className="font-semibold text-[var(--cinema-ink)]">{review.author}</span>
                               {review.rating !== null && (
-                                <>
-                                  <span aria-hidden="true" className="text-[#52525B]">
-                                    ·
-                                  </span>
-                                  <span className="font-data text-[#A3E635]">
-                                    {review.rating} / 10
-                                  </span>
-                                </>
+                                <span className="font-data text-[var(--cinema-accent)]">· {review.rating} / 10</span>
                               )}
                               {review.created_at && (
-                                <>
-                                  <span aria-hidden="true" className="text-[#52525B]">
-                                    ·
-                                  </span>
-                                  <span className="font-data text-[#71717A]">
-                                    {formatReleaseDate(review.created_at)}
-                                  </span>
-                                </>
+                                <span className="font-data text-[var(--cinema-faint)]">· {formatReleaseDate(review.created_at)}</span>
                               )}
                             </div>
-                            <p className="mt-2 max-w-[72ch] whitespace-pre-line text-sm leading-relaxed text-[#D4D4D8]">
-                              {text}
-                            </p>
+                            <p className="mt-2 max-w-[72ch] whitespace-pre-line text-sm leading-relaxed text-[var(--cinema-muted)]">{text}</p>
                             {isLong && (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setExpandedReviews((prev) => ({
-                                    ...prev,
-                                    [review.id]: !prev[review.id],
-                                  }))
-                                }
-                                className="mt-2 cursor-pointer text-xs font-medium text-[#A3E635] hover:text-[#BEF264]"
+                                onClick={() => setExpandedReviews((prev) => ({ ...prev, [review.id]: !prev[review.id] }))}
+                                className="mt-2 cursor-pointer text-xs font-medium text-[var(--cinema-accent)] hover:underline"
                               >
                                 {isExpanded ? 'Show less' : 'Read more'}
                               </button>
@@ -784,41 +825,27 @@ export function MovieDetailModal({
                 )}
 
                 {movie.recommendations.length > 0 && (
-                  <div className="mt-8 border-t border-[#26262C] pt-6">
-                    <h3 className="font-display text-lg font-semibold text-[#F4F4F5]">
+                  <div className="mt-8 border-t border-[var(--cinema-border)] pt-6">
+                    <h3 className="font-display text-lg font-semibold text-[var(--cinema-ink)]">
                       Similar &amp; Recommended
                     </h3>
                     <div className="no-scrollbar mt-4 flex gap-4 overflow-x-auto pb-2">
                       {movie.recommendations.map((rec) => {
-                        const recPoster = tmdbImageUrl(rec.poster_path, 'w342');
-                        const recYear = formatYear(rec.release_date);
-                        const recRating = rec.vote_average > 0 ? rec.vote_average.toFixed(1) : '';
+                        const recType: MediaType = rec.media_type ?? movie.media_type;
                         return (
                           <button
-                            key={rec.id}
+                            key={`${recType}-${rec.id}`}
                             type="button"
-                            onClick={() => onSelectMovie(rec.id)}
-                            className="group w-[138px] shrink-0 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] rounded-lg"
+                            onClick={() => onSelectMedia(rec.id, recType)}
+                            className="group w-[138px] shrink-0 cursor-pointer text-left"
                           >
-                            <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[#26262C] bg-[#1A1A1F] transition-colors group-hover:border-[#A3E635]/60">
-                              <SafeImage
-                                src={recPoster}
-                                alt={rec.title}
-                                label={rec.title}
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                              />
+                            <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] group-hover:border-[var(--cinema-accent)]/60">
+                              <SafeImage src={tmdbImageUrl(rec.poster_path, 'w342')} alt={rec.title} label={rec.title} className="h-full w-full object-cover" />
                             </div>
-                            <p className="mt-2 truncate text-xs font-semibold text-[#F4F4F5] group-hover:text-[#BEF264]">
-                              {rec.title}
-                            </p>
-                            <p className="font-data mt-0.5 flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
-                              {recYear && <span>{recYear}</span>}
-                              {recYear && recRating && (
-                                <span aria-hidden="true" className="text-[#52525B]">
-                                  ·
-                                </span>
-                              )}
-                              {recRating && <span>{recRating}</span>}
+                            <p className="mt-2 truncate text-xs font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">{rec.title}</p>
+                            <p className="font-data mt-0.5 text-[11px] text-[var(--cinema-muted)]">
+                              {formatYear(rec.release_date) || '—'}
+                              {rec.vote_average > 0 ? ` · ${rec.vote_average.toFixed(1)}` : ''}
                             </p>
                           </button>
                         );
@@ -831,6 +858,49 @@ export function MovieDetailModal({
           </div>
         )}
       </div>
+
+      {lightboxIndex !== null && movie?.backdrops[lightboxIndex] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image gallery lightbox"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-4"
+        >
+          <button
+            type="button"
+            aria-label="Close lightbox"
+            onClick={() => setLightboxIndex(null)}
+            className="absolute right-5 top-5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white hover:border-[#A3E635]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Previous still"
+            onClick={() => setLightboxIndex((lightboxIndex - 1 + movie.backdrops.length) % movie.backdrops.length)}
+            className="absolute left-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white hover:border-[#A3E635]"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <img
+            src={tmdbImageUrl(movie.backdrops[lightboxIndex].file_path, 'w1280') ?? ''}
+            alt={`${movie.title} still ${lightboxIndex + 1}`}
+            referrerPolicy="no-referrer"
+            className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
+          />
+          <button
+            type="button"
+            aria-label="Next still"
+            onClick={() => setLightboxIndex((lightboxIndex + 1) % movie.backdrops.length)}
+            className="absolute right-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white hover:border-[#A3E635]"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+          <span className="font-data absolute bottom-5 text-xs text-zinc-300">
+            {lightboxIndex + 1} / {movie.backdrops.length}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

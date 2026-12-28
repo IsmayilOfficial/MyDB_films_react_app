@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Film } from 'lucide-react';
 import { getInitials } from '../lib/format';
 
@@ -22,22 +22,29 @@ export function SafeImage({
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+  }, [src]);
+
   if (!src || failed) {
     return (
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1C22] via-[#141418] to-[#0E0E11] text-[#71717A] select-none ${className}`}
+        className={`flex flex-col items-center justify-center bg-[var(--cinema-surface-subtle)] text-[var(--cinema-faint)] select-none ${className}`}
       >
         {variant === 'portrait' ? (
-          <span className="font-display text-lg font-semibold tracking-tight text-[#A1A1AA]">
+          <span className="font-display text-lg font-semibold tracking-tight text-[var(--cinema-muted)]">
             {getInitials(label || alt)}
           </span>
         ) : (
           <div className="flex flex-col items-center gap-2 px-4 text-center">
-            <Film className="h-6 w-6 text-[#52525B]" strokeWidth={1.5} />
+            <Film className="h-6 w-6 text-[var(--cinema-faint)]" strokeWidth={1.5} />
             {label && (
-              <span className="line-clamp-2 text-xs font-medium text-[#A1A1AA]">{label}</span>
+              <span className="line-clamp-2 text-xs font-medium text-[var(--cinema-muted)]">
+                {label}
+              </span>
             )}
           </div>
         )}

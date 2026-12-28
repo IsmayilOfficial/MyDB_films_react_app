@@ -1,19 +1,34 @@
-import { useMemo, useState } from 'react';
-import { Bookmark, Eye, Plus, Trash2, X } from 'lucide-react';
-import type { CustomList, MovieSummary, WatchlistEntry } from '../types/movie';
+import { useMemo, useRef, useState } from 'react';
+import {
+  Bookmark,
+  Download,
+  Eye,
+  LayoutGrid,
+  List,
+  Plus,
+  Shuffle,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { CustomList, MediaType, MovieSummary, WatchlistEntry } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
 interface WatchlistViewProps {
   items: WatchlistEntry[];
   lists: CustomList[];
-  onSelectMovie: (movieId: number) => void;
-  onRemove: (movieId: number) => void;
+  onSelectMedia: (id: number, type: MediaType) => void;
+  onRemove: (id: number, type: MediaType) => void;
   onToggleWatched: (movie: MovieSummary, watched: boolean) => void;
   onCreateList: (name: string) => void;
   onDeleteList: (listId: string) => void;
   onClearAll: () => void;
   onExplore: () => void;
+  onExportJson: () => void;
+  onExportCsv: () => void;
+  onImportJson: (file: File) => Promise<{ ok: boolean; message: string }>;
+  onSurpriseMe: () => void;
 }
 
 type StatusFilter = 'all' | 'unwatched' | 'watched';
@@ -22,22 +37,55 @@ type SortOption = 'added' | 'tmdb_rating' | 'my_rating' | 'year' | 'title';
 export function WatchlistView({
   items,
   lists,
-  onSelectMovie,
+  onSelectMedia,
   onRemove,
   onToggleWatched,
   onCreateList,
   onDeleteList,
   onClearAll,
   onExplore,
+  onExportJson,
+  onExportCsv,
+  onImportJson,
+  onSurpriseMe,
 }: WatchlistViewProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedListId, setSelectedListId] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('added');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [addingList, setAddingList] = useState(false);
   const [newListName, setNewListName] = useState('');
+  const [importNotice, setImportNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const watchedCount = items.filter((item) => item.watched).length;
-  const unwatchedCount = items.length - watchedCount;
+  const stats = useMemo(() => {
+    const watchedItems = items.filter((item) => item.watched);
+    const totalMinutes = watchedItems.reduce((sum, item) => sum + (item.runtime ?? 0), 0);
+    const ratedItems = items.filter((item) => item.personalRating !== null);
+    const avgPersonal =
+      ratedItems.length > 0
+        ? ratedItems.reduce((sum, item) => sum + (item.personalRating ?? 0), 0) / ratedItems.length
+        : null;
+    const genreCounts = new Map<string, number>();
+    for (const item of items) {
+      for (const g of item.genreNames ?? []) {
+        genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1);
+      }
+    }
+    const topGenres = [...genreCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([name]) => name);
+
+    return {
+      total: items.length,
+      watched: watchedItems.length,
+      unwatched: items.length - watchedItems.length,
+      hoursWatched: Math.round((totalMinutes / 60) * 10) / 10,
+      avgPersonal,
+      topGenres,
+    };
+  }, [items]);
 
   const visibleItems = useMemo(() => {
     const filtered = items.filter((item) => {
@@ -71,40 +119,119 @@ export function WatchlistView({
     setAddingList(false);
   };
 
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const result = await onImportJson(file);
+    setImportNotice(result);
+    window.setTimeout(() => setImportNotice(null), 4000);
+  };
+
   return (
     <section className="mx-auto min-h-[65vh] w-full max-w-[1360px] px-5 py-12 sm:px-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#26262C] pb-6">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--cinema-border)] pb-6">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[#F4F4F5] sm:text-4xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
             Watchlist
           </h1>
-          <p className="mt-2 text-sm text-[#A1A1AA]">
-            {items.length === 0
-              ? 'Save films to track what to watch, mark watched titles, and organize custom lists.'
-              : `${items.length} ${items.length === 1 ? 'film' : 'films'} saved · ${watchedCount} watched · ${unwatchedCount} to watch`}
+          <p className="mt-2 text-sm text-[var(--cinema-muted)]">
+            Track saved movies and TV shows, ratings, notes, and backups stored in your browser.
           </p>
         </div>
 
-        {items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleImportFile} className="hidden" />
           <button
             type="button"
-            onClick={onClearAll}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#3F3F46] px-4 text-sm font-medium text-[#D4D4D8] transition-colors hover:border-[#71717A] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+            onClick={onSurpriseMe}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
           >
-            <Trash2 className="h-4 w-4" />
-            <span>Clear List</span>
+            <Shuffle className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+            <span>Surprise Me</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>Import JSON</span>
+          </button>
+          {items.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={onExportJson}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] px-3 text-xs font-medium text-[var(--cinema-muted)] hover:border-red-400 hover:text-red-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Clear</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
+      {importNotice && (
+        <p className={`mb-5 text-xs font-medium ${importNotice.ok ? 'text-[var(--cinema-accent)]' : 'text-red-400'}`}>
+          {importNotice.message}
+        </p>
+      )}
+
+      {items.length > 0 && (
+        <dl className="mb-8 grid grid-cols-2 gap-6 rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-5 sm:grid-cols-4">
+          <div>
+            <dt className="text-xs text-[var(--cinema-faint)]">Saved Titles</dt>
+            <dd className="font-data mt-1 text-2xl font-semibold text-[var(--cinema-ink)]">
+              {stats.total}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--cinema-faint)]">Watched Hours</dt>
+            <dd className="font-data mt-1 text-2xl font-semibold text-[var(--cinema-ink)]">
+              {stats.hoursWatched > 0 ? `${stats.hoursWatched}h` : `${stats.watched} done`}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--cinema-faint)]">Avg. My Rating</dt>
+            <dd className="font-data mt-1 text-2xl font-semibold text-[var(--cinema-accent)]">
+              {stats.avgPersonal !== null ? `${stats.avgPersonal.toFixed(1)} / 10` : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--cinema-faint)]">Top Genres</dt>
+            <dd className="mt-1.5 truncate text-sm font-medium text-[var(--cinema-ink)]">
+              {stats.topGenres.length > 0 ? stats.topGenres.join(', ') : '—'}
+            </dd>
+          </div>
+        </dl>
+      )}
 
       <div className="mb-8 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-1 rounded-lg bg-[#121215] p-1 border border-[#26262C]">
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-1">
             {(
               [
-                { id: 'all', label: `All (${items.length})` },
-                { id: 'unwatched', label: `To Watch (${unwatchedCount})` },
-                { id: 'watched', label: `Watched (${watchedCount})` },
+                { id: 'all', label: `All (${stats.total})` },
+                { id: 'unwatched', label: `To Watch (${stats.unwatched})` },
+                { id: 'watched', label: `Watched (${stats.watched})` },
               ] as Array<{ id: StatusFilter; label: string }>
             ).map((tab) => (
               <button
@@ -113,8 +240,8 @@ export function WatchlistView({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`h-8 cursor-pointer whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors ${
                   statusFilter === tab.id
-                    ? 'bg-[#A3E635] text-[#0A0A0B]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                    : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
                 }`}
               >
                 {tab.label}
@@ -122,28 +249,57 @@ export function WatchlistView({
             ))}
           </div>
 
-          <select
-            aria-label="Sort watchlist"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-10 cursor-pointer rounded-lg border border-[#26262C] bg-[#121215] px-3 text-sm text-[#F4F4F5] focus:border-[#A3E635] focus:outline-none"
-          >
-            <option value="added">Recently Added</option>
-            <option value="tmdb_rating">TMDb Rating</option>
-            <option value="my_rating">My Rating</option>
-            <option value="year">Release Year</option>
-            <option value="title">Title (A–Z)</option>
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Sort watchlist"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="h-10 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-sm text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
+            >
+              <option value="added">Recently Added</option>
+              <option value="tmdb_rating">TMDb Rating</option>
+              <option value="my_rating">My Rating</option>
+              <option value="year">Release Year</option>
+              <option value="title">Title (A–Z)</option>
+            </select>
+
+            <div className="flex items-center gap-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-1">
+              <button
+                type="button"
+                aria-label="Poster grid view"
+                onClick={() => setViewMode('grid')}
+                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md ${
+                  viewMode === 'grid'
+                    ? 'bg-[var(--cinema-surface-subtle)] text-[var(--cinema-accent)]'
+                    : 'text-[var(--cinema-muted)]'
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Compact list view"
+                onClick={() => setViewMode('list')}
+                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md ${
+                  viewMode === 'list'
+                    ? 'bg-[var(--cinema-surface-subtle)] text-[var(--cinema-accent)]'
+                    : 'text-[var(--cinema-muted)]'
+                }`}
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSelectedListId('all')}
-            className={`h-8 cursor-pointer whitespace-nowrap rounded-md border px-3 text-xs font-medium transition-colors ${
+            className={`h-8 cursor-pointer whitespace-nowrap rounded-md border px-3 text-xs font-medium ${
               selectedListId === 'all'
-                ? 'border-[#A3E635]/60 bg-[#A3E635]/12 text-[#BEF264]'
-                : 'border-[#26262C] bg-[#121215] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)]'
             }`}
           >
             All Saved
@@ -158,10 +314,10 @@ export function WatchlistView({
                 <button
                   type="button"
                   onClick={() => setSelectedListId(list.id)}
-                  className={`h-8 cursor-pointer whitespace-nowrap rounded-md border px-3 text-xs font-medium transition-colors ${
+                  className={`h-8 cursor-pointer whitespace-nowrap rounded-md border px-3 text-xs font-medium ${
                     active
-                      ? 'border-[#A3E635]/60 bg-[#A3E635]/12 text-[#BEF264]'
-                      : 'border-[#26262C] bg-[#121215] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                      : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)]'
                   } ${!isDefault ? 'rounded-r-none border-r-0' : ''}`}
                 >
                   {list.name} {count > 0 ? `(${count})` : ''}
@@ -174,7 +330,7 @@ export function WatchlistView({
                       onDeleteList(list.id);
                       if (selectedListId === list.id) setSelectedListId('all');
                     }}
-                    className="flex h-8 w-7 cursor-pointer items-center justify-center rounded-r-md border border-[#26262C] bg-[#121215] text-[#71717A] hover:text-[#FCA5A5]"
+                    className="flex h-8 w-7 cursor-pointer items-center justify-center rounded-r-md border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-faint)] hover:text-red-400"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -192,22 +348,12 @@ export function WatchlistView({
                 value={newListName}
                 onChange={(e) => setNewListName(e.target.value)}
                 placeholder="List name..."
-                className="h-8 w-36 rounded-md border border-[#A3E635]/70 bg-[#121215] px-2.5 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none"
+                className="h-8 w-36 rounded-md border border-[var(--cinema-accent)] bg-[var(--cinema-surface)] px-2.5 text-xs text-[var(--cinema-ink)] focus:outline-none"
               />
-              <button
-                type="submit"
-                className="h-8 cursor-pointer rounded-md bg-[#A3E635] px-2.5 text-xs font-semibold text-[#0A0A0B]"
-              >
+              <button type="submit" className="h-8 cursor-pointer rounded-md bg-[var(--cinema-accent)] px-2.5 text-xs font-semibold text-[var(--cinema-accent-ink)]">
                 Add
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddingList(false);
-                  setNewListName('');
-                }}
-                className="h-8 cursor-pointer rounded-md px-2 text-xs text-[#A1A1AA] hover:text-[#F4F4F5]"
-              >
+              <button type="button" onClick={() => { setAddingList(false); setNewListName(''); }} className="h-8 cursor-pointer rounded-md px-2 text-xs text-[var(--cinema-muted)]">
                 Cancel
               </button>
             </form>
@@ -215,7 +361,7 @@ export function WatchlistView({
             <button
               type="button"
               onClick={() => setAddingList(true)}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-[#3F3F46] px-3 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-[#A3E635] hover:text-[#A3E635]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-[var(--cinema-border)] px-3 text-xs font-medium text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>New List</span>
@@ -225,116 +371,122 @@ export function WatchlistView({
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#26262C] bg-[#121215] px-6 py-20 text-center">
-          <Bookmark className="h-9 w-9 text-[#52525B]" strokeWidth={1.5} />
-          <h2 className="font-display mt-4 text-xl font-semibold text-[#F4F4F5]">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-20 text-center">
+          <Bookmark className="h-9 w-9 text-[var(--cinema-faint)]" strokeWidth={1.5} />
+          <h2 className="font-display mt-4 text-xl font-semibold text-[var(--cinema-ink)]">
             Your watchlist is empty
           </h2>
-          <p className="mt-2 max-w-md text-sm text-[#A1A1AA]">
-            Browse trending and popular rows or search for a movie, then click the bookmark icon to
-            save it here.
+          <p className="mt-2 max-w-md text-sm text-[var(--cinema-muted)]">
+            Save any movie or TV show while browsing, or import a JSON backup above.
           </p>
           <button
             type="button"
             onClick={onExplore}
-            className="mt-6 h-10 cursor-pointer whitespace-nowrap rounded-lg bg-[#A3E635] px-5 text-sm font-semibold text-[#0A0A0B] transition-colors hover:bg-[#BEF264] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+            className="mt-6 h-10 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-5 text-sm font-semibold text-[var(--cinema-accent-ink)]"
           >
-            Browse Movies
+            Browse Catalog
           </button>
         </div>
       ) : visibleItems.length === 0 ? (
-        <div className="rounded-2xl border border-[#26262C] bg-[#121215] px-6 py-16 text-center">
-          <p className="text-sm text-[#D4D4D8]">No saved movies match the current filter.</p>
+        <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-16 text-center">
+          <p className="text-sm text-[var(--cinema-ink)]">No saved titles match the current filter.</p>
           <button
             type="button"
-            onClick={() => {
-              setStatusFilter('all');
-              setSelectedListId('all');
-            }}
-            className="mt-4 h-9 cursor-pointer rounded-lg border border-[#3F3F46] px-4 text-xs font-medium text-[#F4F4F5] hover:border-[#A3E635]"
+            onClick={() => { setStatusFilter('all'); setSelectedListId('all'); }}
+            className="mt-4 h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
           >
             Show All Saved
           </button>
         </div>
+      ) : viewMode === 'list' ? (
+        <div className="divide-y divide-[var(--cinema-border)] overflow-hidden rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)]">
+          {visibleItems.map((movie) => {
+            const mediaType: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+            return (
+              <div key={`${mediaType}-${movie.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-[var(--cinema-surface-hover)]">
+                <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="h-14 w-10 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                  <SafeImage src={tmdbImageUrl(movie.poster_path, 'w185')} alt={movie.title} label="" className="h-full w-full object-cover" />
+                </button>
+                <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="min-w-0 flex-1 cursor-pointer text-left">
+                  <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
+                  <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
+                    {mediaType === 'tv' ? 'TV' : 'Movie'} · {formatYear(movie.release_date) || '—'}
+                    {movie.vote_average > 0 ? ` · ${movie.vote_average.toFixed(1)}` : ''}
+                    {movie.personalRating !== null ? ` · Mine: ${movie.personalRating}` : ''}
+                    {movie.watched ? ' · Watched' : ''}
+                  </p>
+                  {movie.note && <p className="mt-0.5 truncate text-xs text-[var(--cinema-faint)]">{movie.note}</p>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleWatched(movie, !movie.watched)}
+                  aria-label="Toggle watched"
+                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border ${
+                    movie.watched
+                      ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                      : 'border-[var(--cinema-border)] text-[var(--cinema-muted)]'
+                  }`}
+                >
+                  <Eye className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemove(movie.id, mediaType)}
+                  aria-label={`Remove ${movie.title}`}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-red-400 hover:text-red-400"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {visibleItems.map((movie) => {
-            const posterUrl = tmdbImageUrl(movie.poster_path, 'w342');
+            const mediaType: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
             const year = formatYear(movie.release_date);
             const tmdbRating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
             return (
-              <article key={movie.id} className="group flex flex-col">
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[#26262C] bg-[#121215] transition-colors group-hover:border-[#A3E635]/50">
-                  <button
-                    type="button"
-                    onClick={() => onSelectMovie(movie.id)}
-                    className="block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A3E635]"
-                    aria-label={`View details for ${movie.title}`}
-                  >
-                    <SafeImage
-                      src={posterUrl}
-                      alt={`${movie.title} poster`}
-                      label={movie.title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
+              <article key={`${mediaType}-${movie.id}`} className="group flex flex-col">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] group-hover:border-[var(--cinema-accent)]/60">
+                  <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="block h-full w-full cursor-pointer">
+                    <SafeImage src={tmdbImageUrl(movie.poster_path, 'w342')} alt={`${movie.title} poster`} label={movie.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                   </button>
-
-                  <div className="absolute right-2.5 top-2.5 flex flex-col gap-2">
+                  <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
                     <button
                       type="button"
                       onClick={() => onToggleWatched(movie, !movie.watched)}
-                      aria-label={
+                      aria-label={movie.watched ? `Mark ${movie.title} unwatched` : `Mark ${movie.title} watched`}
+                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md ${
                         movie.watched
-                          ? `Mark ${movie.title} as unwatched`
-                          : `Mark ${movie.title} as watched`
-                      }
-                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
-                        movie.watched
-                          ? 'border-[#A3E635]/80 bg-[#0A0A0B]/85 text-[#A3E635]'
-                          : 'border-[#3F3F46]/80 bg-[#0A0A0B]/75 text-[#D4D4D8] hover:border-[#A3E635] hover:text-[#A3E635]'
+                          ? 'border-[#A3E635]/80 bg-black/85 text-[#A3E635]'
+                          : 'border-white/25 bg-black/65 text-white hover:border-[#A3E635]'
                       }`}
                     >
                       <Eye className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => onRemove(movie.id)}
-                      aria-label={`Remove ${movie.title} from watchlist`}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#3F3F46]/80 bg-[#0A0A0B]/75 text-[#D4D4D8] backdrop-blur-md transition-colors hover:border-[#FCA5A5] hover:text-[#FCA5A5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]"
+                      onClick={() => onRemove(movie.id, mediaType)}
+                      aria-label={`Remove ${movie.title}`}
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-red-400 hover:text-red-400"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => onSelectMovie(movie.id)}
-                  className="mt-3 block cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] rounded-sm"
-                >
-                  <h3 className="truncate text-[15px] font-semibold text-[#F4F4F5] group-hover:text-[#BEF264]">
+                <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="mt-3 block cursor-pointer text-left">
+                  <h3 className="truncate text-[15px] font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
                     {movie.title}
                   </h3>
-                  <p className="font-data mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#A1A1AA]">
-                    {year && <span>{year}</span>}
-                    {year && tmdbRating && <span aria-hidden="true" className="text-[#52525B]">·</span>}
-                    {tmdbRating && <span className="text-[#D4D4D8]">{tmdbRating}</span>}
-                    {movie.personalRating !== null && (
-                      <>
-                        <span aria-hidden="true" className="text-[#52525B]">·</span>
-                        <span className="text-[#A3E635]">Mine: {movie.personalRating}</span>
-                      </>
-                    )}
-                    {movie.watched && (
-                      <>
-                        <span aria-hidden="true" className="text-[#52525B]">·</span>
-                        <span className="text-[#BEF264]">Watched</span>
-                      </>
-                    )}
+                  <p className="font-data mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--cinema-muted)]">
+                    <span>{mediaType === 'tv' ? 'TV' : 'Movie'}</span>
+                    {year && <span>· {year}</span>}
+                    {tmdbRating && <span>· {tmdbRating}</span>}
+                    {movie.personalRating !== null && <span className="text-[var(--cinema-accent)]">· Mine: {movie.personalRating}</span>}
                   </p>
-                  {movie.note && (
-                    <p className="mt-1 line-clamp-1 text-xs text-[#71717A]">{movie.note}</p>
-                  )}
+                  {movie.note && <p className="mt-1 line-clamp-1 text-xs text-[var(--cinema-faint)]">{movie.note}</p>}
                 </button>
               </article>
             );
