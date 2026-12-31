@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   List,
+  Palette,
   Pin,
   Play,
   Plus,
@@ -21,17 +22,29 @@ import {
   Sparkles,
   Square,
   Tag,
+  Ticket,
   Trash2,
+  Trophy,
   Upload,
   X,
 } from 'lucide-react';
-import type { CustomList, MediaType, MovieSummary, RatingScale, TrackerCatalogItem, WatchlistEntry } from '../types/movie';
+import type {
+  CustomList,
+  MediaType,
+  MovieSummary,
+  RatingScale,
+  RuntimeBucket,
+  TrackerCatalogItem,
+  WatchlistEntry,
+} from '../types/movie';
 import { formatPersonalRating, formatYear, tmdbImageUrl } from '../lib/format';
 import { extractTitlesFromCsv, matchCsvTitlesToCatalog } from '../lib/csvImport';
 import { exportWatchlistCollagePng } from '../lib/collageExport';
+import { exportTopTenPosterPng } from '../lib/v13Export';
 import { formatTotalDuration } from '../lib/recommendations';
 import { SafeImage } from './SafeImage';
 import { DiscussionSheetModal } from './DiscussionSheetModal';
+import { TicketStubsModal } from './TicketStubsModal';
 
 interface WatchlistViewProps {
   items: WatchlistEntry[];
@@ -62,12 +75,18 @@ interface WatchlistViewProps {
   trackerCatalog?: TrackerCatalogItem[];
   onToggleTag?: (movie: MovieSummary, tag: string) => void;
   onTogglePinList?: (listId: string) => void;
+  onUpdateListMeta?: (
+    listId: string,
+    patch: Partial<Pick<CustomList, 'name' | 'icon' | 'coverAccent' | 'bannerPosterPath'>>
+  ) => void;
   initialListId?: string | null;
   onConsumeInitialListId?: () => void;
   ratingScale?: RatingScale;
 }
 
 const PRESET_TAGS = ['Comfort', 'Mind-Bending', 'Date Night', 'Late Night', 'Rewatchable', 'Masterpiece'];
+const LIST_ICON_CHOICES = ['🎬', '🔥', '🌙', '🏆', '🍿', '🚀', '🎭', '🖤', '📺', '✨'];
+const LIST_ACCENT_SWATCHES = ['#A3E635', '#F59E0B', '#38BDF8', '#FB7185', '#A78BFA', '#34D399'];
 
 type StatusFilter = 'all' | 'unwatched' | 'watched';
 type SortOption = 'added' | 'tmdb_rating' | 'my_rating' | 'year' | 'title';
@@ -101,6 +120,7 @@ export function WatchlistView({
   trackerCatalog = [],
   onToggleTag,
   onTogglePinList,
+  onUpdateListMeta,
   initialListId = null,
   onConsumeInitialListId,
   ratingScale = '10',
@@ -112,6 +132,11 @@ export function WatchlistView({
   const [selectedTag, setSelectedTag] = useState<string>('');
   const [selectedDirector, setSelectedDirector] = useState<string>('');
   const [selectedFranchise, setSelectedFranchise] = useState<string>('');
+  const [runtimeBucket, setRuntimeBucket] = useState<RuntimeBucket>('');
+  const [selectedRatingBucket, setSelectedRatingBucket] = useState<number | null>(null);
+  const [editingListCover, setEditingListCover] = useState(false);
+  const [showTicketStubs, setShowTicketStubs] = useState(false);
+  const [exportingTopTen, setExportingTopTen] = useState(false);
   const [taggingItem, setTaggingItem] = useState<WatchlistEntry | null>(null);
   const [customTagInput, setCustomTagInput] = useState('');
   const [showPrintSheet, setShowPrintSheet] = useState(false);
@@ -230,6 +255,29 @@ export function WatchlistView({
       .slice(0, 6);
   }, [trackerCatalog, items, catalogByKey]);
 
+  const ratingDistribution = useMemo(() => {
+    const counts = Array<number>(10).fill(0);
+    let totalRated = 0;
+    for (const item of items) {
+      if (item.personalRating && item.personalRating >= 1 && item.personalRating <= 10) {
+        counts[item.personalRating - 1] += 1;
+        totalRated += 1;
+      }
+    }
+    const maxCount = Math.max(1, ...counts);
+    return { counts, totalRated, maxCount };
+  }, [items]);
+
+  const activeCustomList = useMemo(
+    () => (selectedListId !== 'all' ? lists.find((l) => l.id === selectedListId) ?? null : null),
+    [lists, selectedListId]
+  );
+
+  const activeListItems = useMemo(
+    () => (activeCustomList ? items.filter((i) => i.listIds.includes(activeCustomList.id)) : []),
+    [items, activeCustomList]
+  );
+
   const visibleItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = items.filter((item) => {
@@ -237,6 +285,14 @@ export function WatchlistView({
       if (statusFilter === 'unwatched' && item.watched) return false;
       if (selectedListId !== 'all' && !item.listIds.includes(selectedListId)) return false;
       if (selectedTag && !(item.tags ?? []).includes(selectedTag)) return false;
+      if (selectedRatingBucket !== null && item.personalRating !== selectedRatingBucket) return false;
+      if (runtimeBucket) {
+        const rt = item.runtime ?? catalogByKey.get(`${item.media_type}:${item.id}`)?.runtime ?? 0;
+        if (rt <= 0) return false;
+        if (runtimeBucket === 'short' && rt >= 90) return false;
+        if (runtimeBucket === 'standard' && (rt < 90 || rt > 120)) return false;
+        if (runtimeBucket === 'epic' && rt <= 120) return false;
+      }
       if (selectedDirector) {
         const d = catalogByKey.get(`${item.media_type}:${item.id}`)?.director;
         if (d !== selectedDirector) return false;
@@ -277,7 +333,19 @@ export function WatchlistView({
           return (b.addedAt || '').localeCompare(a.addedAt || '');
       }
     });
-  }, [items, statusFilter, selectedListId, selectedTag, selectedDirector, selectedFranchise, catalogByKey, searchQuery, sortBy]);
+  }, [
+    items,
+    statusFilter,
+    selectedListId,
+    selectedTag,
+    selectedRatingBucket,
+    runtimeBucket,
+    selectedDirector,
+    selectedFranchise,
+    catalogByKey,
+    searchQuery,
+    sortBy,
+  ]);
 
   const handleCreateList = (event: React.FormEvent) => {
     event.preventDefault();
@@ -404,6 +472,37 @@ export function WatchlistView({
     }
   };
 
+  const handleExportTopTen = async () => {
+    if (visibleItems.length === 0) return;
+    setExportingTopTen(true);
+    try {
+      const accentHex = getComputedStyle(document.documentElement)
+        .getPropertyValue('--cinema-accent')
+        .trim();
+      const ranked = [...visibleItems].sort(
+        (a, b) => (b.personalRating ?? b.vote_average) - (a.personalRating ?? a.vote_average)
+      );
+      const listTitle =
+        selectedListId === 'all'
+          ? 'My Top 10 Watchlist'
+          : `${lists.find((l) => l.id === selectedListId)?.name || 'Top 10'}`;
+      const result = await exportTopTenPosterPng(ranked, {
+        title: listTitle,
+        accentHex: activeCustomList?.coverAccent || (/^#[0-9A-Fa-f]{6}$/.test(accentHex) ? accentHex : '#A3E635'),
+      });
+      setImportNotice(
+        result.ok
+          ? { ok: true, message: `Exported Top 10 poster PNG (${result.count} titles).` }
+          : { ok: false, message: 'No titles to export.' }
+      );
+    } catch {
+      setImportNotice({ ok: false, message: 'Could not generate Top 10 poster.' });
+    } finally {
+      setExportingTopTen(false);
+      window.setTimeout(() => setImportNotice(null), 4000);
+    }
+  };
+
   const toggleSelectKey = (k: string) => {
     setSelectedKeys((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
   };
@@ -496,6 +595,24 @@ export function WatchlistView({
               </button>
               <button
                 type="button"
+                disabled={visibleItems.length === 0}
+                onClick={() => setShowTicketStubs(true)}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-60"
+              >
+                <Ticket className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                <span>Ticket Stubs</span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingTopTen || visibleItems.length === 0}
+                onClick={handleExportTopTen}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-60"
+              >
+                <Trophy className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                <span>{exportingTopTen ? 'Rendering...' : 'Top 10 PNG'}</span>
+              </button>
+              <button
+                type="button"
                 disabled={exportingCollage || visibleItems.length === 0}
                 onClick={handleExportCollage}
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-60"
@@ -571,6 +688,74 @@ export function WatchlistView({
             </dd>
           </div>
         </dl>
+      )}
+
+      {/* Personal Rating Distribution Histogram */}
+      {ratingDistribution.totalRated > 0 && (
+        <div className="mb-8 rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-data text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+                Score Curve · {ratingDistribution.totalRated} Rated
+              </p>
+              <h2 className="font-display text-base font-bold text-[var(--cinema-ink)]">
+                Personal Rating Distribution
+              </h2>
+            </div>
+            {selectedRatingBucket !== null ? (
+              <button
+                type="button"
+                onClick={() => setSelectedRatingBucket(null)}
+                className="cursor-pointer text-xs font-semibold text-[var(--cinema-accent)] hover:underline"
+              >
+                Filtering {selectedRatingBucket}/10 — Clear
+              </button>
+            ) : (
+              <span className="font-data text-[11px] text-[var(--cinema-faint)]">
+                Click any bar to filter by score
+              </span>
+            )}
+          </div>
+          <div className="mt-4 grid grid-cols-10 items-end gap-1.5 sm:gap-2">
+            {ratingDistribution.counts.map((count, idx) => {
+              const score = idx + 1;
+              const active = selectedRatingBucket === score;
+              const pct = count > 0 ? Math.max(14, (count / ratingDistribution.maxCount) * 100) : 6;
+              return (
+                <button
+                  key={score}
+                  type="button"
+                  onClick={() => setSelectedRatingBucket((prev) => (prev === score ? null : score))}
+                  title={`${score}/10: ${count} ${count === 1 ? 'title' : 'titles'}`}
+                  className="group flex cursor-pointer flex-col items-center gap-1"
+                >
+                  <span className="font-data text-[10px] text-[var(--cinema-muted)]">
+                    {count > 0 ? count : ''}
+                  </span>
+                  <div className="flex h-16 w-full items-end">
+                    <div
+                      className={`w-full rounded-t transition-all ${
+                        active
+                          ? 'bg-[var(--cinema-accent)] ring-2 ring-[var(--cinema-accent)]/60'
+                          : count > 0
+                          ? 'bg-[var(--cinema-accent)]/65 group-hover:bg-[var(--cinema-accent)]'
+                          : 'bg-[var(--cinema-surface-subtle)]'
+                      }`}
+                      style={{ height: `${pct}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`font-data text-[11px] font-semibold ${
+                      active ? 'text-[var(--cinema-accent)]' : 'text-[var(--cinema-muted)]'
+                    }`}
+                  >
+                    {score}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       <div className="mb-8 flex flex-col gap-4">
@@ -885,14 +1070,18 @@ export function WatchlistView({
               <div key={list.id} className="inline-flex items-center">
                 <button
                   type="button"
-                  onClick={() => setSelectedListId(list.id)}
-                  className={`h-8 cursor-pointer whitespace-nowrap rounded-l-md border px-3 text-xs font-medium ${
+                  onClick={() => {
+                    setSelectedListId(list.id);
+                    setEditingListCover(false);
+                  }}
+                  className={`inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-l-md border px-3 text-xs font-medium ${
                     active
                       ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
                       : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)]'
                   } ${onTogglePinList || !isDefault ? 'border-r-0' : 'rounded-r-md'}`}
                 >
-                  {list.name} {count > 0 ? `(${count})` : ''}
+                  {list.icon && <span>{list.icon}</span>}
+                  <span>{list.name} {count > 0 ? `(${count})` : ''}</span>
                 </button>
                 {onTogglePinList && (
                   <button
@@ -1003,18 +1192,183 @@ export function WatchlistView({
                 {col} ({cnt})
               </button>
             ))}
-            {(selectedTag || selectedDirector || selectedFranchise) && (
+            {(selectedTag || selectedDirector || selectedFranchise || runtimeBucket || selectedRatingBucket !== null) && (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTag('');
                   setSelectedDirector('');
                   setSelectedFranchise('');
+                  setRuntimeBucket('');
+                  setSelectedRatingBucket(null);
                 }}
                 className="ml-1 cursor-pointer text-[11px] font-medium text-[var(--cinema-accent)] hover:underline"
               >
                 Clear filters
               </button>
+            )}
+          </div>
+        )}
+
+        {/* Smart Runtime Buckets Row */}
+        {items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="Watchlist runtime buckets">
+            <span className="font-data mr-1 text-[10px] font-bold uppercase tracking-wider text-[var(--cinema-faint)]">
+              Length
+            </span>
+            {(
+              [
+                { value: '', label: 'All Lengths' },
+                { value: 'short', label: '<90m Quick' },
+                { value: 'standard', label: '90–120m Standard' },
+                { value: 'epic', label: '>120m Epic' },
+              ] as Array<{ value: RuntimeBucket; label: string }>
+            ).map((b) => (
+              <button
+                key={b.value || 'all-rt'}
+                type="button"
+                onClick={() => setRuntimeBucket(b.value)}
+                className={`font-data h-7 cursor-pointer rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
+                  runtimeBucket === b.value
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                }`}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Custom List Cover Banner Header */}
+        {activeCustomList && (
+          <div
+            className="relative overflow-hidden rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5"
+            style={
+              activeCustomList.coverAccent
+                ? { borderColor: `${activeCustomList.coverAccent}80` }
+                : undefined
+            }
+          >
+            {(activeCustomList.bannerPosterPath || activeListItems[0]?.poster_path) && (
+              <div className="pointer-events-none absolute inset-0 opacity-20">
+                <SafeImage
+                  src={tmdbImageUrl(
+                    activeCustomList.bannerPosterPath ?? activeListItems[0]?.poster_path ?? null,
+                    'w500'
+                  )}
+                  alt=""
+                  className="h-full w-full object-cover blur-md scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[var(--cinema-bg)] via-[var(--cinema-bg)]/85 to-transparent" />
+              </div>
+            )}
+
+            <div className="relative flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div
+                  className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-2xl"
+                  style={
+                    activeCustomList.coverAccent
+                      ? { borderColor: activeCustomList.coverAccent }
+                      : undefined
+                  }
+                >
+                  {activeCustomList.icon || '🎬'}
+                </div>
+                <div>
+                  <p
+                    className="font-data text-[10px] font-bold uppercase tracking-[0.14em]"
+                    style={{ color: activeCustomList.coverAccent || 'var(--cinema-accent)' }}
+                  >
+                    Custom List Collection
+                  </p>
+                  <h2 className="font-display text-xl font-bold text-[var(--cinema-ink)]">
+                    {activeCustomList.name}
+                  </h2>
+                  <p className="font-data text-xs text-[var(--cinema-muted)]">
+                    {activeListItems.length} saved · {activeListItems.filter((i) => i.watched).length} watched
+                  </p>
+                </div>
+              </div>
+
+              {onUpdateListMeta && (
+                <button
+                  type="button"
+                  onClick={() => setEditingListCover((v) => !v)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)]/90 px-3 text-xs font-semibold text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+                >
+                  <Palette className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                  <span>{editingListCover ? 'Done Editing' : 'Customize Cover'}</span>
+                </button>
+              )}
+            </div>
+
+            {editingListCover && onUpdateListMeta && (
+              <div className="relative mt-4 space-y-3 border-t border-[var(--cinema-border)] pt-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-data mr-1 text-[11px] font-semibold text-[var(--cinema-muted)]">Icon:</span>
+                  {LIST_ICON_CHOICES.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => onUpdateListMeta(activeCustomList.id, { icon: emoji })}
+                      className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border text-base ${
+                        activeCustomList.icon === emoji
+                          ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)]'
+                          : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)]'
+                      }`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-data mr-1 text-[11px] font-semibold text-[var(--cinema-muted)]">Accent:</span>
+                  {LIST_ACCENT_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={`Set cover color ${hex}`}
+                      onClick={() => onUpdateListMeta(activeCustomList.id, { coverAccent: hex })}
+                      className={`h-6 w-6 cursor-pointer rounded-full border-2 ${
+                        activeCustomList.coverAccent === hex ? 'border-white scale-110' : 'border-transparent'
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+
+                {activeListItems.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-data mr-1 text-[11px] font-semibold text-[var(--cinema-muted)]">
+                      Cover Art:
+                    </span>
+                    {activeListItems.slice(0, 6).map((item) => (
+                      <button
+                        key={`cover-${item.media_type}:${item.id}`}
+                        type="button"
+                        onClick={() =>
+                          onUpdateListMeta(activeCustomList.id, { bannerPosterPath: item.poster_path })
+                        }
+                        className={`h-10 w-7 cursor-pointer overflow-hidden rounded border ${
+                          activeCustomList.bannerPosterPath === item.poster_path
+                            ? 'border-[var(--cinema-accent)] ring-2 ring-[var(--cinema-accent)]'
+                            : 'border-[var(--cinema-border)]'
+                        }`}
+                        title={`Use ${item.title} as banner`}
+                      >
+                        <SafeImage
+                          src={tmdbImageUrl(item.poster_path, 'w185')}
+                          alt={item.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -1554,6 +1908,15 @@ export function WatchlistView({
             };
           })}
           onClose={() => setShowClubSheet(false)}
+        />
+      )}
+
+      {/* Printable Home Theater Ticket Stubs Sheet */}
+      {showTicketStubs && (
+        <TicketStubsModal
+          titles={visibleItems}
+          listTitle={activeCustomList?.name ?? 'Watchlist Screening'}
+          onClose={() => setShowTicketStubs(false)}
         />
       )}
     </section>

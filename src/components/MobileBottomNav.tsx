@@ -10,6 +10,7 @@ import {
   Compass,
   Film,
   Flag,
+  GitBranch,
   Globe,
   Grid3x3,
   HelpCircle,
@@ -23,6 +24,7 @@ import {
   Trophy,
   Tv,
   UserCheck,
+  Wand2,
   X,
 } from 'lucide-react';
 import type { ActiveTab } from '../types/movie';
@@ -39,6 +41,8 @@ interface MobileBottomNavProps {
 
 const MORE_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof Flag }> = [
   { id: 'festival', label: 'Film Festival', icon: Award },
+  { id: 'roadmap', label: 'Universe Roadmaps', icon: GitBranch },
+  { id: 'mashup', label: 'Mashup Pitch', icon: Wand2 },
   { id: 'bingo', label: 'Bingo & Awards', icon: Grid3x3 },
   { id: 'pairings', label: 'Double Features', icon: Film },
   { id: 'passport', label: 'World Passport', icon: Globe },

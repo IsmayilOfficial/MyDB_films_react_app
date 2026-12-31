@@ -1,5 +1,5 @@
 import { Clock, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import type { DiscoverFilters, Genre, MediaType } from '../types/movie';
+import type { DiscoverFilters, Genre, MediaType, RuntimeBucket } from '../types/movie';
 
 interface DiscoverFiltersBarProps {
   mediaType: MediaType;
@@ -12,6 +12,8 @@ interface DiscoverFiltersBarProps {
   onChangeDecade?: (decade: string) => void;
   maxRuntime?: number | null;
   onChangeMaxRuntime?: (minutes: number | null) => void;
+  runtimeBucket?: RuntimeBucket;
+  onChangeRuntimeBucket?: (bucket: RuntimeBucket) => void;
   selectedProvider?: string;
   onChangeProvider?: (provider: string) => void;
   region?: string;
@@ -46,6 +48,13 @@ const RATING_OPTIONS = [
   { value: '8', label: '8.0+' },
 ];
 
+const RUNTIME_BUCKET_OPTIONS: Array<{ value: RuntimeBucket; label: string }> = [
+  { value: '', label: 'Any Length' },
+  { value: 'short', label: '<90m Short' },
+  { value: 'standard', label: '90–120m' },
+  { value: 'epic', label: '>120m Epic' },
+];
+
 export function DiscoverFiltersBar({
   mediaType,
   genres,
@@ -57,6 +66,8 @@ export function DiscoverFiltersBar({
   onChangeDecade,
   maxRuntime = null,
   onChangeMaxRuntime,
+  runtimeBucket = '',
+  onChangeRuntimeBucket,
   selectedProvider = '',
   onChangeProvider,
   region = 'US',
@@ -181,7 +192,7 @@ export function DiscoverFiltersBar({
           </div>
         </div>
 
-        {(onChangeDecade || (mediaType === 'movie' && onChangeMaxRuntime)) && (
+        {(onChangeDecade || (mediaType === 'movie' && (onChangeMaxRuntime || onChangeRuntimeBucket))) && (
           <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
             {onChangeDecade && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by decade">
@@ -193,6 +204,29 @@ export function DiscoverFiltersBar({
                       key={opt.value || 'all'}
                       type="button"
                       onClick={() => onChangeDecade(opt.value)}
+                      className={`font-data h-8 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                          : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)]/60 hover:text-[var(--cinema-ink)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {mediaType === 'movie' && onChangeRuntimeBucket && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Smart runtime buckets">
+                <span className="mr-1 text-xs font-medium text-[var(--cinema-muted)]">Runtime:</span>
+                {RUNTIME_BUCKET_OPTIONS.map((opt) => {
+                  const active = runtimeBucket === opt.value;
+                  return (
+                    <button
+                      key={opt.value || 'any-len'}
+                      type="button"
+                      onClick={() => onChangeRuntimeBucket(opt.value)}
                       className={`font-data h-8 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors ${
                         active
                           ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'

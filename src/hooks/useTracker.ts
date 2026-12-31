@@ -67,6 +67,25 @@ export function useTracker() {
     });
   }, []);
 
+  const batchSetChecked = useCallback(
+    (items: Array<{ id: number; media_type: MediaType }>, checked: boolean) => {
+      if (items.length === 0) return;
+      const targetKeys = items.map((i) => `${i.media_type}:${i.id}`);
+      const targetSet = new Set(targetKeys);
+      setState((prev) => {
+        if (checked) {
+          const merged = [...new Set([...prev.checkedKeys, ...targetKeys])].slice(0, 600);
+          return { ...prev, checkedKeys: merged };
+        }
+        return {
+          ...prev,
+          checkedKeys: prev.checkedKeys.filter((k) => !targetSet.has(k)),
+        };
+      });
+    },
+    []
+  );
+
   const isManuallyChecked = useCallback(
     (id: number, type: MediaType) => state.checkedKeys.includes(`${type}:${id}`),
     [state.checkedKeys]
@@ -125,6 +144,7 @@ export function useTracker() {
     pinnedPeople: state.pinnedPeople,
     paceHoursPerDay: state.paceHoursPerDay,
     toggleChecked,
+    batchSetChecked,
     isManuallyChecked,
     togglePinFranchise,
     togglePinPerson,

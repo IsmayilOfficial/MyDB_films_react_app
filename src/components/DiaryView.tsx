@@ -49,6 +49,7 @@ export function DiaryView({
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [countdownWindow, setCountdownWindow] = useState<'all' | '30d'>('all');
 
   // Quick-log form state
   const [showLogForm, setShowLogForm] = useState(false);
@@ -117,6 +118,27 @@ export function DiaryView({
     }
     return list.sort((a, b) => a.release_date.localeCompare(b.release_date));
   }, [upcomingByDate, viewYear, viewMonth]);
+
+  const countdownList = useMemo(() => {
+    const todayStr = todayIso();
+    const todayMs = Date.parse(`${todayStr}T00:00:00`);
+    const rows: Array<{ item: MovieSummary; mediaType: MediaType; daysLeft: number }> = [];
+    for (const [dateStr, items] of upcomingByDate.entries()) {
+      const targetMs = Date.parse(`${dateStr}T00:00:00`);
+      if (Number.isNaN(targetMs)) continue;
+      const daysLeft = Math.round((targetMs - todayMs) / 86_400_000);
+      if (daysLeft < 0) continue;
+      if (countdownWindow === '30d' && daysLeft > 30) continue;
+      for (const item of items) {
+        rows.push({
+          item,
+          mediaType: item.media_type === 'tv' ? 'tv' : 'movie',
+          daysLeft,
+        });
+      }
+    }
+    return rows.sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 12);
+  }, [upcomingByDate, todayIso, countdownWindow]);
 
   // Monthly activity bar chart data
   const monthlyCounts = useMemo(() => {
@@ -729,6 +751,96 @@ export function DiaryView({
           </div>
         </div>
       </div>
+
+      {/* Upcoming Releases Countdown Calendar */}
+      {upcomingByDate.size > 0 && (
+        <div className="print-hide mt-8 rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cinema-border)] pb-4">
+            <div>
+              <p className="font-data text-[10px] font-bold uppercase tracking-[0.14em] text-sky-400">
+                Release Radar
+              </p>
+              <h2 className="font-display text-lg font-bold text-[var(--cinema-ink)]">
+                Upcoming Releases Countdown Calendar
+              </h2>
+            </div>
+            <div className="flex items-center gap-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-1">
+              <button
+                type="button"
+                onClick={() => setCountdownWindow('all')}
+                className={`h-7 cursor-pointer rounded-md px-2.5 text-[11px] font-semibold ${
+                  countdownWindow === 'all'
+                    ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                    : 'text-[var(--cinema-muted)]'
+                }`}
+              >
+                All Upcoming
+              </button>
+              <button
+                type="button"
+                onClick={() => setCountdownWindow('30d')}
+                className={`h-7 cursor-pointer rounded-md px-2.5 text-[11px] font-semibold ${
+                  countdownWindow === '30d'
+                    ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                    : 'text-[var(--cinema-muted)]'
+                }`}
+              >
+                Next 30 Days
+              </button>
+            </div>
+          </div>
+
+          {countdownList.length === 0 ? (
+            <p className="py-6 text-center text-xs text-[var(--cinema-muted)]">
+              No upcoming releases within the next 30 days. Switch to &ldquo;All Upcoming&rdquo; to see later premieres.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {countdownList.map(({ item, mediaType, daysLeft }) => (
+                <button
+                  key={`cd-${mediaType}:${item.id}`}
+                  type="button"
+                  onClick={() => onOpenDetails(item.id, mediaType)}
+                  className="group flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-3 text-left transition-colors hover:border-sky-400"
+                >
+                  <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-surface)]">
+                    <SafeImage
+                      src={tmdbImageUrl(item.poster_path, 'w185')}
+                      alt={item.title}
+                      label={item.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-data rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                          daysLeft === 0
+                            ? 'bg-emerald-500/20 text-emerald-400'
+                            : daysLeft <= 7
+                            ? 'bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                            : 'bg-sky-500/15 text-sky-400'
+                        }`}
+                      >
+                        {daysLeft === 0 ? 'TODAY' : daysLeft === 1 ? 'TOMORROW' : `D-${daysLeft}`}
+                      </span>
+                      <span className="font-data text-[10px] text-[var(--cinema-faint)]">
+                        {formatReleaseDate(item.release_date)}
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-semibold text-[var(--cinema-ink)] group-hover:text-sky-400">
+                      {item.title}
+                    </p>
+                    <p className="font-data text-[11px] text-[var(--cinema-muted)]">
+                      {mediaType === 'tv' ? 'TV Series' : 'Movie'}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Log Feed */}
       <div className="mt-10">

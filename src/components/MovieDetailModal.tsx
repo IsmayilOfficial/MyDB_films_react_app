@@ -23,6 +23,7 @@ import type { AddDiaryPayload } from '../hooks/useViewingDiary';
 import type {
   CollectionDetail,
   CustomList,
+  EpisodeNote,
   MediaType,
   MovieDetail,
   MovieSummary,
@@ -112,6 +113,15 @@ interface MovieDetailModalProps {
     tvId: number,
     seasons: SeasonSummary[]
   ) => { seasonNumber: number; episodeNumber: number } | null;
+  getEpisodeNote?: (tvId: number, seasonNumber: number, episodeNumber: number) => EpisodeNote | null;
+  onSetEpisodeNote?: (
+    tvId: number,
+    seasonNumber: number,
+    episodeNumber: number,
+    note: string,
+    isSpoiler: boolean
+  ) => void;
+  onClearEpisodeNote?: (tvId: number, seasonNumber: number, episodeNumber: number) => void;
   onMediaLoaded?: (movie: MovieDetail) => void;
   accentHex?: string;
   spoilerFree?: boolean;
@@ -172,6 +182,9 @@ export function MovieDetailModal({
   getSeasonWatchedCount,
   getShowWatchedCount,
   getNextEpisode,
+  getEpisodeNote,
+  onSetEpisodeNote,
+  onClearEpisodeNote,
   onMediaLoaded,
   accentHex,
   spoilerFree = false,
@@ -1000,12 +1013,16 @@ export function MovieDetailModal({
                     tvTitle={movie.title}
                     seasons={movie.seasons ?? []}
                     totalEpisodes={movie.number_of_episodes}
+                    spoilerFree={spoilerFree}
                     isEpisodeWatched={isEpisodeWatched}
                     onToggleEpisode={onToggleEpisode}
                     onMarkSeason={onMarkSeason}
                     getSeasonWatchedCount={getSeasonWatchedCount}
                     getShowWatchedCount={getShowWatchedCount}
                     getNextEpisode={getNextEpisode}
+                    getEpisodeNote={getEpisodeNote}
+                    onSetEpisodeNote={onSetEpisodeNote}
+                    onClearEpisodeNote={onClearEpisodeNote}
                     onEnsureTracked={() => {
                       if (!isSaved(movie.id, 'tv')) {
                         onToggleWatchlist(movie);

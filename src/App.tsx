@@ -7,6 +7,7 @@ import type {
   MediaType,
   MovieDetail,
   MovieSummary,
+  RuntimeBucket,
   TrackerCatalogItem,
 } from './types/movie';
 import { useWatchlist } from './hooks/useWatchlist';
@@ -25,6 +26,7 @@ import { useTopFour } from './hooks/useTopFour';
 import { useBingoAwards } from './hooks/useBingoAwards';
 import { useFestival } from './hooks/useFestival';
 import { useWatchGoals } from './hooks/useWatchGoals';
+import { useMashupPitches } from './hooks/useMashupPitches';
 import { useTheme } from './hooks/useTheme';
 import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
 import { computeSmartPicks } from './lib/recommendations';
@@ -63,6 +65,8 @@ import { WrappedModal } from './components/WrappedModal';
 import { BingoAwardsView } from './components/BingoAwardsView';
 import { DoubleFeaturesView } from './components/DoubleFeaturesView';
 import { FestivalView } from './components/FestivalView';
+import { RoadmapView } from './components/RoadmapView';
+import { MashupPitchView } from './components/MashupPitchView';
 import { IntermissionTimerModal } from './components/IntermissionTimerModal';
 import { OnboardingModal, ONBOARDING_STORAGE_KEY } from './components/OnboardingModal';
 import { Footer } from './components/Footer';
@@ -144,6 +148,7 @@ export function App() {
   const [wheelItems, setWheelItems] = useState<MovieSummary[]>([]);
   const [selectedDecade, setSelectedDecade] = useState('');
   const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
+  const [runtimeBucket, setRuntimeBucket] = useState<RuntimeBucket>('');
   const [selectedProvider, setSelectedProvider] = useState('');
   const [isMoodFinderOpen, setIsMoodFinderOpen] = useState(false);
   const [wrappedYear, setWrappedYear] = useState<number | null>(null);
@@ -182,6 +187,7 @@ export function App() {
   const bingoAwards = useBingoAwards();
   const festival = useFestival();
   const watchGoals = useWatchGoals();
+  const mashupPitches = useMashupPitches();
 
   const accentHex = useMemo(
     () => ACCENT_OPTIONS.find((opt) => opt.id === preferences.accent)?.swatch ?? '#A3E635',
@@ -529,6 +535,10 @@ export function App() {
       D: 'pairings',
       e: 'festival',
       E: 'festival',
+      r: 'roadmap',
+      R: 'roadmap',
+      m: 'mashup',
+      M: 'mashup',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -747,13 +757,18 @@ export function App() {
 
   const runtimeByKey = useMemo(() => {
     const map = new Map<string, number>();
+    for (const item of trackerCatalog) {
+      if (item.runtime && item.runtime > 0) {
+        map.set(`${item.media_type}:${item.id}`, item.runtime);
+      }
+    }
     for (const entry of watchlist.items) {
       if (entry.runtime && entry.runtime > 0) {
         map.set(`${entry.media_type}:${entry.id}`, entry.runtime);
       }
     }
     return map;
-  }, [watchlist.items]);
+  }, [trackerCatalog, watchlist.items]);
 
   const providerByKey = useMemo(() => {
     const map = new Map<string, Record<string, string[]>>();
@@ -767,7 +782,9 @@ export function App() {
 
   const applyRefinements = useCallback(
     (items: MovieSummary[], mediaType: MediaType): MovieSummary[] => {
-      if (!selectedDecade && !(mediaType === 'movie' && maxRuntime) && !selectedProvider) return items;
+      if (!selectedDecade && !(mediaType === 'movie' && (maxRuntime || runtimeBucket)) && !selectedProvider) {
+        return items;
+      }
       const decadeStart = selectedDecade ? Number(selectedDecade) : null;
       return items.filter((item) => {
         const itemType: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
@@ -775,12 +792,18 @@ export function App() {
           const year = Number((item.release_date || '').slice(0, 4));
           if (!year || year < decadeStart || year > decadeStart + 9) return false;
         }
-        if (mediaType === 'movie' && maxRuntime) {
+        if (mediaType === 'movie' && (maxRuntime || runtimeBucket)) {
           const rt =
             ('runtime' in item && typeof (item as { runtime?: unknown }).runtime === 'number'
               ? (item as { runtime: number }).runtime
               : undefined) ?? runtimeByKey.get(`${itemType}:${item.id}`);
-          if (rt && rt > maxRuntime) return false;
+          if (maxRuntime && rt && rt > maxRuntime) return false;
+          if (runtimeBucket) {
+            if (!rt || rt <= 0) return false;
+            if (runtimeBucket === 'short' && rt >= 90) return false;
+            if (runtimeBucket === 'standard' && (rt < 90 || rt > 120)) return false;
+            if (runtimeBucket === 'epic' && rt <= 120) return false;
+          }
         }
         if (selectedProvider) {
           const provMap = providerByKey.get(`${itemType}:${item.id}`);
@@ -790,14 +813,14 @@ export function App() {
         return true;
       });
     },
-    [selectedDecade, maxRuntime, runtimeByKey, selectedProvider, providerByKey, region]
+    [selectedDecade, maxRuntime, runtimeBucket, runtimeByKey, selectedProvider, providerByKey, region]
   );
 
   const hasDisplayFilters =
     hasActiveFilters ||
     Boolean(selectedDecade) ||
     Boolean(selectedProvider) ||
-    (currentMediaType === 'movie' && maxRuntime !== null);
+    (currentMediaType === 'movie' && (maxRuntime !== null || Boolean(runtimeBucket)));
 
   const filteredDisplayResults = useMemo(
     () => applyRefinements(filteredResults, currentMediaType),
@@ -1122,10 +1145,26 @@ export function App() {
         run: () => handleSelectTab('festival'),
       },
       {
+        id: 'go-roadmap',
+        label: 'Open Franchise & Universe Roadmaps',
+        hint: 'Release vs chronological watch order, Next Up & batch progress',
+        keywords: 'roadmap franchise universe watch order saga marathon',
+        shortcut: 'R',
+        run: () => handleSelectTab('roadmap'),
+      },
+      {
+        id: 'go-mashup',
+        label: 'Launch Movie Mashup Pitch Studio',
+        hint: 'Fuse two titles into pitch cards, loglines & greenlight scores',
+        keywords: 'mashup pitch generator remix studio logline',
+        shortcut: 'M',
+        run: () => handleSelectTab('mashup'),
+      },
+      {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Live search, mood picks, grouping, smart cleanup & v12 backups',
-        keywords: 'saved watchlist library backup export import collage tags print cleanup',
+        hint: 'Cover banners, rating histogram, ticket stubs & v13 backups',
+        keywords: 'saved watchlist library backup export import collage tags print cleanup ticket stubs',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
       },
@@ -1216,6 +1255,7 @@ export function App() {
             onExportJson={() => {
               watchlist.exportJson({
                 episodeProgress: episodeTracker.progress,
+                episodeNotes: episodeTracker.episodeNotes,
                 diaryEntries: diary.entries,
                 tierLists: tierLists.lists,
                 quizStats: quizStats.stats,
@@ -1228,8 +1268,9 @@ export function App() {
                 bingoAwards: bingoAwards.state,
                 festival: festival.state,
                 watchGoals: watchGoals.goals,
+                mashupPitches: mashupPitches.pitches,
               });
-              showToast('Auto-saved v12 JSON backup downloaded.');
+              showToast('Auto-saved v13 JSON backup downloaded.');
             }}
             onExportCsv={() => {
               watchlist.exportCsv();
@@ -1238,6 +1279,7 @@ export function App() {
             onImportJson={async (file) => {
               const res = await watchlist.importJson(file, {
                 onImportEpisodes: episodeTracker.importProgress,
+                onImportEpisodeNotes: episodeTracker.importEpisodeNotes,
                 onImportDiary: diary.importEntries,
                 onImportTierLists: tierLists.importTierLists,
                 onImportQuizStats: quizStats.importQuizStats,
@@ -1250,6 +1292,7 @@ export function App() {
                 onImportBingoAwards: bingoAwards.importBingoAwards,
                 onImportFestival: festival.importFestival,
                 onImportWatchGoals: watchGoals.importWatchGoals,
+                onImportMashupPitches: mashupPitches.importPitches,
               });
               showToast(res.message);
               return res;
@@ -1271,6 +1314,7 @@ export function App() {
             trackerCatalog={trackerCatalog}
             onToggleTag={watchlist.toggleTag}
             onTogglePinList={watchlist.togglePinList}
+            onUpdateListMeta={watchlist.updateListMeta}
             initialListId={pendingWatchlistListId}
             onConsumeInitialListId={() => setPendingWatchlistListId(null)}
             ratingScale={preferences.ratingScale}
@@ -1388,6 +1432,29 @@ export function App() {
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
             onNotify={showToast}
           />
+        ) : activeTab === 'roadmap' ? (
+          <RoadmapView
+            catalog={trackerCatalog}
+            watchlistItems={watchlist.items}
+            checkedKeys={tracker.checkedKeys}
+            isSaved={watchlist.isSaved}
+            onToggleWatchlist={handleToggleWatchlistToast}
+            onToggleChecked={tracker.toggleChecked}
+            onBatchSetChecked={tracker.batchSetChecked}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onPlayTrailers={handlePlayTrailers}
+            onAddManyToWatchlist={watchlist.addManyEntries}
+            onNotify={showToast}
+          />
+        ) : activeTab === 'mashup' ? (
+          <MashupPitchView
+            catalog={trackerCatalog}
+            pitches={mashupPitches.pitches}
+            onSavePitch={mashupPitches.savePitch}
+            onDeletePitch={mashupPitches.deletePitch}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onNotify={showToast}
+          />
         ) : activeTab === 'tracker' ? (
           <TrackerView
             catalog={trackerCatalog}
@@ -1397,6 +1464,7 @@ export function App() {
             pinnedPeople={tracker.pinnedPeople}
             paceHoursPerDay={tracker.paceHoursPerDay}
             onToggleChecked={tracker.toggleChecked}
+            onBatchSetChecked={tracker.batchSetChecked}
             onTogglePinFranchise={tracker.togglePinFranchise}
             onTogglePinPerson={tracker.togglePinPerson}
             onChangePace={tracker.setPaceHoursPerDay}
@@ -1572,6 +1640,8 @@ export function App() {
               onChangeDecade={setSelectedDecade}
               maxRuntime={maxRuntime}
               onChangeMaxRuntime={setMaxRuntime}
+              runtimeBucket={runtimeBucket}
+              onChangeRuntimeBucket={setRuntimeBucket}
               selectedProvider={selectedProvider}
               onChangeProvider={setSelectedProvider}
               region={region}
@@ -1585,6 +1655,7 @@ export function App() {
                 setCurrentFilters(DEFAULT_FILTERS);
                 setSelectedDecade('');
                 setMaxRuntime(null);
+                setRuntimeBucket('');
                 setSelectedProvider('');
               }}
               hasActiveFilters={hasDisplayFilters}
@@ -1629,6 +1700,7 @@ export function App() {
                             setCurrentFilters(DEFAULT_FILTERS);
                             setSelectedDecade('');
                             setMaxRuntime(null);
+                            setRuntimeBucket('');
                             setSelectedProvider('');
                           }}
                           className="mt-4 h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
@@ -2023,6 +2095,9 @@ export function App() {
         getSeasonWatchedCount={episodeTracker.getSeasonWatchedCount}
         getShowWatchedCount={episodeTracker.getShowWatchedCount}
         getNextEpisode={episodeTracker.getNextEpisode}
+        getEpisodeNote={episodeTracker.getEpisodeNote}
+        onSetEpisodeNote={episodeTracker.setEpisodeNote}
+        onClearEpisodeNote={episodeTracker.clearEpisodeNote}
         onMediaLoaded={recentlyViewed.recordView}
         accentHex={accentHex}
         spoilerFree={preferences.spoilerFree}

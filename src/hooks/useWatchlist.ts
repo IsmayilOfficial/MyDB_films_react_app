@@ -136,9 +136,22 @@ function readStoredLibrary(): LibraryState {
         : [];
       const lists =
         Array.isArray(parsed.lists) && parsed.lists.length > 0
-          ? parsed.lists.filter(
-              (l): l is CustomList => Boolean(l) && typeof l.id === 'string' && typeof l.name === 'string'
-            )
+          ? parsed.lists
+              .filter(
+                (l): l is CustomList => Boolean(l) && typeof l.id === 'string' && typeof l.name === 'string'
+              )
+              .map((l) => ({
+                id: l.id.slice(0, 40),
+                name: l.name.slice(0, 32),
+                ...(l.pinned ? { pinned: true } : {}),
+                ...(typeof l.icon === 'string' && l.icon ? { icon: l.icon.slice(0, 16) } : {}),
+                ...(typeof l.coverAccent === 'string' && /^#[0-9A-Fa-f]{6}$/.test(l.coverAccent)
+                  ? { coverAccent: l.coverAccent }
+                  : {}),
+                ...(typeof l.bannerPosterPath === 'string' && l.bannerPosterPath.startsWith('/')
+                  ? { bannerPosterPath: l.bannerPosterPath }
+                  : {}),
+              }))
           : DEFAULT_LISTS;
       return { items, lists };
     }
@@ -339,6 +352,44 @@ export function useWatchlist() {
     }));
   }, []);
 
+  const updateListMeta = useCallback(
+    (
+      listId: string,
+      patch: Partial<Pick<CustomList, 'name' | 'icon' | 'coverAccent' | 'bannerPosterPath'>>
+    ) => {
+      setState((prev) => ({
+        ...prev,
+        lists: prev.lists.map((l) => {
+          if (l.id !== listId) return l;
+          return {
+            ...l,
+            ...(patch.name !== undefined && patch.name.trim()
+              ? { name: patch.name.trim().slice(0, 32) }
+              : {}),
+            ...(patch.icon !== undefined ? { icon: patch.icon ? patch.icon.slice(0, 16) : undefined } : {}),
+            ...(patch.coverAccent !== undefined
+              ? {
+                  coverAccent:
+                    patch.coverAccent && /^#[0-9A-Fa-f]{6}$/.test(patch.coverAccent)
+                      ? patch.coverAccent
+                      : undefined,
+                }
+              : {}),
+            ...(patch.bannerPosterPath !== undefined
+              ? {
+                  bannerPosterPath:
+                    patch.bannerPosterPath && patch.bannerPosterPath.startsWith('/')
+                      ? patch.bannerPosterPath
+                      : null,
+                }
+              : {}),
+          };
+        }),
+      }));
+    },
+    []
+  );
+
   const createList = useCallback((rawName: string) => {
     const name = rawName.trim().slice(0, 32);
     if (!name) return;
@@ -422,6 +473,7 @@ export function useWatchlist() {
   const exportJson = useCallback(
     (extra?: {
       episodeProgress?: Record<string, string[]>;
+      episodeNotes?: Record<string, unknown>;
       diaryEntries?: unknown[];
       tierLists?: unknown[];
       quizStats?: unknown;
@@ -434,13 +486,15 @@ export function useWatchlist() {
       bingoAwards?: unknown;
       festival?: unknown;
       watchGoals?: unknown;
+      mashupPitches?: unknown[];
     }) => {
       const payload = JSON.stringify(
         {
-          version: 12,
+          version: 13,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
+          episodeNotes: extra?.episodeNotes ?? {},
           diaryEntries: extra?.diaryEntries ?? [],
           tierLists: extra?.tierLists ?? [],
           quizStats: extra?.quizStats ?? null,
@@ -453,6 +507,7 @@ export function useWatchlist() {
           bingoAwards: extra?.bingoAwards ?? null,
           festival: extra?.festival ?? null,
           watchGoals: extra?.watchGoals ?? null,
+          mashupPitches: extra?.mashupPitches ?? [],
         },
         null,
         2
@@ -505,6 +560,7 @@ export function useWatchlist() {
       file: File,
       callbacks?: {
         onImportEpisodes?: (raw: unknown) => number;
+        onImportEpisodeNotes?: (raw: unknown) => number;
         onImportDiary?: (raw: unknown) => number;
         onImportTierLists?: (raw: unknown) => number;
         onImportQuizStats?: (raw: unknown) => number;
@@ -517,6 +573,7 @@ export function useWatchlist() {
         onImportBingoAwards?: (raw: unknown) => number;
         onImportFestival?: (raw: unknown) => number;
         onImportWatchGoals?: (raw: unknown) => number;
+        onImportMashupPitches?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -528,6 +585,7 @@ export function useWatchlist() {
           items?: unknown;
           lists?: unknown;
           episodeProgress?: unknown;
+          episodeNotes?: unknown;
           diaryEntries?: unknown;
           tierLists?: unknown;
           quizStats?: unknown;
@@ -540,6 +598,7 @@ export function useWatchlist() {
           bingoAwards?: unknown;
           festival?: unknown;
           watchGoals?: unknown;
+          mashupPitches?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -549,6 +608,7 @@ export function useWatchlist() {
         const hasExtra =
           !Array.isArray(parsed) &&
           (parsed.episodeProgress !== undefined ||
+            parsed.episodeNotes !== undefined ||
             parsed.diaryEntries !== undefined ||
             parsed.tierLists !== undefined ||
             parsed.quizStats !== undefined ||
@@ -560,7 +620,8 @@ export function useWatchlist() {
             parsed.topFour !== undefined ||
             parsed.bingoAwards !== undefined ||
             parsed.festival !== undefined ||
-            parsed.watchGoals !== undefined);
+            parsed.watchGoals !== undefined ||
+            parsed.mashupPitches !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -580,6 +641,13 @@ export function useWatchlist() {
             id: l.id.slice(0, 40),
             name: l.name.slice(0, 32),
             ...(l.pinned ? { pinned: true } : {}),
+            ...(typeof l.icon === 'string' && l.icon ? { icon: l.icon.slice(0, 16) } : {}),
+            ...(typeof l.coverAccent === 'string' && /^#[0-9A-Fa-f]{6}$/.test(l.coverAccent)
+              ? { coverAccent: l.coverAccent }
+              : {}),
+            ...(typeof l.bannerPosterPath === 'string' && l.bannerPosterPath.startsWith('/')
+              ? { bannerPosterPath: l.bannerPosterPath }
+              : {}),
           }))
           .slice(0, 20);
 
@@ -602,6 +670,9 @@ export function useWatchlist() {
 
         const importedEpShows = !Array.isArray(parsed)
           ? callbacks?.onImportEpisodes?.(parsed.episodeProgress) ?? 0
+          : 0;
+        const importedEpNotes = !Array.isArray(parsed)
+          ? callbacks?.onImportEpisodeNotes?.(parsed.episodeNotes) ?? 0
           : 0;
         const importedDiaryCount = !Array.isArray(parsed)
           ? callbacks?.onImportDiary?.(parsed.diaryEntries) ?? 0
@@ -639,10 +710,14 @@ export function useWatchlist() {
         const importedWatchGoals = !Array.isArray(parsed)
           ? callbacks?.onImportWatchGoals?.(parsed.watchGoals) ?? 0
           : 0;
+        const importedPitches = !Array.isArray(parsed)
+          ? callbacks?.onImportMashupPitches?.(parsed.mashupPitches) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
           importedEpShows === 0 &&
+          importedEpNotes === 0 &&
           importedDiaryCount === 0 &&
           importedTierCount === 0 &&
           importedQuiz === 0 &&
@@ -654,7 +729,8 @@ export function useWatchlist() {
           importedTopFour === 0 &&
           importedBingoAwards === 0 &&
           importedFestival === 0 &&
-          importedWatchGoals === 0
+          importedWatchGoals === 0 &&
+          importedPitches === 0
         ) {
           return { ok: false, message: 'No valid backup data found in that file.' };
         }
@@ -663,6 +739,7 @@ export function useWatchlist() {
         if (validItems.length > 0) parts.push(`${validItems.length} saved`);
         if (importedDiaryCount > 0) parts.push(`${importedDiaryCount} diary logs`);
         if (importedEpShows > 0) parts.push(`${importedEpShows} tracked shows`);
+        if (importedEpNotes > 0) parts.push(`${importedEpNotes} episode notes`);
         if (importedTierCount > 0) parts.push(`${importedTierCount} tier lists`);
         if (importedChallenges > 0) parts.push('challenges');
         if (importedTracker > 0) parts.push('tracker');
@@ -672,6 +749,7 @@ export function useWatchlist() {
         if (importedBingoAwards > 0) parts.push('bingo & awards');
         if (importedFestival > 0) parts.push(`${importedFestival} festivals`);
         if (importedWatchGoals > 0) parts.push('watch goals');
+        if (importedPitches > 0) parts.push(`${importedPitches} mashups`);
         if (importedPrefs > 0) parts.push('appearance');
         if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };
@@ -697,6 +775,7 @@ export function useWatchlist() {
     setTags,
     toggleMovieInList,
     togglePinList,
+    updateListMeta,
     createList,
     deleteList,
     remove,

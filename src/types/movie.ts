@@ -228,6 +228,17 @@ export interface CustomList {
   id: string;
   name: string;
   pinned?: boolean;
+  icon?: string;
+  coverAccent?: string;
+  bannerPosterPath?: string | null;
+}
+
+export type RuntimeBucket = '' | 'short' | 'standard' | 'epic';
+
+export interface EpisodeNote {
+  note: string;
+  isSpoiler: boolean;
+  updatedAt: string;
 }
 
 export interface DiscoverFilters {
@@ -296,6 +307,8 @@ export type ActiveTab =
   | 'challenges'
   | 'pairings'
   | 'festival'
+  | 'roadmap'
+  | 'mashup'
   | 'bingo'
   | 'tracker'
   | 'compare'

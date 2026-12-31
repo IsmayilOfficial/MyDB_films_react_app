@@ -26,6 +26,7 @@ import { SixDegreesGame } from './SixDegreesGame';
 import { QuoteGuessGame } from './QuoteGuessGame';
 import { EmojiPlotGame } from './EmojiPlotGame';
 import { TimelineOrderGame } from './TimelineOrderGame';
+import { BlindRankGame } from './BlindRankGame';
 
 export type QuizMode = 'mix' | 'year' | 'rating' | 'cast' | 'tagline';
 export type QuizDifficulty = 'casual' | 'cinephile';
@@ -404,7 +405,7 @@ export function QuizView({
   trackerCatalog = [],
   onNotify,
 }: QuizViewProps) {
-  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths' | 'six-degrees' | 'quote-guess' | 'emoji-plot' | 'timeline-order'>('trivia');
+  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths' | 'six-degrees' | 'quote-guess' | 'emoji-plot' | 'timeline-order' | 'blind-rank'>('trivia');
   const [pool, setPool] = useState<QuizPoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -753,10 +754,40 @@ export function QuizView({
           >
             Timeline Order
           </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('blind-rank')}
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              gameKind === 'blind-rank'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Blind Rank Top 5
+          </button>
         </div>
       </div>
 
-      {gameKind === 'emoji-plot' ? (
+      {gameKind === 'blind-rank' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Draft &amp; Prediction Game
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Blind-Rank Top 5
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Assign five mystery titles to #1–#5 without knowing who comes next, then compare your ballot against TMDb audience ratings.
+            </p>
+          </div>
+          <BlindRankGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'emoji-plot' ? (
         <div className="space-y-6 animate-cinema-in">
           <div className="border-b border-[var(--cinema-border)] pb-5">
             <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">

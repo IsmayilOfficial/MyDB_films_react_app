@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Check,
+  CheckCheck,
   Clapperboard,
   Clock,
   Film,
@@ -8,6 +9,7 @@ import {
   Pin,
   PinOff,
   Play,
+  RotateCcw,
   Search,
   Tv,
   Users,
@@ -26,6 +28,7 @@ interface TrackerViewProps {
   pinnedPeople: number[];
   paceHoursPerDay: number;
   onToggleChecked: (id: number, type: MediaType) => void;
+  onBatchSetChecked?: (items: Array<{ id: number; media_type: MediaType }>, checked: boolean) => void;
   onTogglePinFranchise: (franchiseId: string) => void;
   onTogglePinPerson: (personId: number) => void;
   onChangePace: (hours: number) => void;
@@ -71,6 +74,7 @@ export function TrackerView({
   pinnedPeople,
   paceHoursPerDay,
   onToggleChecked,
+  onBatchSetChecked,
   onTogglePinFranchise,
   onTogglePinPerson,
   onChangePace,
@@ -418,6 +422,31 @@ export function TrackerView({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
+                    {onBatchSetChecked && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onBatchSetChecked(
+                            group.items.map((i) => ({ id: i.id, media_type: i.media_type })),
+                            doneCount < group.items.length
+                          )
+                        }
+                        title={doneCount >= group.items.length ? 'Clear all watched' : 'Mark all watched'}
+                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--cinema-border)] px-2 text-[11px] font-semibold text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+                      >
+                        {doneCount >= group.items.length ? (
+                          <>
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Clear</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCheck className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                            <span>All</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onTogglePinFranchise(group.id)}
@@ -538,8 +567,36 @@ export function TrackerView({
                     </div>
                   </button>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <ProgressRing percent={pct} size={46} strokeWidth={4} />
+                    {onBatchSetChecked && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onBatchSetChecked(
+                            person.credits.map((c) => ({ id: c.id, media_type: c.media_type })),
+                            doneCount < person.credits.length
+                          )
+                        }
+                        title={
+                          doneCount >= person.credits.length
+                            ? `Clear ${person.name} credits`
+                            : `Mark all ${person.name} credits watched`
+                        }
+                        aria-label={
+                          doneCount >= person.credits.length
+                            ? `Clear all credits for ${person.name}`
+                            : `Mark all credits watched for ${person.name}`
+                        }
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+                      >
+                        {doneCount >= person.credits.length ? (
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        ) : (
+                          <CheckCheck className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onTogglePinPerson(person.id)}

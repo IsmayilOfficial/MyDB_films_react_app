@@ -42,6 +42,8 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['G'], action: 'Cinema Bingo & Awards Ballot' },
       { keys: ['D'], action: 'Double-Feature Pairings' },
       { keys: ['E'], action: 'Custom Film Festival Hub' },
+      { keys: ['R'], action: 'Franchise & Universe Roadmaps' },
+      { keys: ['M'], action: 'Movie Mashup Pitch Studio' },
       { keys: ['F'], action: 'What to Watch Mood Finder Wizard' },
     ],
   },

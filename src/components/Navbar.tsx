@@ -11,6 +11,7 @@ import {
   Compass,
   Film,
   Flag,
+  GitBranch,
   Globe,
   Grid3x3,
   HelpCircle,
@@ -26,6 +27,7 @@ import {
   Target,
   Trophy,
   UserCheck,
+  Wand2,
 } from 'lucide-react';
 import type { AccentColor, ActiveTab, CardDensity, CustomList, RatingScale } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
@@ -79,6 +81,7 @@ const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'planner', label: 'Watch Planner', description: 'Weekly schedule, .ics & double features', icon: CalendarClock },
   { id: 'journal', label: 'Quotes & Notes Journal', description: 'Searchable quotes, reviews & spoilers', icon: BookOpen },
   { id: 'timeline', label: 'Cinema Timeline', description: 'Decade-by-decade poster explorer', icon: History },
+  { id: 'roadmap', label: 'Universe Roadmaps', description: 'Watch-order paths & story chronologies', icon: GitBranch },
   { id: 'tracker', label: 'Franchises & Directors', description: 'Progress rings & watch time calculator', icon: Target },
   { id: 'challenges', label: 'Marathons & Challenges', description: 'Curated watch lists & progress', icon: Flag },
   { id: 'pairings', label: 'Double Features', description: 'Curated themed back-to-back movie bills', icon: Film },
@@ -90,7 +93,8 @@ const LIBRARY_ITEMS: DropdownItem[] = [
 const PLAY_ITEMS: DropdownItem[] = [
   { id: 'bingo', label: 'Bingo & Awards', description: '5×5 challenge cards, ballots & PNGs', icon: Grid3x3 },
   { id: 'bracket', label: 'Bracket Cup', description: '8/16-title tournament & PNG export', icon: Trophy },
-  { id: 'quiz', label: 'Trivia & Games', description: 'Six Degrees, Quote Guess & streaks', icon: HelpCircle },
+  { id: 'quiz', label: 'Trivia & Games', description: 'Blind Rank, Six Degrees & Quote Guess', icon: HelpCircle },
+  { id: 'mashup', label: 'Movie Mashup Studio', description: 'Fuse titles into pitch cards & loglines', icon: Wand2 },
   { id: 'compare', label: 'Compare & Showdown', description: 'Up to 4 titles or Director showdown', icon: Columns2 },
   { id: 'wheel', label: 'Decision Wheel', description: 'Spin to pick movie night winner', icon: Compass },
 ];

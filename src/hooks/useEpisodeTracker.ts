@@ -1,13 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { SeasonSummary } from '../types/movie';
+import type { EpisodeNote, SeasonSummary } from '../types/movie';
 
 const EPISODES_STORAGE_KEY = 'fm_cinema_episodes_v1';
+const EPISODE_NOTES_STORAGE_KEY = 'fm_cinema_episode_notes_v1';
 
 // Keyed by stringified TV show ID -> array of "season:episode" keys (e.g., "1:3")
 type EpisodeProgressMap = Record<string, string[]>;
+// Keyed by "${tvId}:${seasonNumber}:${episodeNumber}"
+export type EpisodeNotesMap = Record<string, EpisodeNote>;
 
 function epKey(seasonNumber: number, episodeNumber: number): string {
   return `${seasonNumber}:${episodeNumber}`;
+}
+
+function epNoteKey(tvId: number, seasonNumber: number, episodeNumber: number): string {
+  return `${tvId}:${seasonNumber}:${episodeNumber}`;
+}
+
+function sanitizeEpisodeNotes(raw: unknown): EpisodeNotesMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean: EpisodeNotesMap = {};
+  let count = 0;
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= 1000) break;
+    if (!/^\d{1,10}:\d{1,2}:\d{1,3}$/.test(key)) continue;
+    if (!val || typeof val !== 'object') continue;
+    const item = val as Partial<EpisodeNote>;
+    const note = typeof item.note === 'string' ? item.note.trim().slice(0, 500) : '';
+    if (!note) continue;
+    clean[key] = {
+      note,
+      isSpoiler: Boolean(item.isSpoiler),
+      updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+    };
+    count += 1;
+  }
+  return clean;
+}
+
+function readStoredEpisodeNotes(): EpisodeNotesMap {
+  try {
+    const raw = window.localStorage.getItem(EPISODE_NOTES_STORAGE_KEY);
+    return raw ? sanitizeEpisodeNotes(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
 }
 
 function readStoredProgress(): EpisodeProgressMap {
@@ -34,6 +71,7 @@ function readStoredProgress(): EpisodeProgressMap {
 
 export function useEpisodeTracker() {
   const [progress, setProgress] = useState<EpisodeProgressMap>(() => readStoredProgress());
+  const [episodeNotes, setEpisodeNotes] = useState<EpisodeNotesMap>(() => readStoredEpisodeNotes());
 
   useEffect(() => {
     try {
@@ -42,6 +80,14 @@ export function useEpisodeTracker() {
       // Ignore storage quota or privacy errors
     }
   }, [progress]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(EPISODE_NOTES_STORAGE_KEY, JSON.stringify(episodeNotes));
+    } catch {
+      // Ignore storage quota or privacy errors
+    }
+  }, [episodeNotes]);
 
   const isEpisodeWatched = useCallback(
     (tvId: number, seasonNumber: number, episodeNumber: number): boolean => {
@@ -140,6 +186,49 @@ export function useEpisodeTracker() {
     });
   }, []);
 
+  const getEpisodeNote = useCallback(
+    (tvId: number, seasonNumber: number, episodeNumber: number): EpisodeNote | null =>
+      episodeNotes[epNoteKey(tvId, seasonNumber, episodeNumber)] ?? null,
+    [episodeNotes]
+  );
+
+  const setEpisodeNote = useCallback(
+    (tvId: number, seasonNumber: number, episodeNumber: number, note: string, isSpoiler: boolean) => {
+      const key = epNoteKey(tvId, seasonNumber, episodeNumber);
+      const cleaned = note.trim().slice(0, 500);
+      setEpisodeNotes((prev) => {
+        if (!cleaned) {
+          if (!(key in prev)) return prev;
+          const rest = { ...prev };
+          delete rest[key];
+          return rest;
+        }
+        return {
+          ...prev,
+          [key]: {
+            note: cleaned,
+            isSpoiler,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const clearEpisodeNote = useCallback(
+    (tvId: number, seasonNumber: number, episodeNumber: number) => {
+      const key = epNoteKey(tvId, seasonNumber, episodeNumber);
+      setEpisodeNotes((prev) => {
+        if (!(key in prev)) return prev;
+        const rest = { ...prev };
+        delete rest[key];
+        return rest;
+      });
+    },
+    []
+  );
+
   const importProgress = useCallback((raw: unknown) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 0;
     let mergedShows = 0;
@@ -159,8 +248,17 @@ export function useEpisodeTracker() {
     return mergedShows;
   }, []);
 
+  const importEpisodeNotes = useCallback((raw: unknown): number => {
+    const clean = sanitizeEpisodeNotes(raw);
+    const count = Object.keys(clean).length;
+    if (count === 0) return 0;
+    setEpisodeNotes((prev) => ({ ...prev, ...clean }));
+    return count;
+  }, []);
+
   return {
     progress,
+    episodeNotes,
     isEpisodeWatched,
     toggleEpisode,
     markSeason,
@@ -168,6 +266,10 @@ export function useEpisodeTracker() {
     getShowWatchedCount,
     getNextEpisode,
     clearShow,
+    getEpisodeNote,
+    setEpisodeNote,
+    clearEpisodeNote,
     importProgress,
+    importEpisodeNotes,
   };
 }
