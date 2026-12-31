@@ -1263,11 +1263,17 @@ async function startServer() {
         vote_average: m.vote_average || 0,
         vote_count: m.vote_count || 0,
         runtime: m.runtime || 0,
+        budget: m.budget || 0,
         revenue: m.revenue || 0,
         number_of_episodes: m.number_of_episodes || 0,
         director: m.director || null,
         director_id: m.director_id || null,
         genres: m.genres.map((g) => g.name),
+        production_countries: Array.isArray(m.production_countries)
+          ? m.production_countries
+              .filter((c) => c && typeof c.iso_3166_1 === 'string' && typeof c.name === 'string')
+              .map((c) => ({ iso_3166_1: c.iso_3166_1.toUpperCase(), name: c.name }))
+          : [],
         collection: m.collection ? { id: m.collection.id, name: m.collection.name } : null,
         cast: m.cast.slice(0, 6).map((c) => ({
           id: c.id,

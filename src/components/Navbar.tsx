@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
   Bookmark,
   BookOpen,
   CalendarClock,
@@ -8,11 +9,13 @@ import {
   Columns2,
   Compass,
   Flag,
+  Globe,
   HelpCircle,
   History,
   Keyboard,
   Layers,
   Moon,
+  Pin,
   Search,
   Sparkles,
   Sun,
@@ -20,7 +23,7 @@ import {
   Trophy,
   UserCheck,
 } from 'lucide-react';
-import type { AccentColor, ActiveTab, CardDensity } from '../types/movie';
+import type { AccentColor, ActiveTab, CardDensity, CustomList } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
 import { AppearancePopover } from './AppearancePopover';
 
@@ -36,10 +39,14 @@ interface NavbarProps {
   accent?: AccentColor;
   density?: CardDensity;
   heroAutoPlayTrailer?: boolean;
+  spoilerFree?: boolean;
   onChangeAccent?: (accent: AccentColor) => void;
   onChangeDensity?: (density: CardDensity) => void;
   onToggleHeroAutoPlay?: () => void;
+  onToggleSpoilerFree?: () => void;
   onOpenMoodFinder?: () => void;
+  pinnedLists?: CustomList[];
+  onSelectPinnedList?: (listId: string) => void;
 }
 
 type MenuGroup = 'library' | 'play';
@@ -53,6 +60,8 @@ interface DropdownItem {
 
 const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
+  { id: 'passport', label: 'World Passport', description: 'Interactive map & country stamps', icon: Globe },
+  { id: 'analytics', label: 'Box Office Analytics', description: 'Budgets, ROI multiples & scatter plots', icon: BarChart3 },
   { id: 'planner', label: 'Watch Planner', description: 'Weekly schedule, .ics & double features', icon: CalendarClock },
   { id: 'journal', label: 'Quotes & Notes Journal', description: 'Searchable quotes, reviews & spoilers', icon: BookOpen },
   { id: 'timeline', label: 'Cinema Timeline', description: 'Decade-by-decade poster explorer', icon: History },
@@ -82,10 +91,14 @@ export function Navbar({
   accent = 'lime',
   density = 'comfortable',
   heroAutoPlayTrailer = false,
+  spoilerFree = false,
   onChangeAccent,
   onChangeDensity,
   onToggleHeroAutoPlay,
+  onToggleSpoilerFree,
   onOpenMoodFinder,
+  pinnedLists = [],
+  onSelectPinnedList,
 }: NavbarProps) {
   const [openMenu, setOpenMenu] = useState<MenuGroup | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -242,6 +255,20 @@ export function Navbar({
 
           {renderDropdown('library', 'Library', LIBRARY_ITEMS, isLibraryActive, watchlistCount)}
           {renderDropdown('play', 'Play', PLAY_ITEMS, isPlayActive, compareCount)}
+          {pinnedLists.slice(0, 2).map((pl) => (
+            <button
+              key={pl.id}
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                onSelectPinnedList?.(pl.id);
+              }}
+              className="hidden xl:inline-flex whitespace-nowrap shrink-0 cursor-pointer items-center gap-1 rounded-md border border-[var(--cinema-accent)]/40 bg-[var(--cinema-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--cinema-accent)] hover:border-[var(--cinema-accent)]"
+            >
+              <Pin className="h-3 w-3" />
+              <span>{pl.name}</span>
+            </button>
+          ))}
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -288,10 +315,12 @@ export function Navbar({
               accent={accent}
               density={density}
               heroAutoPlayTrailer={heroAutoPlayTrailer}
+              spoilerFree={spoilerFree}
               onToggleTheme={onToggleTheme}
               onChangeAccent={onChangeAccent}
               onChangeDensity={onChangeDensity}
               onToggleHeroAutoPlay={onToggleHeroAutoPlay}
+              onToggleSpoilerFree={onToggleSpoilerFree}
             />
           ) : (
             <button

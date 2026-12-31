@@ -21,6 +21,7 @@ import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 import { HigherLowerGame } from './HigherLowerGame';
 import { PosterBlurGame } from './PosterBlurGame';
+import { TwoTruthsGame } from './TwoTruthsGame';
 
 export type QuizMode = 'mix' | 'year' | 'rating' | 'cast' | 'tagline';
 export type QuizDifficulty = 'casual' | 'cinephile';
@@ -399,7 +400,7 @@ export function QuizView({
   trackerCatalog = [],
   onNotify,
 }: QuizViewProps) {
-  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur'>('trivia');
+  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths'>('trivia');
   const [pool, setPool] = useState<QuizPoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -693,10 +694,40 @@ export function QuizView({
           >
             Poster Blur
           </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('two-truths')}
+            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+              gameKind === 'two-truths'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Two Truths &amp; a Lie
+          </button>
         </div>
       </div>
 
-      {gameKind === 'poster-blur' ? (
+      {gameKind === 'two-truths' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Fact-Check Challenge
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Two Truths &amp; a Lie
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Two catalog facts are genuine and one has been twisted. Spot the impostor to build your streak!
+            </p>
+          </div>
+          <TwoTruthsGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'poster-blur' ? (
         <div className="space-y-6 animate-cinema-in">
           <div className="border-b border-[var(--cinema-border)] pb-5">
             <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">

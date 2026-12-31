@@ -37,6 +37,8 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['P'], action: 'Weekly Watch Planner' },
       { keys: ['N'], action: 'Quotes & Notes Journal' },
       { keys: ['L'], action: 'Cinema Timeline Explorer' },
+      { keys: ['W'], action: 'Cinema World Passport & Map' },
+      { keys: ['A'], action: 'Box Office & ROI Analytics' },
       { keys: ['F'], action: 'What to Watch Mood Finder Wizard' },
     ],
   },

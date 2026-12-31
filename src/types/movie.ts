@@ -188,6 +188,7 @@ export interface WatchlistEntry extends MovieSummary {
   note: string;
   noteIsSpoiler?: boolean;
   favoriteQuote?: string;
+  tags?: string[];
   listIds: string[];
 }
 
@@ -226,6 +227,7 @@ export interface TierList {
 export interface CustomList {
   id: string;
   name: string;
+  pinned?: boolean;
 }
 
 export interface DiscoverFilters {
@@ -264,11 +266,13 @@ export interface ShelfPreference {
 export interface TrackerCatalogItem extends MovieSummary {
   media_type: MediaType;
   runtime: number;
+  budget?: number;
   revenue?: number;
   number_of_episodes: number;
   director: string | null;
   director_id: number | null;
   genres: string[];
+  production_countries?: ProductionCountry[];
   collection: { id: number; name: string } | null;
   cast: Array<{ id: number; name: string; profile_path: string | null }>;
   providers?: Record<string, string[]>;
@@ -280,6 +284,8 @@ export type ActiveTab =
   | 'diary'
   | 'journal'
   | 'timeline'
+  | 'passport'
+  | 'analytics'
   | 'tiers'
   | 'quiz'
   | 'bracket'

@@ -13,6 +13,7 @@ interface HeroCarouselProps {
   onSurpriseMe: () => void;
   autoPlayPreview?: boolean;
   onToggleAutoPlayPreview?: () => void;
+  spoilerFree?: boolean;
 }
 
 export function HeroCarousel({
@@ -24,8 +25,10 @@ export function HeroCarousel({
   onSurpriseMe,
   autoPlayPreview = false,
   onToggleAutoPlayPreview,
+  spoilerFree = false,
 }: HeroCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [revealedPlotIds, setRevealedPlotIds] = useState<Record<number, boolean>>({});
   const [hoverPaused, setHoverPaused] = useState(false);
   const [manualPause, setManualPause] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
@@ -153,9 +156,19 @@ export function HeroCarousel({
             <p className="mt-4 text-base font-medium text-[#E4E4E7]">{detail.tagline}</p>
           )}
 
-          <p className="mt-3 line-clamp-3 max-w-[62ch] text-[15px] leading-relaxed text-[#D4D4D8]/85 sm:text-base">
-            {current.overview}
-          </p>
+          {spoilerFree && !revealedPlotIds[current.id] ? (
+            <button
+              type="button"
+              onClick={() => setRevealedPlotIds((p) => ({ ...p, [current.id]: true }))}
+              className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/25 bg-black/50 px-3.5 py-2 text-xs font-medium text-[#E4E4E7] backdrop-blur-sm hover:border-[#A3E635]"
+            >
+              <span>Spoiler-Free Mode — click to reveal synopsis</span>
+            </button>
+          ) : (
+            <p className="mt-3 line-clamp-3 max-w-[62ch] text-[15px] leading-relaxed text-[#D4D4D8]/85 sm:text-base">
+              {current.overview}
+            </p>
+          )}
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <button

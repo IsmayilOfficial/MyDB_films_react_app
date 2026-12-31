@@ -54,6 +54,9 @@ import { PlannerView } from './components/PlannerView';
 import { MoodFinderModal } from './components/MoodFinderModal';
 import { JournalView } from './components/JournalView';
 import { TimelineView } from './components/TimelineView';
+import { WorldPassportView } from './components/WorldPassportView';
+import { AnalyticsView } from './components/AnalyticsView';
+import { WrappedModal } from './components/WrappedModal';
 import { OnboardingModal, ONBOARDING_STORAGE_KEY } from './components/OnboardingModal';
 import { Footer } from './components/Footer';
 
@@ -130,12 +133,14 @@ export function App() {
   const [filterLoading, setFilterLoading] = useState(false);
   const [filterLoadingMore, setFilterLoadingMore] = useState(false);
 
-  const [compareSlots, setCompareSlots] = useState<[CompareRef | null, CompareRef | null]>([null, null]);
+  const [compareSlots, setCompareSlots] = useState<Array<CompareRef | null>>([null, null, null, null]);
   const [wheelItems, setWheelItems] = useState<MovieSummary[]>([]);
   const [selectedDecade, setSelectedDecade] = useState('');
   const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
   const [selectedProvider, setSelectedProvider] = useState('');
   const [isMoodFinderOpen, setIsMoodFinderOpen] = useState(false);
+  const [wrappedYear, setWrappedYear] = useState<number | null>(null);
+  const [pendingWatchlistListId, setPendingWatchlistListId] = useState<string | null>(null);
   const [marathonModal, setMarathonModal] = useState<{ title: string; items: MovieSummary[] } | null>(null);
   const [isShelfModalOpen, setIsShelfModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(() => {
@@ -503,6 +508,10 @@ export function App() {
       N: 'journal',
       l: 'timeline',
       L: 'timeline',
+      w: 'passport',
+      W: 'passport',
+      a: 'analytics',
+      A: 'analytics',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -614,17 +623,17 @@ export function App() {
     setCompareSlots((prev) => {
       const existingIdx = prev.findIndex((s) => s && s.id === movie.id && s.media_type === type);
       if (existingIdx !== -1) {
-        const next: [CompareRef | null, CompareRef | null] = [prev[0], prev[1]];
-        next[existingIdx] = null;
-        return next;
+        return prev.map((s, i) => (i === existingIdx ? null : s));
       }
-      if (!prev[0]) return [{ id: movie.id, media_type: type }, prev[1]];
-      if (!prev[1]) return [prev[0], { id: movie.id, media_type: type }];
-      return [prev[0], { id: movie.id, media_type: type }];
+      const emptyIdx = prev.findIndex((s) => s === null);
+      if (emptyIdx !== -1) {
+        return prev.map((s, i) => (i === emptyIdx ? { id: movie.id, media_type: type } : s));
+      }
+      return prev.map((s, i) => (i === 3 ? { id: movie.id, media_type: type } : s));
     });
   }, []);
 
-  const compareCount = (compareSlots[0] ? 1 : 0) + (compareSlots[1] ? 1 : 0);
+  const compareCount = compareSlots.filter(Boolean).length;
 
   const combinedCatalog = useMemo(() => {
     const map = new Map<string, MovieSummary>();
@@ -920,6 +929,29 @@ export function App() {
         run: () => handleSelectTab('timeline'),
       },
       {
+        id: 'go-passport',
+        label: 'Open Cinema World Passport',
+        hint: 'Interactive country map, flags & regional stamps',
+        keywords: 'world passport map country atlas global international stamps',
+        shortcut: 'W',
+        run: () => handleSelectTab('passport'),
+      },
+      {
+        id: 'go-analytics',
+        label: 'Open Box Office & ROI Analytics',
+        hint: 'Revenue, budget, ROI charts & runtime vs rating plot',
+        keywords: 'analytics box office roi budget revenue runtime scatter chart stats',
+        shortcut: 'A',
+        run: () => handleSelectTab('analytics'),
+      },
+      {
+        id: 'play-wrapped',
+        label: 'Play Year-in-Review Wrapped',
+        hint: 'Animated story slides summarizing your year in cinema',
+        keywords: 'wrapped year in review story slides recap archetype',
+        run: () => setWrappedYear(new Date().getFullYear()),
+      },
+      {
         id: 'go-challenges',
         label: 'Open Marathons & Challenges',
         hint: 'Curated watch lists, custom playlists & progress',
@@ -1035,8 +1067,8 @@ export function App() {
       {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Manage lists, collage PNG & v9 JSON/CSV backups',
-        keywords: 'saved watchlist library backup export import collage',
+        hint: 'Manage lists, tags, collage PNG & v10 JSON/CSV backups',
+        keywords: 'saved watchlist library backup export import collage tags print',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
       },
@@ -1088,9 +1120,16 @@ export function App() {
         accent={preferences.accent}
         density={preferences.density}
         heroAutoPlayTrailer={preferences.heroAutoPlayTrailer}
+        spoilerFree={preferences.spoilerFree}
         onChangeAccent={preferences.setAccent}
         onChangeDensity={preferences.setDensity}
         onToggleHeroAutoPlay={() => preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)}
+        onToggleSpoilerFree={() => preferences.setSpoilerFree(!preferences.spoilerFree)}
+        pinnedLists={watchlist.lists.filter((l) => l.pinned)}
+        onSelectPinnedList={(id) => {
+          setPendingWatchlistListId(id);
+          handleSelectTab('watchlist');
+        }}
         onOpenMoodFinder={() => setIsMoodFinderOpen(true)}
       />
 
@@ -1121,7 +1160,7 @@ export function App() {
                 planner: planner.items,
                 topFour: topFour.byYear,
               });
-              showToast('Auto-saved v9 JSON backup downloaded.');
+              showToast('Auto-saved v10 JSON backup downloaded.');
             }}
             onExportCsv={() => {
               watchlist.exportCsv();
@@ -1157,6 +1196,11 @@ export function App() {
             }}
             onSurpriseMe={() => setIsSurpriseOpen(true)}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
+            trackerCatalog={trackerCatalog}
+            onToggleTag={watchlist.toggleTag}
+            onTogglePinList={watchlist.togglePinList}
+            initialListId={pendingWatchlistListId}
+            onConsumeInitialListId={() => setPendingWatchlistListId(null)}
           />
         ) : activeTab === 'bracket' ? (
           <BracketView
@@ -1202,6 +1246,23 @@ export function App() {
                   .map((i) => `${i.media_type}:${i.id}`)
               )
             }
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+          />
+        ) : activeTab === 'passport' ? (
+          <WorldPassportView
+            catalog={trackerCatalog}
+            watchlistItems={watchlist.items}
+            checkedKeys={new Set(tracker.checkedKeys)}
+            isSaved={watchlist.isSaved}
+            onToggleWatchlist={handleToggleWatchlistToast}
+            onToggleWatched={handleQuickToggleWatched}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+          />
+        ) : activeTab === 'analytics' ? (
+          <AnalyticsView
+            catalog={trackerCatalog}
+            watchlistItems={watchlist.items}
+            diaryEntries={diary.entries}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
         ) : activeTab === 'tracker' ? (
@@ -1302,6 +1363,7 @@ export function App() {
             onAddEntry={diary.addEntry}
             onRemoveEntry={diary.removeEntry}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onPlayWrapped={(yr) => setWrappedYear(yr)}
             todayIso={diary.todayIso}
           />
         ) : activeTab === 'wheel' ? (
@@ -1319,10 +1381,12 @@ export function App() {
             compareItems={compareSlots}
             region={region}
             suggestions={combinedCatalog}
+            trackerCatalog={trackerCatalog}
+            spoilerFree={preferences.spoilerFree}
             onSetSlot={(idx, ref) =>
-              setCompareSlots((prev) => (idx === 0 ? [ref, prev[1]] : [prev[0], ref]))
+              setCompareSlots((prev) => prev.map((s, i) => (i === idx ? ref : s)))
             }
-            onClear={() => setCompareSlots([null, null])}
+            onClear={() => setCompareSlots([null, null, null, null])}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
         ) : loading ? (
@@ -1351,6 +1415,7 @@ export function App() {
               onOpenDetails={handleOpenDetails}
               onSurpriseMe={() => setIsSurpriseOpen(true)}
               autoPlayPreview={preferences.heroAutoPlayTrailer}
+              spoilerFree={preferences.spoilerFree}
               onToggleAutoPlayPreview={() =>
                 preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)
               }
@@ -1778,6 +1843,7 @@ export function App() {
         getNextEpisode={episodeTracker.getNextEpisode}
         onMediaLoaded={recentlyViewed.recordView}
         accentHex={accentHex}
+        spoilerFree={preferences.spoilerFree}
         onNotify={showToast}
       />
 
@@ -1845,6 +1911,16 @@ export function App() {
         <OnboardingModal
           onClose={() => setIsOnboardingOpen(false)}
           onJumpTo={(tab) => handleSelectTab(tab)}
+        />
+      )}
+
+      {wrappedYear !== null && (
+        <WrappedModal
+          year={wrappedYear}
+          diaryEntries={diary.entries}
+          watchlistItems={watchlist.items}
+          catalog={trackerCatalog}
+          onClose={() => setWrappedYear(null)}
         />
       )}
 

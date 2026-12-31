@@ -31,6 +31,7 @@ export interface AppPreferences {
   accent: AccentColor;
   density: CardDensity;
   heroAutoPlayTrailer: boolean;
+  spoilerFree: boolean;
   movieShelves: ShelfPreference[];
   tvShelves: ShelfPreference[];
 }
@@ -39,6 +40,7 @@ const DEFAULT_PREFS: AppPreferences = {
   accent: 'lime',
   density: 'comfortable',
   heroAutoPlayTrailer: false,
+  spoilerFree: false,
   movieShelves: DEFAULT_MOVIE_SHELVES,
   tvShelves: DEFAULT_TV_SHELVES,
 };
@@ -78,10 +80,12 @@ function sanitizePreferences(raw: unknown): AppPreferences {
       : 'lime';
   const density: CardDensity = p.density === 'compact' ? 'compact' : 'comfortable';
   const heroAutoPlayTrailer = Boolean(p.heroAutoPlayTrailer);
+  const spoilerFree = Boolean(p.spoilerFree);
   return {
     accent,
     density,
     heroAutoPlayTrailer,
+    spoilerFree,
     movieShelves: mergeShelfDefaults(p.movieShelves, DEFAULT_MOVIE_SHELVES),
     tvShelves: mergeShelfDefaults(p.tvShelves, DEFAULT_TV_SHELVES),
   };
@@ -131,6 +135,10 @@ export function usePreferences() {
     setPrefs((prev) => ({ ...prev, heroAutoPlayTrailer: enabled }));
   }, []);
 
+  const setSpoilerFree = useCallback((enabled: boolean) => {
+    setPrefs((prev) => ({ ...prev, spoilerFree: enabled }));
+  }, []);
+
   const updateShelves = useCallback((mediaType: MediaType, next: ShelfPreference[]) => {
     setPrefs((prev) =>
       mediaType === 'tv' ? { ...prev, tvShelves: next } : { ...prev, movieShelves: next }
@@ -157,11 +165,13 @@ export function usePreferences() {
     accent: prefs.accent,
     density: prefs.density,
     heroAutoPlayTrailer: prefs.heroAutoPlayTrailer,
+    spoilerFree: prefs.spoilerFree,
     movieShelves: prefs.movieShelves,
     tvShelves: prefs.tvShelves,
     setAccent,
     setDensity,
     setHeroAutoPlayTrailer,
+    setSpoilerFree,
     updateShelves,
     resetShelves,
     importPreferences,

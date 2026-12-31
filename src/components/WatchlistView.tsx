@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   Check,
@@ -10,16 +10,19 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   List,
+  Pin,
   Play,
   Plus,
+  Printer,
   ShieldCheck,
   Shuffle,
   Square,
+  Tag,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import type { CustomList, MediaType, MovieSummary, WatchlistEntry } from '../types/movie';
+import type { CustomList, MediaType, MovieSummary, TrackerCatalogItem, WatchlistEntry } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { extractTitlesFromCsv, matchCsvTitlesToCatalog } from '../lib/csvImport';
 import { exportWatchlistCollagePng } from '../lib/collageExport';
@@ -52,7 +55,14 @@ interface WatchlistViewProps {
   onSendToWheel?: (items: MovieSummary[]) => void;
   onSurpriseMe: () => void;
   getShowWatchedCount: (tvId: number) => number;
+  trackerCatalog?: TrackerCatalogItem[];
+  onToggleTag?: (movie: MovieSummary, tag: string) => void;
+  onTogglePinList?: (listId: string) => void;
+  initialListId?: string | null;
+  onConsumeInitialListId?: () => void;
 }
+
+const PRESET_TAGS = ['Comfort', 'Mind-Bending', 'Date Night', 'Late Night', 'Rewatchable', 'Masterpiece'];
 
 type StatusFilter = 'all' | 'unwatched' | 'watched';
 type SortOption = 'added' | 'tmdb_rating' | 'my_rating' | 'year' | 'title';
@@ -83,11 +93,22 @@ export function WatchlistView({
   onSendToWheel,
   onSurpriseMe,
   getShowWatchedCount,
+  trackerCatalog = [],
+  onToggleTag,
+  onTogglePinList,
+  initialListId = null,
+  onConsumeInitialListId,
 }: WatchlistViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const csvInputRef = useRef<HTMLInputElement | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [selectedListId, setSelectedListId] = useState<string>('all');
+  const [selectedListId, setSelectedListId] = useState<string>(() => initialListId || 'all');
+  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [selectedDirector, setSelectedDirector] = useState<string>('');
+  const [selectedFranchise, setSelectedFranchise] = useState<string>('');
+  const [taggingItem, setTaggingItem] = useState<WatchlistEntry | null>(null);
+  const [customTagInput, setCustomTagInput] = useState('');
+  const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('added');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [addingList, setAddingList] = useState(false);
@@ -97,6 +118,45 @@ export function WatchlistView({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [bulkListId, setBulkListId] = useState('');
+
+  useEffect(() => {
+    if (initialListId) {
+      setSelectedListId(initialListId);
+      onConsumeInitialListId?.();
+    }
+  }, [initialListId, onConsumeInitialListId]);
+
+  const catalogByKey = useMemo(() => {
+    const map = new Map<string, TrackerCatalogItem>();
+    for (const c of trackerCatalog) map.set(`${c.media_type}:${c.id}`, c);
+    return map;
+  }, [trackerCatalog]);
+
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    for (const i of items) {
+      for (const t of i.tags ?? []) set.add(t);
+    }
+    return [...set].sort();
+  }, [items]);
+
+  const directorChips = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const i of items) {
+      const d = catalogByKey.get(`${i.media_type}:${i.id}`)?.director;
+      if (d) counts.set(d, (counts.get(d) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }, [items, catalogByKey]);
+
+  const franchiseChips = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const i of items) {
+      const col = catalogByKey.get(`${i.media_type}:${i.id}`)?.collection?.name;
+      if (col) counts.set(col, (counts.get(col) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [items, catalogByKey]);
 
   const stats = useMemo(() => {
     const watchedItems = items.filter((item) => item.watched);
@@ -138,6 +198,15 @@ export function WatchlistView({
       if (statusFilter === 'watched' && !item.watched) return false;
       if (statusFilter === 'unwatched' && item.watched) return false;
       if (selectedListId !== 'all' && !item.listIds.includes(selectedListId)) return false;
+      if (selectedTag && !(item.tags ?? []).includes(selectedTag)) return false;
+      if (selectedDirector) {
+        const d = catalogByKey.get(`${item.media_type}:${item.id}`)?.director;
+        if (d !== selectedDirector) return false;
+      }
+      if (selectedFranchise) {
+        const col = catalogByKey.get(`${item.media_type}:${item.id}`)?.collection?.name;
+        if (col !== selectedFranchise) return false;
+      }
       return true;
     });
 
@@ -155,7 +224,7 @@ export function WatchlistView({
           return (b.addedAt || '').localeCompare(a.addedAt || '');
       }
     });
-  }, [items, statusFilter, selectedListId, sortBy]);
+  }, [items, statusFilter, selectedListId, selectedTag, selectedDirector, selectedFranchise, catalogByKey, sortBy]);
 
   const handleCreateList = (event: React.FormEvent) => {
     event.preventDefault();
@@ -343,6 +412,15 @@ export function WatchlistView({
           )}
           {items.length > 0 && (
             <>
+              <button
+                type="button"
+                disabled={visibleItems.length === 0}
+                onClick={() => setShowPrintSheet(true)}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-60"
+              >
+                <Printer className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                <span>Print Checklist</span>
+              </button>
               <button
                 type="button"
                 disabled={exportingCollage || visibleItems.length === 0}
@@ -620,14 +698,31 @@ export function WatchlistView({
                 <button
                   type="button"
                   onClick={() => setSelectedListId(list.id)}
-                  className={`h-8 cursor-pointer whitespace-nowrap rounded-md border px-3 text-xs font-medium ${
+                  className={`h-8 cursor-pointer whitespace-nowrap rounded-l-md border px-3 text-xs font-medium ${
                     active
                       ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
                       : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)]'
-                  } ${!isDefault ? 'rounded-r-none border-r-0' : ''}`}
+                  } ${onTogglePinList || !isDefault ? 'border-r-0' : 'rounded-r-md'}`}
                 >
                   {list.name} {count > 0 ? `(${count})` : ''}
                 </button>
+                {onTogglePinList && (
+                  <button
+                    type="button"
+                    aria-label={list.pinned ? `Unpin list ${list.name} from navigation` : `Pin list ${list.name} to navigation`}
+                    title={list.pinned ? 'Pinned to top navigation' : 'Pin to top navigation'}
+                    onClick={() => onTogglePinList(list.id)}
+                    className={`flex h-8 w-7 cursor-pointer items-center justify-center border bg-[var(--cinema-surface)] ${
+                      !isDefault ? 'border-r-0' : 'rounded-r-md'
+                    } ${
+                      list.pinned
+                        ? 'border-[var(--cinema-accent)] text-[var(--cinema-accent)]'
+                        : 'border-[var(--cinema-border)] text-[var(--cinema-faint)] hover:text-[var(--cinema-ink)]'
+                    }`}
+                  >
+                    <Pin className="h-3 w-3" />
+                  </button>
+                )}
                 {!isDefault && (
                   <button
                     type="button"
@@ -674,6 +769,67 @@ export function WatchlistView({
             </button>
           )}
         </div>
+
+        {(allTags.length > 0 || directorChips.length > 0 || franchiseChips.length > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {allTags.map((tag) => (
+              <button
+                key={`tag-${tag}`}
+                type="button"
+                onClick={() => setSelectedTag((t) => (t === tag ? '' : tag))}
+                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
+                  selectedTag === tag
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                }`}
+              >
+                <Tag className="h-2.5 w-2.5" />
+                <span>{tag}</span>
+              </button>
+            ))}
+            {directorChips.map(([dir, cnt]) => (
+              <button
+                key={`dir-${dir}`}
+                type="button"
+                onClick={() => setSelectedDirector((d) => (d === dir ? '' : dir))}
+                className={`h-7 cursor-pointer rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
+                  selectedDirector === dir
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-faint)] hover:text-[var(--cinema-ink)]'
+                }`}
+              >
+                Dir: {dir} ({cnt})
+              </button>
+            ))}
+            {franchiseChips.map(([col, cnt]) => (
+              <button
+                key={`col-${col}`}
+                type="button"
+                onClick={() => setSelectedFranchise((f) => (f === col ? '' : col))}
+                className={`h-7 cursor-pointer rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
+                  selectedFranchise === col
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-faint)] hover:text-[var(--cinema-ink)]'
+                }`}
+              >
+                {col} ({cnt})
+              </button>
+            ))}
+            {(selectedTag || selectedDirector || selectedFranchise) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTag('');
+                  setSelectedDirector('');
+                  setSelectedFranchise('');
+                }}
+                className="ml-1 cursor-pointer text-[11px] font-medium text-[var(--cinema-accent)] hover:underline"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {items.length === 0 ? (
@@ -798,6 +954,20 @@ export function WatchlistView({
                     <Play className="h-3.5 w-3.5 fill-current" />
                   </button>
                 )}
+                {onToggleTag && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTaggingItem(movie);
+                      setCustomTagInput('');
+                    }}
+                    aria-label={`Manage tags for ${movie.title}`}
+                    title="Mood tags"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+                  >
+                    <Tag className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onToggleWatched(movie, !movie.watched)}
@@ -875,6 +1045,20 @@ export function WatchlistView({
                     >
                       <Eye className="h-4 w-4" />
                     </button>
+                    {onToggleTag && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTaggingItem(movie);
+                          setCustomTagInput('');
+                        }}
+                        aria-label={`Manage tags for ${movie.title}`}
+                        title="Mood tags"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[#A3E635] hover:text-[#A3E635]"
+                      >
+                        <Tag className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onRemove(movie.id, mediaType)}
@@ -910,10 +1094,156 @@ export function WatchlistView({
                       {movie.noteIsSpoiler ? 'Spoiler note hidden' : movie.note}
                     </p>
                   )}
+                  {(movie.tags?.length ?? 0) > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {movie.tags!.slice(0, 3).map((t) => (
+                        <span
+                          key={t}
+                          className="rounded border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-1.5 py-0.5 font-data text-[9px] text-[var(--cinema-accent)]"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </button>
               </article>
             );
           })}
+        </div>
+      )}
+
+      {/* Tag editor modal */}
+      {taggingItem && onToggleTag && (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setTaggingItem(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--cinema-border)] pb-3">
+              <h3 className="font-display truncate text-base font-bold text-[var(--cinema-ink)]">
+                Mood Tags · {taggingItem.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setTaggingItem(null)}
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] text-[var(--cinema-muted)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {PRESET_TAGS.map((tag) => {
+                const live = items.find((i) => i.id === taggingItem.id && i.media_type === taggingItem.media_type);
+                const active = (live?.tags ?? []).includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => onToggleTag(taggingItem, tag)}
+                    className={`h-8 cursor-pointer rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                        : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!customTagInput.trim()) return;
+                onToggleTag(taggingItem, customTagInput.trim());
+                setCustomTagInput('');
+              }}
+              className="mt-4 flex gap-2"
+            >
+              <input
+                type="text"
+                maxLength={24}
+                value={customTagInput}
+                onChange={(e) => setCustomTagInput(e.target.value)}
+                placeholder="Add custom tag..."
+                className="h-9 flex-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3 text-xs text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="h-9 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-4 text-xs font-semibold text-[var(--cinema-accent-ink)]"
+              >
+                Add
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Watchlist Checklist Modal */}
+      {showPrintSheet && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm print:static print:bg-white print:p-0"
+          onClick={() => setShowPrintSheet(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--cinema-border)] bg-white p-6 text-zinc-900 shadow-2xl print:max-h-none print:rounded-none print:border-0 print:shadow-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-zinc-200 pb-4">
+              <div>
+                <h2 className="font-display text-2xl font-black text-zinc-900">
+                  FM Cinema Marathon Checklist
+                </h2>
+                <p className="font-data text-xs text-zinc-500">
+                  {visibleItems.length} titles · {formatTotalDuration(unwatchedMinutes)} unwatched
+                </p>
+              </div>
+              <div className="flex items-center gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 text-xs font-semibold text-white"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Print</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPrintSheet(false)}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-300 text-zinc-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <ul className="mt-4 divide-y divide-zinc-200 text-xs">
+              {visibleItems.map((m) => (
+                <li key={`${m.media_type}:${m.id}`} className="flex items-center justify-between gap-4 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-zinc-400">
+                      {m.watched ? '✓' : ''}
+                    </span>
+                    <div>
+                      <p className="font-semibold text-zinc-900">{m.title}</p>
+                      <p className="text-[11px] text-zinc-500">
+                        {m.media_type === 'tv' ? 'TV Series' : 'Movie'} · {formatYear(m.release_date) || '—'}
+                        {(m.tags?.length ?? 0) > 0 ? ` · ${m.tags!.join(', ')}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="font-data shrink-0 text-right text-[11px] text-zinc-600">
+                    <p>{m.runtime ? `${m.runtime}m` : '—'}</p>
+                    <p>★ {m.personalRating ?? m.vote_average.toFixed(1)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
     </section>

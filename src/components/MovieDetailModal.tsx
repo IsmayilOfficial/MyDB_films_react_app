@@ -114,6 +114,7 @@ interface MovieDetailModalProps {
   ) => { seasonNumber: number; episodeNumber: number } | null;
   onMediaLoaded?: (movie: MovieDetail) => void;
   accentHex?: string;
+  spoilerFree?: boolean;
   onNotify?: (msg: string) => void;
 }
 
@@ -173,6 +174,7 @@ export function MovieDetailModal({
   getNextEpisode,
   onMediaLoaded,
   accentHex,
+  spoilerFree = false,
   onNotify,
 }: MovieDetailModalProps) {
   const [movie, setMovie] = useState<MovieDetail | null>(null);
@@ -192,6 +194,7 @@ export function MovieDetailModal({
   const [showQuoteCard, setShowQuoteCard] = useState(false);
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [showRubricEditor, setShowRubricEditor] = useState(false);
+  const [synopsisRevealed, setSynopsisRevealed] = useState(false);
   const [rubricDraft, setRubricDraft] = useState<RatingRubric>(DEFAULT_RUBRIC);
   const [showDiaryLogger, setShowDiaryLogger] = useState(false);
   const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -229,6 +232,7 @@ export function MovieDetailModal({
     setCollection(null);
     setExpandedReviews({});
     setShowNoteEditor(false);
+    setSynopsisRevealed(false);
     setCopied(false);
 
     const endpoint = mediaType === 'tv' ? `/api/tv/${movieId}` : `/api/movies/${movieId}`;
@@ -557,9 +561,20 @@ export function MovieDetailModal({
               </div>
 
               <div className="mt-8 border-t border-[var(--cinema-border)] pt-6">
-                <p className="max-w-[70ch] text-[15px] leading-relaxed text-[var(--cinema-ink)]/90">
-                  {movie.overview || 'No synopsis available.'}
-                </p>
+                {spoilerFree && !synopsisRevealed && movie.overview ? (
+                  <button
+                    type="button"
+                    onClick={() => setSynopsisRevealed(true)}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-4 py-3 text-sm font-medium text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+                  >
+                    <Eye className="h-4 w-4 text-[var(--cinema-accent)]" />
+                    <span>Spoiler-Free Mode is active — click to reveal synopsis</span>
+                  </button>
+                ) : (
+                  <p className="max-w-[70ch] text-[15px] leading-relaxed text-[var(--cinema-ink)]/90">
+                    {movie.overview || 'No synopsis available.'}
+                  </p>
+                )}
 
                 <dl className="mt-6 grid grid-cols-2 gap-6 border-y border-[var(--cinema-border)] py-5 sm:grid-cols-4">
                   <div>

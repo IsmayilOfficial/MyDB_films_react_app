@@ -11,6 +11,7 @@ import {
   Printer,
   Quote,
   RotateCw,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import type { DiaryEntry, MediaType, MovieSummary } from '../types/movie';
@@ -26,6 +27,7 @@ interface DiaryViewProps {
   onRemoveEntry: (entryId: string) => void;
   onOpenDetails: (id: number, type: MediaType) => void;
   todayIso: () => string;
+  onPlayWrapped?: (year: number) => void;
 }
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -39,6 +41,7 @@ export function DiaryView({
   onRemoveEntry,
   onOpenDetails,
   todayIso,
+  onPlayWrapped,
 }: DiaryViewProps) {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
@@ -404,26 +407,38 @@ export function DiaryView({
             </h2>
           </div>
 
-          {yearSummary.total > 0 && (
-            <div className="print-hide flex flex-wrap items-center gap-2">
+          <div className="print-hide flex flex-wrap items-center gap-2">
+            {onPlayWrapped && (
               <button
                 type="button"
-                onClick={handleCopySummary}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+                onClick={() => onPlayWrapped(viewYear)}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--cinema-accent)] px-3.5 text-xs font-semibold text-[var(--cinema-accent-ink)] hover:bg-[var(--cinema-accent-bright)]"
               >
-                {copiedSummary ? <Check className="h-3.5 w-3.5 text-[var(--cinema-accent)]" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copiedSummary ? 'Copied Summary' : 'Copy Card'}</span>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Play Wrapped</span>
               </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <span>Print / PDF</span>
-              </button>
-            </div>
-          )}
+            )}
+            {yearSummary.total > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+                >
+                  {copiedSummary ? <Check className="h-3.5 w-3.5 text-[var(--cinema-accent)]" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedSummary ? 'Copied Summary' : 'Copy Card'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Print / PDF</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <dl className="mt-5 grid grid-cols-2 gap-5 border-t border-[var(--cinema-border)] pt-5 sm:grid-cols-5">

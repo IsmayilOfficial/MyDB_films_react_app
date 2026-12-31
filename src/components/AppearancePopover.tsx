@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayoutGrid, Moon, Palette, Sun, Video, VideoOff } from 'lucide-react';
+import { LayoutGrid, Moon, Palette, Shield, ShieldOff, Sun, Video, VideoOff } from 'lucide-react';
 import type { AccentColor, CardDensity } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
 import { ACCENT_OPTIONS } from '../hooks/usePreferences';
@@ -9,10 +9,12 @@ interface AppearancePopoverProps {
   accent: AccentColor;
   density: CardDensity;
   heroAutoPlayTrailer: boolean;
+  spoilerFree?: boolean;
   onToggleTheme: () => void;
   onChangeAccent: (accent: AccentColor) => void;
   onChangeDensity: (density: CardDensity) => void;
   onToggleHeroAutoPlay: () => void;
+  onToggleSpoilerFree?: () => void;
 }
 
 export function AppearancePopover({
@@ -20,10 +22,12 @@ export function AppearancePopover({
   accent,
   density,
   heroAutoPlayTrailer,
+  spoilerFree = false,
   onToggleTheme,
   onChangeAccent,
   onChangeDensity,
   onToggleHeroAutoPlay,
+  onToggleSpoilerFree,
 }: AppearancePopoverProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -145,6 +149,26 @@ export function AppearancePopover({
               {heroAutoPlayTrailer ? 'ON' : 'OFF'}
             </span>
           </button>
+
+          {onToggleSpoilerFree && (
+            <button
+              type="button"
+              onClick={onToggleSpoilerFree}
+              className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${
+                spoilerFree
+                  ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-ink)]'
+                  : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                {spoilerFree ? <Shield className="h-4 w-4 text-[var(--cinema-accent)]" /> : <ShieldOff className="h-4 w-4" />}
+                <span>Spoiler-free synopses</span>
+              </span>
+              <span className="font-data text-[10px] font-bold uppercase text-[var(--cinema-accent)]">
+                {spoilerFree ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -117,6 +117,9 @@ function sanitizeEntry(raw: unknown): WatchlistEntry | null {
     note: typeof item.note === 'string' ? item.note.slice(0, 400) : '',
     noteIsSpoiler: Boolean(item.noteIsSpoiler),
     favoriteQuote: typeof item.favoriteQuote === 'string' ? item.favoriteQuote.slice(0, 280) : '',
+    tags: Array.isArray(item.tags)
+      ? [...new Set(item.tags.filter((t): t is string => typeof t === 'string').map((t) => t.trim().slice(0, 24)).filter(Boolean))].slice(0, 12)
+      : [],
     listIds: Array.isArray(item.listIds)
       ? item.listIds.filter((id): id is string => typeof id === 'string').slice(0, 20)
       : [],
@@ -303,6 +306,39 @@ export function useWatchlist() {
     [updateEntry]
   );
 
+  const toggleTag = useCallback(
+    (movie: MovieSummary | MovieDetail, rawTag: string) => {
+      const tag = rawTag.trim().slice(0, 24);
+      if (!tag) return;
+      updateEntry(movie, (entry) => {
+        const existing = entry.tags ?? [];
+        const has = existing.some((t) => t.toLowerCase() === tag.toLowerCase());
+        const next = has
+          ? existing.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+          : [...existing, tag].slice(0, 12);
+        return { ...entry, tags: next };
+      });
+    },
+    [updateEntry]
+  );
+
+  const setTags = useCallback(
+    (movie: MovieSummary | MovieDetail, tags: string[]) => {
+      const cleaned = [
+        ...new Set(tags.map((t) => t.trim().slice(0, 24)).filter(Boolean)),
+      ].slice(0, 12);
+      updateEntry(movie, (entry) => ({ ...entry, tags: cleaned }));
+    },
+    [updateEntry]
+  );
+
+  const togglePinList = useCallback((listId: string) => {
+    setState((prev) => ({
+      ...prev,
+      lists: prev.lists.map((l) => (l.id === listId ? { ...l, pinned: !l.pinned } : l)),
+    }));
+  }, []);
+
   const createList = useCallback((rawName: string) => {
     const name = rawName.trim().slice(0, 32);
     if (!name) return;
@@ -398,7 +434,7 @@ export function useWatchlist() {
     }) => {
       const payload = JSON.stringify(
         {
-          version: 9,
+          version: 10,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
@@ -432,6 +468,7 @@ export function useWatchlist() {
       'Runtime (min)',
       'Genres',
       'Lists',
+      'Tags',
       'Spoiler Note',
       'Favorite Quote',
       'Note',
@@ -447,6 +484,7 @@ export function useWatchlist() {
       item.runtime ?? '',
       (item.genreNames ?? []).join('; '),
       item.listIds.map((id) => listNameMap.get(id) ?? id).join('; '),
+      (item.tags ?? []).join('; '),
       item.noteIsSpoiler ? 'Yes' : 'No',
       item.favoriteQuote ?? '',
       item.note,
@@ -523,7 +561,11 @@ export function useWatchlist() {
               typeof (l as CustomList).id === 'string' &&
               typeof (l as CustomList).name === 'string'
           )
-          .map((l) => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 32) }))
+          .map((l) => ({
+            id: l.id.slice(0, 40),
+            name: l.name.slice(0, 32),
+            ...(l.pinned ? { pinned: true } : {}),
+          }))
           .slice(0, 20);
 
         if (validItems.length > 0 || validLists.length > 0) {
@@ -621,7 +663,10 @@ export function useWatchlist() {
     setPersonalRating,
     setRatingRubric,
     setNote,
+    toggleTag,
+    setTags,
     toggleMovieInList,
+    togglePinList,
     createList,
     deleteList,
     remove,
