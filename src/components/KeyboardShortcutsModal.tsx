@@ -26,9 +26,18 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['2'], action: 'TV Shows' },
       { keys: ['3'], action: 'Viewing Diary & charts' },
       { keys: ['4'], action: 'Tier List Maker' },
-      { keys: ['5'], action: 'Side-by-side Compare' },
-      { keys: ['6'], action: 'Movie Night Decision Wheel' },
-      { keys: ['7'], action: 'Saved Watchlist' },
+      { keys: ['5'], action: 'Cinema Trivia Quiz' },
+      { keys: ['6'], action: 'Side-by-side Compare' },
+      { keys: ['7'], action: 'Movie Night Decision Wheel' },
+      { keys: ['8'], action: 'Saved Watchlist' },
+      { keys: ['9'], action: 'Taste Profile & Badges' },
+    ],
+  },
+  {
+    title: 'Trivia Quiz Controls',
+    items: [
+      { keys: ['1', '4'], action: 'Select an answer choice during a round' },
+      { keys: ['Enter', 'Space'], action: 'Advance to the next question or results' },
     ],
   },
   {

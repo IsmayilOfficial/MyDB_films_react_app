@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Film, Loader2, Search, Tv, User, X } from 'lucide-react';
+import { Clock, Command, Film, Loader2, Search, Tv, User, X } from 'lucide-react';
 import type { MediaType, MovieSummary, PersonSearchResult } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
+
+export interface QuickCommand {
+  id: string;
+  label: string;
+  hint?: string;
+  keywords: string;
+  shortcut?: string;
+  run: () => void;
+}
 
 interface SearchOverlayProps {
   isOpen: boolean;
@@ -13,9 +22,13 @@ interface SearchOverlayProps {
   recentSearches: string[];
   onSaveSearch: (query: string) => void;
   onClearRecent: () => void;
+  recentlyViewed: MovieSummary[];
+  onClearRecentlyViewed: () => void;
+  commands?: QuickCommand[];
 }
 
 type FlatResult =
+  | { kind: 'command'; item: QuickCommand }
   | { kind: 'media'; mediaType: MediaType; item: MovieSummary }
   | { kind: 'person'; item: PersonSearchResult };
 
@@ -28,6 +41,9 @@ export function SearchOverlay({
   recentSearches,
   onSaveSearch,
   onClearRecent,
+  recentlyViewed,
+  onClearRecentlyViewed,
+  commands = [],
 }: SearchOverlayProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
@@ -103,22 +119,40 @@ export function SearchOverlay({
 
   const trimmed = query.trim();
 
+  const matchingCommands = useMemo(() => {
+    if (commands.length === 0) return [];
+    if (!trimmed) return commands.slice(0, 5);
+    const q = trimmed.toLowerCase();
+    return commands
+      .filter((c) => c.label.toLowerCase().includes(q) || c.keywords.toLowerCase().includes(q))
+      .slice(0, 4);
+  }, [commands, trimmed]);
+
   const flatList: FlatResult[] = useMemo(() => {
     if (!trimmed) {
-      return suggestedMovies.slice(0, 6).map((item) => ({
-        kind: 'media' as const,
-        mediaType: item.media_type === 'tv' ? 'tv' : 'movie',
-        item,
-      }));
+      return [
+        ...matchingCommands.map((item) => ({ kind: 'command' as const, item })),
+        ...suggestedMovies.slice(0, 6).map((item) => ({
+          kind: 'media' as const,
+          mediaType: (item.media_type === 'tv' ? 'tv' : 'movie') as MediaType,
+          item,
+        })),
+      ];
     }
     return [
+      ...matchingCommands.map((item) => ({ kind: 'command' as const, item })),
       ...movies.map((item) => ({ kind: 'media' as const, mediaType: 'movie' as MediaType, item })),
       ...tv.map((item) => ({ kind: 'media' as const, mediaType: 'tv' as MediaType, item })),
       ...people.map((item) => ({ kind: 'person' as const, item })),
     ];
-  }, [trimmed, suggestedMovies, movies, tv, people]);
+  }, [trimmed, matchingCommands, suggestedMovies, movies, tv, people]);
 
   const chooseResult = (result: FlatResult) => {
+    if (result.kind === 'command') {
+      result.item.run();
+      onClose();
+      return;
+    }
     if (trimmed) onSaveSearch(trimmed);
     if (result.kind === 'person') {
       onSelectPerson(result.item.id);
@@ -183,7 +217,7 @@ export function SearchOverlay({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search movies, TV shows, actors, or directors..."
+            placeholder="Search movies, TV shows, people, or actions..."
             aria-label="Search movies, TV shows, or people"
             className="w-full bg-transparent text-base text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:outline-none"
           />
@@ -210,6 +244,44 @@ export function SearchOverlay({
         </div>
 
         <div className="max-h-[66vh] overflow-y-auto p-3">
+          {matchingCommands.length > 0 && (
+            <div className="mb-3 border-b border-[var(--cinema-border)] pb-3">
+              <p className="flex items-center gap-1.5 px-3 pb-2 pt-1 text-xs font-medium text-[var(--cinema-faint)]">
+                <Command className="h-3.5 w-3.5" />
+                <span>Quick Actions</span>
+              </p>
+              <div className="space-y-1">
+                {matchingCommands.map((cmd) => {
+                  const idx = runningIndex++;
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={`cmd-${cmd.id}`}
+                      type="button"
+                      onClick={() => chooseResult({ kind: 'command', item: cmd })}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${
+                        isActive ? 'bg-[var(--cinema-surface-subtle)]' : 'hover:bg-[var(--cinema-surface-hover)]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-[var(--cinema-ink)]">{cmd.label}</p>
+                        {cmd.hint && (
+                          <p className="truncate text-xs text-[var(--cinema-muted)]">{cmd.hint}</p>
+                        )}
+                      </div>
+                      {cmd.shortcut && (
+                        <kbd className="font-data shrink-0 rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--cinema-accent)]">
+                          {cmd.shortcut}
+                        </kbd>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {!trimmed && recentSearches.length > 0 && (
             <div className="mb-3 border-b border-[var(--cinema-border)] px-3 pb-3">
               <div className="mb-2 flex items-center justify-between gap-3">
@@ -243,6 +315,54 @@ export function SearchOverlay({
             </div>
           )}
 
+          {!trimmed && recentlyViewed.length > 0 && (
+            <div className="mb-3 border-b border-[var(--cinema-border)] px-3 pb-3.5">
+              <div className="mb-2.5 flex items-center justify-between gap-3">
+                <p className="text-xs font-medium text-[var(--cinema-faint)]">Recently Viewed</p>
+                <button
+                  type="button"
+                  onClick={onClearRecentlyViewed}
+                  className="cursor-pointer text-xs text-[var(--cinema-faint)] hover:text-[var(--cinema-ink)]"
+                >
+                  Clear
+                </button>
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {recentlyViewed.map((item) => {
+                  const type: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+                  const poster = tmdbImageUrl(item.poster_path, 'w185');
+                  const year = formatYear(item.release_date);
+                  return (
+                    <button
+                      key={`rv-${type}-${item.id}`}
+                      type="button"
+                      onClick={() => {
+                        onSelectMedia(item.id, type);
+                        onClose();
+                      }}
+                      className="group w-[78px] shrink-0 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-lg"
+                    >
+                      <div className="aspect-[2/3] w-full overflow-hidden rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] transition-colors group-hover:border-[var(--cinema-accent)]">
+                        <SafeImage
+                          src={poster}
+                          alt={item.title}
+                          label={item.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <p className="mt-1.5 truncate text-[11px] font-medium text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
+                        {item.title}
+                      </p>
+                      {year && (
+                        <p className="font-data text-[10px] text-[var(--cinema-faint)]">{year}</p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {error ? (
             <p className="px-4 py-10 text-center text-sm text-red-400">{error}</p>
           ) : trimmed && !loading && flatList.length === 0 ? (
@@ -262,9 +382,13 @@ export function SearchOverlay({
                 Trending Suggestions
               </p>
               <ul role="listbox" className="space-y-1">
-                {flatList.map((entry, index) => {
-                  if (entry.kind !== 'media') return null;
-                  const movie = entry.item;
+                {suggestedMovies.slice(0, 6).map((movie) => {
+                  const entry: FlatResult = {
+                    kind: 'media',
+                    mediaType: movie.media_type === 'tv' ? 'tv' : 'movie',
+                    item: movie,
+                  };
+                  const index = runningIndex++;
                   const poster = tmdbImageUrl(movie.poster_path, 'w185');
                   const year = formatYear(movie.release_date);
                   const rating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';

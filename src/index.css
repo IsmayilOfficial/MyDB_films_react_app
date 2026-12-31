@@ -91,3 +91,33 @@
     scroll-behavior: auto;
   }
 }
+
+@media print {
+  header,
+  footer,
+  nav,
+  .print-hide {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .dark {
+    background: #FFFFFF !important;
+    color: #121215 !important;
+    color-scheme: light !important;
+  }
+
+  .print-report-surface {
+    background: #FFFFFF !important;
+    border: 1px solid #D4D4D8 !important;
+    color: #121215 !important;
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  .print-report-accent {
+    color: #365314 !important;
+  }
+}
+

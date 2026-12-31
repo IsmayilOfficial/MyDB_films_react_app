@@ -226,4 +226,28 @@ export interface DiscoverFilters {
   sort: 'popularity.desc' | 'vote_average.desc' | 'release_date.desc' | 'revenue.desc';
 }
 
-export type ActiveTab = 'discover' | 'tv' | 'diary' | 'tiers' | 'compare' | 'wheel' | 'watchlist';
+export interface QuizPoolItem {
+  id: number;
+  media_type: MediaType;
+  title: string;
+  tagline: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string;
+  vote_average: number;
+  director: string | null;
+  genres: string[];
+  cast: string[];
+}
+
+export type ActiveTab =
+  | 'discover'
+  | 'tv'
+  | 'diary'
+  | 'tiers'
+  | 'quiz'
+  | 'compare'
+  | 'wheel'
+  | 'watchlist'
+  | 'profile';

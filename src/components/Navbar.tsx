@@ -1,4 +1,19 @@
-import { Keyboard, Moon, Search, Sun } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Bookmark,
+  CalendarDays,
+  ChevronDown,
+  Columns2,
+  Compass,
+  HelpCircle,
+  Keyboard,
+  Layers,
+  Moon,
+  Search,
+  Sparkles,
+  Sun,
+  UserCheck,
+} from 'lucide-react';
 import type { ActiveTab } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
 
@@ -13,14 +28,26 @@ interface NavbarProps {
   onToggleTheme: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
-  { id: 'discover', label: 'Discover' },
-  { id: 'tv', label: 'TV' },
-  { id: 'diary', label: 'Diary' },
-  { id: 'tiers', label: 'Tiers' },
-  { id: 'compare', label: 'Compare' },
-  { id: 'wheel', label: 'Wheel' },
-  { id: 'watchlist', label: 'Saved' },
+type MenuGroup = 'library' | 'play';
+
+interface DropdownItem {
+  id: ActiveTab;
+  label: string;
+  description: string;
+  icon: typeof Bookmark;
+}
+
+const LIBRARY_ITEMS: DropdownItem[] = [
+  { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
+  { id: 'diary', label: 'Viewing Diary', description: 'Calendar, charts & Year in Review', icon: CalendarDays },
+  { id: 'tiers', label: 'Tier Lists', description: 'Rank favorites across S–D tiers', icon: Layers },
+  { id: 'profile', label: 'Taste Profile & DNA', description: 'Badges, stats card & match finder', icon: UserCheck },
+];
+
+const PLAY_ITEMS: DropdownItem[] = [
+  { id: 'quiz', label: 'Trivia Quiz', description: 'Daily challenge & streak leaderboard', icon: HelpCircle },
+  { id: 'compare', label: 'Compare Titles', description: 'Side-by-side ratings & details', icon: Columns2 },
+  { id: 'wheel', label: 'Decision Wheel', description: 'Spin to pick movie night winner', icon: Compass },
 ];
 
 export function Navbar({
@@ -33,47 +60,178 @@ export function Navbar({
   theme,
   onToggleTheme,
 }: NavbarProps) {
+  const [openMenu, setOpenMenu] = useState<MenuGroup | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenu]);
+
+  const isLibraryActive = LIBRARY_ITEMS.some((i) => i.id === activeTab);
+  const isPlayActive = PLAY_ITEMS.some((i) => i.id === activeTab);
+
+  const selectAndClose = (tab: ActiveTab) => {
+    setOpenMenu(null);
+    onSelectTab(tab);
+  };
+
+  const renderDropdown = (group: MenuGroup, label: string, items: DropdownItem[], isGroupActive: boolean, badgeCount: number) => {
+    const isOpen = openMenu === group;
+    return (
+      <div className="relative">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-haspopup="menu"
+          onClick={() => setOpenMenu((prev) => (prev === group ? null : group))}
+          className={`relative inline-flex whitespace-nowrap shrink-0 cursor-pointer items-center gap-1 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-sm ${
+            isGroupActive || isOpen
+              ? 'text-[var(--cinema-ink)]'
+              : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+          }`}
+        >
+          <span>{badgeCount > 0 ? `${label} (${badgeCount})` : label}</span>
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
+          <span
+            aria-hidden="true"
+            className={`absolute inset-x-0 -bottom-[21px] h-[2px] bg-[var(--cinema-accent)] transition-opacity duration-200 ${
+              isGroupActive ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </button>
+
+        {isOpen && (
+          <div
+            role="menu"
+            className="absolute left-0 top-[calc(100%+14px)] z-50 w-72 overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-1.5 shadow-2xl animate-cinema-in"
+          >
+            {items.map((item) => {
+              const Icon = item.icon;
+              const isItemActive = activeTab === item.id;
+              const count =
+                item.id === 'watchlist' ? watchlistCount : item.id === 'compare' ? compareCount : 0;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => selectAndClose(item.id)}
+                  className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                    isItemActive
+                      ? 'bg-[var(--cinema-accent-soft)] text-[var(--cinema-ink)]'
+                      : 'text-[var(--cinema-ink)] hover:bg-[var(--cinema-surface-hover)]'
+                  }`}
+                >
+                  <div
+                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
+                      isItemActive
+                        ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                        : 'bg-[var(--cinema-surface-subtle)] text-[var(--cinema-muted)]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{item.label}</span>
+                      {count > 0 && (
+                        <span className="font-data rounded bg-[var(--cinema-accent)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--cinema-accent)]">
+                          {count}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[var(--cinema-muted)]">{item.description}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--cinema-border)] bg-[var(--cinema-bg)]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-5 sm:px-8">
         <button
           type="button"
-          onClick={() => onSelectTab('discover')}
+          onClick={() => selectAndClose('discover')}
           className="font-display whitespace-nowrap shrink-0 cursor-pointer text-xl font-bold tracking-tight text-[var(--cinema-ink)] transition-colors hover:text-[var(--cinema-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-sm"
         >
           FM Cinema
         </button>
 
-        <nav aria-label="Primary" className="hidden md:flex items-center md:gap-4 lg:gap-6 text-sm font-medium">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeTab === item.id;
-            const count =
-              item.id === 'watchlist' ? watchlistCount : item.id === 'compare' ? compareCount : 0;
-            const displayLabel = count > 0 ? `${item.label} (${count})` : item.label;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`relative whitespace-nowrap shrink-0 cursor-pointer py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-sm ${
-                  isActive
-                    ? 'text-[var(--cinema-ink)]'
-                    : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
-                }`}
-              >
-                {displayLabel}
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-x-0 -bottom-[21px] h-[2px] bg-[var(--cinema-accent)] transition-opacity duration-200 ${
-                    isActive ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
-              </button>
-            );
-          })}
+        <nav ref={navRef} aria-label="Primary" className="hidden md:flex items-center gap-7 text-sm font-medium">
+          <button
+            type="button"
+            onClick={() => selectAndClose('discover')}
+            className={`relative whitespace-nowrap shrink-0 cursor-pointer py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-sm ${
+              activeTab === 'discover'
+                ? 'text-[var(--cinema-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Discover
+            <span
+              aria-hidden="true"
+              className={`absolute inset-x-0 -bottom-[21px] h-[2px] bg-[var(--cinema-accent)] transition-opacity duration-200 ${
+                activeTab === 'discover' ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectAndClose('tv')}
+            className={`relative whitespace-nowrap shrink-0 cursor-pointer py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-sm ${
+              activeTab === 'tv'
+                ? 'text-[var(--cinema-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            TV Shows
+            <span
+              aria-hidden="true"
+              className={`absolute inset-x-0 -bottom-[21px] h-[2px] bg-[var(--cinema-accent)] transition-opacity duration-200 ${
+                activeTab === 'tv' ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </button>
+
+          {renderDropdown('library', 'Library', LIBRARY_ITEMS, isLibraryActive, watchlistCount)}
+          {renderDropdown('play', 'Play', PLAY_ITEMS, isPlayActive, compareCount)}
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => selectAndClose('profile')}
+            aria-label="Open Taste Profile & Badges"
+            title="Taste Profile & Badges (9)"
+            className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] ${
+              activeTab === 'profile'
+                ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={onOpenShortcuts}
@@ -100,7 +258,10 @@ export function Navbar({
             className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--cinema-accent)] px-4 text-sm font-semibold text-[var(--cinema-accent-ink)] transition-colors hover:bg-[var(--cinema-accent-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)]"
           >
             <Search className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-            <span>Search</span>
+            <span className="hidden sm:inline">Search</span>
+            <kbd className="font-data hidden lg:inline rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold">
+              ⌘K
+            </kbd>
           </button>
         </div>
       </div>

@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Plus,
+  Printer,
   Quote,
   RotateCw,
   Trash2,
@@ -20,6 +21,7 @@ import { SafeImage } from './SafeImage';
 interface DiaryViewProps {
   entries: DiaryEntry[];
   catalogPool: MovieSummary[];
+  upcomingReleases?: MovieSummary[];
   onAddEntry: (movie: MovieSummary, payload: AddDiaryPayload) => void;
   onRemoveEntry: (entryId: string) => void;
   onOpenDetails: (id: number, type: MediaType) => void;
@@ -32,6 +34,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function DiaryView({
   entries,
   catalogPool,
+  upcomingReleases = [],
   onAddEntry,
   onRemoveEntry,
   onOpenDetails,
@@ -86,6 +89,31 @@ export function DiaryView({
     }
     return map;
   }, [entries]);
+
+  const upcomingByDate = useMemo(() => {
+    const map = new Map<string, MovieSummary[]>();
+    const seen = new Set<string>();
+    for (const item of upcomingReleases) {
+      if (!item.release_date || !/^\d{4}-\d{2}-\d{2}$/.test(item.release_date)) continue;
+      const t: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+      const k = `${t}:${item.id}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const list = map.get(item.release_date) ?? [];
+      list.push({ ...item, media_type: t });
+      map.set(item.release_date, list);
+    }
+    return map;
+  }, [upcomingReleases]);
+
+  const monthUpcoming = useMemo(() => {
+    const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`;
+    const list: MovieSummary[] = [];
+    for (const [dateStr, items] of upcomingByDate.entries()) {
+      if (dateStr.startsWith(prefix)) list.push(...items);
+    }
+    return list.sort((a, b) => a.release_date.localeCompare(b.release_date));
+  }, [upcomingByDate, viewYear, viewMonth]);
 
   // Monthly activity bar chart data
   const monthlyCounts = useMemo(() => {
@@ -323,10 +351,10 @@ export function DiaryView({
       )}
 
       {/* Year-in-Review Summary Card */}
-      <div className="mb-8 overflow-hidden rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-6">
+      <div className="print-report-surface mb-8 overflow-hidden rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--cinema-accent)]">
+            <p className="print-report-accent text-xs font-semibold uppercase tracking-[0.1em] text-[var(--cinema-accent)]">
               {viewYear} Year in Review
             </p>
             <h2 className="font-display mt-1 text-2xl font-bold text-[var(--cinema-ink)]">
@@ -337,14 +365,24 @@ export function DiaryView({
           </div>
 
           {yearSummary.total > 0 && (
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
-            >
-              {copiedSummary ? <Check className="h-3.5 w-3.5 text-[var(--cinema-accent)]" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiedSummary ? 'Copied Summary' : 'Copy Card'}</span>
-            </button>
+            <div className="print-hide flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopySummary}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+              >
+                {copiedSummary ? <Check className="h-3.5 w-3.5 text-[var(--cinema-accent)]" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedSummary ? 'Copied Summary' : 'Copy Card'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print / PDF</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -422,7 +460,9 @@ export function DiaryView({
                 return <div key={`blank-${idx}`} className="aspect-square" />;
               }
               const dayLogs = entriesByDate.get(cell.date) ?? [];
+              const dayUpcoming = upcomingByDate.get(cell.date) ?? [];
               const hasLogs = dayLogs.length > 0;
+              const hasUpcoming = dayUpcoming.length > 0;
               const isSelected = selectedDay === cell.date;
               const isToday = cell.date === today;
               return (
@@ -430,38 +470,95 @@ export function DiaryView({
                   key={cell.date}
                   type="button"
                   onClick={() => setSelectedDay(isSelected ? null : cell.date)}
+                  title={
+                    hasUpcoming
+                      ? `Upcoming: ${dayUpcoming.map((u) => u.title).join(', ')}`
+                      : undefined
+                  }
                   className={`relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border text-xs transition-colors ${
                     isSelected
                       ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] font-bold text-[var(--cinema-accent-ink)]'
                       : hasLogs
                       ? 'border-[var(--cinema-accent)]/60 bg-[var(--cinema-accent-soft)] font-semibold text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]'
+                      : hasUpcoming
+                      ? 'border-sky-400/50 bg-sky-500/10 font-medium text-[var(--cinema-ink)] hover:border-sky-400'
                       : isToday
                       ? 'border-[var(--cinema-ink)]/30 bg-[var(--cinema-bg)] text-[var(--cinema-ink)]'
                       : 'border-[var(--cinema-border)]/60 bg-[var(--cinema-bg)]/60 text-[var(--cinema-muted)] hover:border-[var(--cinema-border)]'
                   }`}
                 >
                   <span className="font-data">{cell.day}</span>
-                  {hasLogs && (
-                    <span
-                      className={`mt-0.5 text-[10px] leading-none ${
-                        isSelected ? 'text-[var(--cinema-accent-ink)]' : 'text-[var(--cinema-accent)]'
-                      }`}
-                    >
-                      {dayLogs.length > 1 ? `×${dayLogs.length}` : '●'}
+                  {(hasLogs || hasUpcoming) && (
+                    <span className="mt-0.5 flex items-center gap-1 leading-none">
+                      {hasLogs && (
+                        <span
+                          className={`text-[9px] ${
+                            isSelected ? 'text-[var(--cinema-accent-ink)]' : 'text-[var(--cinema-accent)]'
+                          }`}
+                        >
+                          {dayLogs.length > 1 ? `×${dayLogs.length}` : '●'}
+                        </span>
+                      )}
+                      {hasUpcoming && (
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            isSelected ? 'bg-[var(--cinema-accent-ink)]' : 'bg-sky-400'
+                          }`}
+                        />
+                      )}
                     </span>
                   )}
                 </button>
               );
             })}
           </div>
-          {selectedDay && (
-            <button
-              type="button"
-              onClick={() => setSelectedDay(null)}
-              className="mt-4 cursor-pointer text-xs font-medium text-[var(--cinema-accent)] hover:underline"
-            >
-              Showing {formatReleaseDate(selectedDay)} — Clear date filter
-            </button>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--cinema-faint)]">
+            <div className="flex items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[var(--cinema-accent)]" /> Logged Watch
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-sky-400" /> Upcoming Release
+              </span>
+            </div>
+            {selectedDay && (
+              <button
+                type="button"
+                onClick={() => setSelectedDay(null)}
+                className="cursor-pointer font-medium text-[var(--cinema-accent)] hover:underline"
+              >
+                {formatReleaseDate(selectedDay)} — Clear
+              </button>
+            )}
+          </div>
+
+          {monthUpcoming.length > 0 && (
+            <div className="print-hide mt-5 border-t border-[var(--cinema-border)] pt-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-sky-400">
+                Releases in {MONTH_LABELS[viewMonth]} {viewYear}
+              </p>
+              <ul className="mt-2.5 space-y-2">
+                {monthUpcoming.map((item) => {
+                  const t: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+                  return (
+                    <li key={`up-${t}-${item.id}`}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenDetails(item.id, t)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3 py-2 text-left text-xs hover:border-sky-400"
+                      >
+                        <span className="truncate font-semibold text-[var(--cinema-ink)]">
+                          {item.title}
+                        </span>
+                        <span className="font-data shrink-0 text-[var(--cinema-muted)]">
+                          {formatReleaseDate(item.release_date)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </div>
 

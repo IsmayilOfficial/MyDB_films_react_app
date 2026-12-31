@@ -290,15 +290,17 @@ export function useWatchlist() {
       episodeProgress?: Record<string, string[]>;
       diaryEntries?: unknown[];
       tierLists?: unknown[];
+      quizStats?: unknown;
     }) => {
       const payload = JSON.stringify(
         {
-          version: 4,
+          version: 5,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
           diaryEntries: extra?.diaryEntries ?? [],
           tierLists: extra?.tierLists ?? [],
+          quizStats: extra?.quizStats ?? null,
         },
         null,
         2
@@ -349,6 +351,7 @@ export function useWatchlist() {
         onImportEpisodes?: (raw: unknown) => number;
         onImportDiary?: (raw: unknown) => number;
         onImportTierLists?: (raw: unknown) => number;
+        onImportQuizStats?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -362,6 +365,7 @@ export function useWatchlist() {
           episodeProgress?: unknown;
           diaryEntries?: unknown;
           tierLists?: unknown;
+          quizStats?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -372,7 +376,8 @@ export function useWatchlist() {
           !Array.isArray(parsed) &&
           (parsed.episodeProgress !== undefined ||
             parsed.diaryEntries !== undefined ||
-            parsed.tierLists !== undefined);
+            parsed.tierLists !== undefined ||
+            parsed.quizStats !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -417,14 +422,18 @@ export function useWatchlist() {
         const importedTierCount = !Array.isArray(parsed)
           ? callbacks?.onImportTierLists?.(parsed.tierLists) ?? 0
           : 0;
+        const importedQuiz = !Array.isArray(parsed)
+          ? callbacks?.onImportQuizStats?.(parsed.quizStats) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
           importedEpShows === 0 &&
           importedDiaryCount === 0 &&
-          importedTierCount === 0
+          importedTierCount === 0 &&
+          importedQuiz === 0
         ) {
-          return { ok: false, message: 'No valid titles, episodes, diary logs, or tier lists found.' };
+          return { ok: false, message: 'No valid titles, episodes, diary logs, tier lists, or quiz stats found.' };
         }
 
         const parts: string[] = [];
@@ -432,6 +441,7 @@ export function useWatchlist() {
         if (importedDiaryCount > 0) parts.push(`${importedDiaryCount} diary logs`);
         if (importedEpShows > 0) parts.push(`${importedEpShows} tracked shows`);
         if (importedTierCount > 0) parts.push(`${importedTierCount} tier lists`);
+        if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };
       } catch {
         return { ok: false, message: 'Could not parse JSON backup file.' };

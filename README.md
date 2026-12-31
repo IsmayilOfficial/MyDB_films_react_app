@@ -1,6 +1,6 @@
 # FM Cinema
 
-A sleek, dark cinema movie discovery web app built with modern **React 19**, **TypeScript**, **Vite**, **Tailwind CSS**, and an **Express** API proxy for The Movie Database (TMDb). Browse trending and popular films, search instantaneously with keyboard navigation, watch embedded trailers, explore cast and box office details, and curate a personal watchlist saved in your browser.
+A sleek, dual-theme (dark & light) cinema discovery web app built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse trending movies and TV series, search titles and people instantaneously with recently viewed history, track seasons and episodes, log watches in a personal Viewing Diary with charts, rank favorites in a drag-and-drop Tier List Maker, test your knowledge in the Cinema Trivia Quiz, compare titles side by side, spin the Movie Night Decision Wheel, and back everything up with unified JSON/CSV exports.
 
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -29,10 +29,10 @@ A sleek, dark cinema movie discovery web app built with modern **React 19**, **T
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vite/vite-original.svg" width="24" height="24" alt="Vite" /> | **Vite** | Fast development middleware and optimized production frontend bundler. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" width="24" height="24" alt="Tailwind CSS" /> | **Tailwind CSS v4** | Utility-first styling with custom dark cinema surface tokens (`#0A0A0B`, `#121215`) and lime accents (`#A3E635`). |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="24" height="24" alt="Node.js" /> | **Node.js** | Server runtime powering the backend proxy and production static file hosting. |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg" width="24" height="24" alt="Express" /> | **Express** | Server-side `/api/movies/*` proxy routes that keep `TMDB_API_KEY` off the client, plus input validation and fallback catalog serving. |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg" width="24" height="24" alt="Express" /> | **Express** | Server-side `/api/*` proxy routes that keep `TMDB_API_KEY` off the client, plus input validation and fallback catalog serving. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" width="24" height="24" alt="HTML5" /> | **HTML5** | Semantic document entry point (`index.html`), OpenGraph metadata, and accessible dialog/list markup. |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" width="24" height="24" alt="CSS3" /> | **CSS3** | Custom typography (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`), reduced-motion animations, and scrollbar styling. |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" width="24" height="24" alt="JavaScript" /> | **JavaScript** | Original imported React 15 + Typeahead source preserved under `MovieDB_react_APP/`. |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" width="24" height="24" alt="CSS3" /> | **CSS3** | Custom typography (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`), dark/light CSS tokens, reduced-motion animations, and scrollbar styling. |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" width="24" height="24" alt="JavaScript" /> | **JavaScript** | Runtime browser APIs (`localStorage`, Canvas PNG export, Clipboard, and History deep-linking). |
 
 ---
 
@@ -89,11 +89,29 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 
 ## Key Features
 
-- **Server-side TMDb proxy** — keeps API credentials strictly on the server via `process.env.TMDB_API_KEY`.
-- **Starter catalog fallback** — works immediately out of the box using `server/catalog.json` until a live `TMDB_API_KEY` is configured.
-- **Input validation & security headers** — validates movie IDs, search query length, YouTube trailer keys, and external URLs, while sending `X-Content-Type-Options` and `Referrer-Policy` headers.
-- **Resilient imagery** — `SafeImage` handles missing or failed posters/portraits with styled fallbacks and `no-referrer` policy.
-- **Accessible interactions** — keyboard shortcuts, visible lime focus rings, `prefers-reduced-motion` support, and high-contrast dark mode typography.
+- **Movies & TV Discovery** — Explore trending, now playing, popular, upcoming, and top-rated movies and TV series with **Load More** pagination, advanced filters, and curated **Mood & Vibe presets** (like *Rainy Night*, *High-Octane*, and *Mind-Benders*).
+- **Unified Instant Search (`⌘K` / `/`)** — Debounced search across movies, TV shows, actors, and directors, paired with keyboard navigation, **Recent Searches**, and a **Recently Viewed** poster strip.
+- **Rich Detail Modal & Season Guide** — Multi-trailer YouTube (`youtube-nocookie.com`) switcher, backdrop stills lightbox, streaming region selector (`Where to Watch`), cast filmographies, spoiler-safe notes, favorite quotes, and an interactive **TV Season & Episode Tracker** with progress bars and Continue Watching shelves.
+- **Personal Viewing Diary & Insights** — Monthly watch calendar, rewatch logging, monthly watch activity bar chart, genre breakdown, and a shareable **Year-in-Review** summary card.
+- **Interactive Tier List Maker** — Drag-and-drop ranking across customizable S–D tiers (with keyboard/mobile move controls), custom row colors and titles, quick-fill from Watchlist or Genre filters, shareable URLs, and high-DPI **PNG export**.
+- **Cinema Trivia Quiz** — Catalog-driven quiz with **All-Around Mix**, **Release Year**, **Higher Rating**, **Cast & Director**, and **Tagline & Plot** modes, **Casual / Cinephile** difficulties, optional **Timed Challenge** bonus scoring, streak tracking, and a local Top 5 leaderboard.
+- **Side-by-Side Compare & Movie Night Wheel** — Compare two movies or shows head-to-head across specs and ratings, or spin a shareable **Movie Night Decision Wheel** with elimination rounds to settle group picks.
+- **Watchlist, Dual Theme & Unified Backups** — Poster grid / compact list toggle, custom lists, stats, **Surprise Me** picker, **Dark / Light** theme toggle (`T`), **Keyboard Shortcuts** guide (`?`), and unified v4 **JSON / CSV export & import** preserving watchlist items, custom lists, episode progress, diary logs, and tier lists.
+- **Server-side TMDb proxy & fallback catalog** — Keeps `TMDB_API_KEY` strictly on the server via `process.env.TMDB_API_KEY`, automatically serving `server/catalog.json` out of the box when no key is set.
+- **Security & accessibility** — Validates IDs, query strings, region codes, trailer keys, and external URLs; sets `X-Content-Type-Options` and `Referrer-Policy` headers; uses safe React rendering and `SafeImage` fallbacks with `no-referrer` policy.
+
+---
+
+## Keyboard Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `⌘ / Ctrl + K` or `/` | Open unified search overlay |
+| `1` – `8` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz (`5`), Compare (`6`), Wheel (`7`), Saved (`8`) |
+| `T` | Toggle dark / light cinema theme |
+| `?` | Open Keyboard Shortcuts guide |
+| `1` – `4` / `Enter` | Answer & advance inside the Cinema Trivia Quiz |
+| `Esc` | Close active modal, overlay, or lightbox |
 
 ---
 
@@ -104,25 +122,46 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 ├── docs/
 │   └── screenshots/          # README UI showcase previews
 ├── server/
-│   └── catalog.json          # Starter catalog used when TMDB_API_KEY is unset
+│   └── catalog.json          # Starter movie & TV catalog (used when TMDB_API_KEY is unset)
 ├── src/
 │   ├── components/
+│   │   ├── CompareView.tsx
+│   │   ├── ContinueWatchingShelf.tsx
+│   │   ├── DiaryView.tsx
+│   │   ├── DiscoverFiltersBar.tsx
 │   │   ├── Footer.tsx
-│   │   ├── HeroSpotlight.tsx
+│   │   ├── HeroCarousel.tsx
+│   │   ├── KeyboardShortcutsModal.tsx
+│   │   ├── MobileBottomNav.tsx
+│   │   ├── MoodPresetsBar.tsx
 │   │   ├── MovieDetailModal.tsx
+│   │   ├── MovieNightWheelView.tsx
 │   │   ├── MovieRow.tsx
 │   │   ├── Navbar.tsx
+│   │   ├── PersonModal.tsx
+│   │   ├── QuizView.tsx
 │   │   ├── SafeImage.tsx
 │   │   ├── SearchOverlay.tsx
+│   │   ├── SeasonEpisodeGuide.tsx
+│   │   ├── SurprisePickerModal.tsx
+│   │   ├── TierListView.tsx
 │   │   └── WatchlistView.tsx
 │   ├── hooks/
-│   │   └── useWatchlist.ts   # localStorage watchlist persistence
+│   │   ├── useEpisodeTracker.ts
+│   │   ├── useQuizStats.ts
+│   │   ├── useRecentlyViewed.ts
+│   │   ├── useRecentSearches.ts
+│   │   ├── useTheme.ts
+│   │   ├── useTierLists.ts
+│   │   ├── useViewingDiary.ts
+│   │   └── useWatchlist.ts
 │   ├── lib/
-│   │   └── format.ts         # Image URL, runtime, currency, date & URL helpers
+│   │   ├── format.ts         # Image URL, runtime, share links, and validation helpers
+│   │   └── moods.ts          # Curated Mood & Vibe discovery presets
 │   ├── types/
 │   │   └── movie.ts          # Shared TypeScript interfaces
 │   ├── App.tsx
-│   ├── index.css             # Tailwind CSS v4 & dark cinema tokens
+│   ├── index.css             # Tailwind CSS v4 & dual-theme --cinema-* tokens
 │   ├── main.tsx
 │   └── vite-env.d.ts
 ├── server.ts                 # Express API proxy + Vite middleware / static server
@@ -139,17 +178,24 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
+| `GET` | `/api/search?q=<query>` | Unified search across movies, TV shows, and people |
+| `GET` | `/api/discover` | Filter and sort movies or TV by `mediaType`, `genre`, `year`, `minRating`, `sort`, and `page` |
 | `GET` | `/api/movies/genres` | Movie genre list for filtering |
 | `GET` | `/api/movies/trending` | Weekly trending movies |
-| `GET` | `/api/movies/popular` | Currently popular releases |
+| `GET` | `/api/movies/popular?page=<n>` | Paginated popular movies |
 | `GET` | `/api/movies/top-rated` | Top-rated movies |
 | `GET` | `/api/movies/now-playing` | Movies currently playing in theaters |
 | `GET` | `/api/movies/upcoming` | Upcoming theatrical releases |
-| `GET` | `/api/movies/discover` | Filter and sort by `genre`, `year`, `minRating`, and `sort` |
-| `GET` | `/api/movies/search?q=<query>` | Movie search (up to 12 results, query max 100 chars) |
-| `GET` | `/api/movies/:id` | Full details with cast, director, budget/revenue, watch providers, reviews, recommendations, and trailer |
+| `GET` | `/api/movies/:id?region=<code>` | Full movie details, cast, watch providers, videos, gallery, reviews, and recommendations |
+| `GET` | `/api/tv/genres` | TV genre list for filtering |
+| `GET` | `/api/tv/trending` | Weekly trending TV series |
+| `GET` | `/api/tv/popular?page=<n>` | Paginated popular TV series |
+| `GET` | `/api/tv/top-rated` | Top-rated TV series |
+| `GET` | `/api/tv/:id?region=<code>` | Full TV details, seasons, cast, watch providers, videos, gallery, and recommendations |
+| `GET` | `/api/tv/:id/season/:seasonNumber` | Episode guide for a specific TV season |
 | `GET` | `/api/collections/:id` | Collection overview and ordered series lineup |
-| `GET` | `/api/people/:id` | Actor/director biography and filmography |
+| `GET` | `/api/people/:id` | Actor/director biography and combined filmography |
+| `GET` | `/api/quiz/pool` | Normalized movie & TV catalog pool powering the Cinema Trivia Quiz |
 
 ---
 

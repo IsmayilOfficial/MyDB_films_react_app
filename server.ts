@@ -1215,6 +1215,25 @@ async function startServer() {
     }
   });
 
+  // Rich local catalog pool for the Cinema Trivia Quiz (works offline without TMDb key)
+  app.get('/api/quiz/pool', (_req: Request, res: Response) => {
+    const items = [...catalog.movies, ...catalog.tvShows].map((m) => ({
+      id: m.id,
+      media_type: m.media_type,
+      title: m.title,
+      tagline: m.tagline || '',
+      overview: (m.overview || '').slice(0, 260),
+      poster_path: m.poster_path,
+      backdrop_path: m.backdrop_path,
+      release_date: m.release_date || '',
+      vote_average: m.vote_average || 0,
+      director: m.director || null,
+      genres: m.genres.map((g) => g.name).slice(0, 3),
+      cast: m.cast.slice(0, 4).map((c) => c.name).filter(Boolean),
+    }));
+    return res.json({ items });
+  });
+
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API route not found.' });
   });

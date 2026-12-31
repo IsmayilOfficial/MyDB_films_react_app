@@ -1,8 +1,14 @@
 import { useRef } from 'react';
-import { Bookmark, Check, ChevronLeft, ChevronRight, Columns2, Loader2 } from 'lucide-react';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Columns2, Loader2, Star } from 'lucide-react';
 import type { MediaType, MovieSummary } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
+
+export interface CardBadgeMeta {
+  watched: boolean;
+  personalRating: number | null;
+  episodesWatched: number;
+}
 
 interface MovieRowProps {
   title: string;
@@ -14,6 +20,7 @@ interface MovieRowProps {
   onSelectMovie: (id: number, type: MediaType) => void;
   onToggleCompare?: (movie: MovieSummary) => void;
   isCompared?: (id: number, type: MediaType) => boolean;
+  getCardMeta?: (id: number, type: MediaType) => CardBadgeMeta | null;
   layout?: 'row' | 'grid';
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -30,6 +37,7 @@ export function MovieRow({
   onSelectMovie,
   onToggleCompare,
   isCompared,
+  getCardMeta,
   layout = 'row',
   hasMore = false,
   loadingMore = false,
@@ -90,6 +98,7 @@ export function MovieRow({
           const mediaType: MediaType = movie.media_type ?? defaultMediaType;
           const saved = isSaved(movie.id, mediaType);
           const compared = isCompared ? isCompared(movie.id, mediaType) : false;
+          const meta = getCardMeta ? getCardMeta(movie.id, mediaType) : null;
           const posterUrl = tmdbImageUrl(movie.poster_path, 'w342');
           const year = formatYear(movie.release_date);
           const rating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
@@ -115,6 +124,34 @@ export function MovieRow({
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </button>
+
+                {meta && (meta.watched || meta.episodesWatched > 0) && (
+                  <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
+                    {meta.watched && (
+                      <span
+                        title="Watched"
+                        className="font-data inline-flex items-center gap-1 rounded-md border border-emerald-400/50 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400 backdrop-blur-md"
+                      >
+                        <Check className="h-3 w-3" strokeWidth={2.5} />
+                        <span>Watched</span>
+                      </span>
+                    )}
+                    {!meta.watched && meta.episodesWatched > 0 && (
+                      <span className="font-data inline-flex items-center rounded-md border border-sky-400/50 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 backdrop-blur-md">
+                        {meta.episodesWatched} ep{meta.episodesWatched === 1 ? '' : 's'}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {meta?.personalRating !== null && meta?.personalRating !== undefined && (
+                  <div className="pointer-events-none absolute bottom-2.5 left-2.5">
+                    <span className="font-data inline-flex items-center gap-1 rounded-md border border-[#A3E635]/60 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-[#A3E635] backdrop-blur-md">
+                      <Star className="h-2.5 w-2.5 fill-current" />
+                      <span>{meta.personalRating}/10</span>
+                    </span>
+                  </div>
+                )}
 
                 <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
                   <button

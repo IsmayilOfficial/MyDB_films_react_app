@@ -82,6 +82,7 @@ interface MovieDetailModalProps {
     tvId: number,
     seasons: SeasonSummary[]
   ) => { seasonNumber: number; episodeNumber: number } | null;
+  onMediaLoaded?: (movie: MovieDetail) => void;
 }
 
 function ProviderStrip({ label, providers }: { label: string; providers: WatchProvider[] }) {
@@ -137,6 +138,7 @@ export function MovieDetailModal({
   getSeasonWatchedCount,
   getShowWatchedCount,
   getNextEpisode,
+  onMediaLoaded,
 }: MovieDetailModalProps) {
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -200,6 +202,7 @@ export function MovieDetailModal({
       })
       .then((data) => {
         setMovie(data.movie);
+        onMediaLoaded?.(data.movie);
         const firstVideo = data.movie.videos?.[0]?.key ?? data.movie.trailer?.key ?? null;
         setActiveVideoKey(firstVideo);
       })

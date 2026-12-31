@@ -1,0 +1,979 @@
+import { useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  Bookmark,
+  CalendarDays,
+  CheckCircle2,
+  Download,
+  Film,
+  Flame,
+  HeartHandshake,
+  Layers,
+  Lock,
+  RotateCw,
+  Sparkles,
+  Star,
+  Trophy,
+  Tv,
+  Upload,
+  Users,
+} from 'lucide-react';
+import type {
+  CustomList,
+  DiaryEntry,
+  MediaType,
+  MovieSummary,
+  TierList,
+  WatchlistEntry,
+} from '../types/movie';
+import type { QuizStatsState } from '../hooks/useQuizStats';
+import { formatYear, tmdbImageUrl } from '../lib/format';
+import { SafeImage } from './SafeImage';
+
+interface ProfileViewProps {
+  watchlistItems: WatchlistEntry[];
+  lists: CustomList[];
+  diaryEntries: DiaryEntry[];
+  episodeProgress: Record<string, string[]>;
+  tierLists: TierList[];
+  quizStats: QuizStatsState;
+  dailyStreakCurrent: number;
+  dailyStreakLongest: number;
+  onOpenDetails: (id: number, type: MediaType) => void;
+  onSendMutualToWheel: (items: MovieSummary[]) => void;
+}
+
+interface BadgeDef {
+  id: string;
+  title: string;
+  description: string;
+  current: number;
+  goal: number;
+  icon: typeof Award;
+}
+
+interface MatchItem {
+  id: number;
+  media_type: MediaType;
+  title: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string;
+  vote_average: number;
+  vote_count: number;
+  myWatched: boolean;
+  friendWatched: boolean;
+  myRating: number | null;
+  friendRating: number | null;
+}
+
+interface MatchReport {
+  friendCount: number;
+  overlapCount: number;
+  compatibilityPct: number;
+  mutualUnwatched: MatchItem[];
+  sharedFavorites: MatchItem[];
+}
+
+function keyFor(id: number, type: MediaType): string {
+  return `${type}:${id}`;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+export function ProfileView({
+  watchlistItems,
+  lists,
+  diaryEntries,
+  episodeProgress,
+  tierLists,
+  quizStats,
+  dailyStreakCurrent,
+  dailyStreakLongest,
+  onOpenDetails,
+  onSendMutualToWheel,
+}: ProfileViewProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
+  const [matchError, setMatchError] = useState<string | null>(null);
+  const [exportingCard, setExportingCard] = useState(false);
+
+  const dna = useMemo(() => {
+    const movieCount = watchlistItems.filter((i) => i.media_type === 'movie').length;
+    const tvCount = watchlistItems.filter((i) => i.media_type === 'tv').length;
+    const watchedItems = watchlistItems.filter((i) => i.watched);
+    const totalEpisodes = Object.values(episodeProgress).reduce((sum, arr) => sum + arr.length, 0);
+    const rewatchCount = diaryEntries.filter((e) => e.rewatch).length;
+
+    // Hours watched estimate: movie runtimes (or 110m default) + ~42m per episode + diary extras
+    const movieMins = watchlistItems
+      .filter((i) => i.media_type === 'movie' && i.watched)
+      .reduce((sum, i) => sum + (i.runtime && i.runtime > 0 ? i.runtime : 110), 0);
+    const episodeMins = totalEpisodes * 42;
+    const extraDiaryMins = diaryEntries
+      .filter((e) => e.rewatch)
+      .reduce((sum, e) => sum + (e.runtime && e.runtime > 0 ? e.runtime : 110), 0);
+    const hoursWatched = Math.round(((movieMins + episodeMins + extraDiaryMins) / 60) * 10) / 10;
+
+    // Weighted genre distribution across watchlist + diary
+    const genreCounts = new Map<string, number>();
+    for (const item of watchlistItems) {
+      for (const g of item.genreNames ?? []) {
+        genreCounts.set(g, (genreCounts.get(g) ?? 0) + (item.watched ? 2 : 1));
+      }
+    }
+    for (const entry of diaryEntries) {
+      for (const g of entry.genreNames ?? []) {
+        genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1);
+      }
+    }
+    const topGenres = [...genreCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+
+    // Decade preferences
+    const decadeCounts = new Map<string, number>();
+    for (const item of watchlistItems) {
+      const y = Number.parseInt(formatYear(item.release_date), 10);
+      if (Number.isFinite(y) && y >= 1920) {
+        const decade = `${Math.floor(y / 10) * 10}s`;
+        decadeCounts.set(decade, (decadeCounts.get(decade) ?? 0) + 1);
+      }
+    }
+    const decades = [...decadeCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
+    // Personal rating vs TMDb delta
+    const rated = watchlistItems.filter((i) => i.personalRating !== null);
+    const avgPersonal =
+      rated.length > 0
+        ? rated.reduce((sum, i) => sum + (i.personalRating ?? 0), 0) / rated.length
+        : null;
+    const avgTmdbOnRated =
+      rated.length > 0
+        ? rated.reduce((sum, i) => sum + i.vote_average, 0) / rated.length
+        : null;
+    const ratingDelta =
+      avgPersonal !== null && avgTmdbOnRated !== null ? avgPersonal - avgTmdbOnRated : null;
+
+    let criticLabel = 'Unrated Yet';
+    if (ratingDelta !== null) {
+      if (ratingDelta <= -0.6) criticLabel = 'Discerning Critic';
+      else if (ratingDelta >= 0.6) criticLabel = 'Enthusiastic Fan';
+      else criticLabel = 'Crowd-Aligned';
+    }
+
+    // Favorites
+    const favorites = [...watchlistItems]
+      .sort((a, b) => (b.personalRating ?? b.vote_average) - (a.personalRating ?? a.vote_average))
+      .slice(0, 4);
+
+    // Cinema Persona
+    const leadGenre = topGenres[0]?.[0] ?? '';
+    let persona = 'Emerging Cinephile';
+    let personaSub = 'Save, rate, and log more titles to sharpen your Cinema DNA.';
+    if (quizStats.bestScore >= 1000 || dailyStreakLongest >= 5) {
+      persona = 'Trivia Grandmaster';
+      personaSub = 'Sharp memory for release dates, credits, and iconic taglines.';
+    } else if (totalEpisodes >= 20 && tvCount >= movieCount) {
+      persona = 'Prestige Binge-Watcher';
+      personaSub = 'Deep into serialized storytelling and season-long arcs.';
+    } else if (rewatchCount >= 3) {
+      persona = 'Comfort Rewatcher';
+      personaSub = 'Values beloved favorites worth returning to again and again.';
+    } else if (leadGenre === 'Science Fiction' || leadGenre === 'Sci-Fi & Fantasy') {
+      persona = 'Sci-Fi Visionary';
+      personaSub = 'Drawn to ambitious worlds, speculative ideas, and spectacle.';
+    } else if (leadGenre === 'Drama') {
+      persona = 'Character Study Devotee';
+      personaSub = 'Prefers layered performances and emotionally resonant storytelling.';
+    } else if (leadGenre === 'Thriller' || leadGenre === 'Mystery' || leadGenre === 'Crime') {
+      persona = 'Suspense Strategist';
+      personaSub = 'Thrives on tension, twists, and razor-sharp pacing.';
+    } else if (leadGenre === 'Action' || leadGenre === 'Adventure') {
+      persona = 'Blockbuster Thrill-Seeker';
+      personaSub = 'Here for kinetic choreography and big-screen momentum.';
+    } else if (watchedItems.length >= 5) {
+      persona = 'Curated Cinephile';
+      personaSub = 'Thoughtful eclectic taste across eras and formats.';
+    }
+
+    const tierCount = tierLists.reduce(
+      (sum, list) => sum + list.tiers.reduce((tSum, row) => tSum + row.items.length, 0),
+      0
+    );
+
+    return {
+      movieCount,
+      tvCount,
+      watchedCount: watchedItems.length,
+      ratedCount: rated.length,
+      totalEpisodes,
+      rewatchCount,
+      hoursWatched,
+      topGenres,
+      decades,
+      avgPersonal,
+      ratingDelta,
+      criticLabel,
+      favorites,
+      persona,
+      personaSub,
+      uniqueGenresCount: genreCounts.size,
+      rankedItemsCount: tierCount,
+      customListsCount: lists.length,
+    };
+  }, [watchlistItems, diaryEntries, episodeProgress, quizStats, dailyStreakLongest, tierLists, lists.length]);
+
+  const badges: BadgeDef[] = useMemo(
+    () => [
+      {
+        id: 'first-save',
+        title: 'First Ticket',
+        description: 'Save your first movie or TV show',
+        current: watchlistItems.length,
+        goal: 1,
+        icon: Bookmark,
+      },
+      {
+        id: 'curator',
+        title: 'Curator',
+        description: 'Build a library of 10 saved titles',
+        current: watchlistItems.length,
+        goal: 10,
+        icon: Film,
+      },
+      {
+        id: 'critic',
+        title: 'Critic’s Voice',
+        description: 'Rate 5 titles personally',
+        current: dna.ratedCount,
+        goal: 5,
+        icon: Star,
+      },
+      {
+        id: 'diary-keeper',
+        title: 'Diary Keeper',
+        description: 'Log 5 entries in your Viewing Diary',
+        current: diaryEntries.length,
+        goal: 5,
+        icon: CalendarDays,
+      },
+      {
+        id: 'rewatcher',
+        title: 'Double Feature',
+        description: 'Log at least 2 rewatches',
+        current: dna.rewatchCount,
+        goal: 2,
+        icon: RotateCw,
+      },
+      {
+        id: 'episode-tracker',
+        title: 'Episode Devotee',
+        description: 'Check off 10 TV episodes',
+        current: dna.totalEpisodes,
+        goal: 10,
+        icon: Tv,
+      },
+      {
+        id: 'tier-architect',
+        title: 'Tier Architect',
+        description: 'Rank 5 titles inside Tier Lists',
+        current: dna.rankedItemsCount,
+        goal: 5,
+        icon: Layers,
+      },
+      {
+        id: 'genre-explorer',
+        title: 'Genre Explorer',
+        description: 'Sample 4 distinct genres',
+        current: dna.uniqueGenresCount,
+        goal: 4,
+        icon: Sparkles,
+      },
+      {
+        id: 'quiz-champion',
+        title: 'Quiz Champion',
+        description: 'Score 800+ points in a quiz round',
+        current: quizStats.bestScore,
+        goal: 800,
+        icon: Trophy,
+      },
+      {
+        id: 'streak-master',
+        title: 'Streak Master',
+        description: 'Reach a 3-day daily or quiz streak',
+        current: Math.max(dailyStreakLongest, quizStats.bestStreak),
+        goal: 3,
+        icon: Flame,
+      },
+      {
+        id: 'list-host',
+        title: 'Programmer',
+        description: 'Maintain 3+ custom lists',
+        current: dna.customListsCount,
+        goal: 3,
+        icon: Users,
+      },
+      {
+        id: 'marathoner',
+        title: 'Marathon Runner',
+        description: 'Watch an estimated 15+ hours',
+        current: Math.floor(dna.hoursWatched),
+        goal: 15,
+        icon: Award,
+      },
+    ],
+    [watchlistItems.length, dna, diaryEntries.length, quizStats.bestScore, quizStats.bestStreak, dailyStreakLongest]
+  );
+
+  const unlockedCount = badges.filter((b) => b.current >= b.goal).length;
+  const maxGenre = Math.max(1, ...dna.topGenres.map((g) => g[1]));
+  const maxDecade = Math.max(1, ...dna.decades.map((d) => d[1]));
+  const mediaTotal = Math.max(1, dna.movieCount + dna.tvCount);
+  const moviePct = Math.round((dna.movieCount / mediaTotal) * 100);
+
+  const handleExportTasteCard = () => {
+    setExportingCard(true);
+    try {
+      const width = 1080;
+      const height = 640;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Deep dark cinema canvas
+      const bg = ctx.createLinearGradient(0, 0, width, height);
+      bg.addColorStop(0, '#0A0A0B');
+      bg.addColorStop(1, '#171A14');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle lime glow corner
+      const glow = ctx.createRadialGradient(width - 140, 80, 10, width - 140, 80, 360);
+      glow.addColorStop(0, 'rgba(163, 230, 53, 0.22)');
+      glow.addColorStop(1, 'rgba(163, 230, 53, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+
+      // Outer border
+      ctx.strokeStyle = '#2A2E25';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, 28, 28, width - 56, height - 56, 24);
+      ctx.stroke();
+
+      // Header branding
+      ctx.fillStyle = '#A3E635';
+      ctx.font = '700 18px ui-monospace, monospace';
+      ctx.fillText('FM CINEMA · TASTE DNA', 68, 86);
+
+      ctx.fillStyle = '#71717A';
+      ctx.font = '500 16px ui-monospace, monospace';
+      ctx.fillText(new Date().getFullYear().toString(), width - 115, 86);
+
+      // Persona headline
+      ctx.fillStyle = '#F4F4F5';
+      ctx.font = '700 50px system-ui, sans-serif';
+      ctx.fillText(dna.persona, 68, 152);
+
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = '400 21px system-ui, sans-serif';
+      ctx.fillText(dna.personaSub.slice(0, 74), 68, 192);
+
+      // Stat boxes
+      const statCards = [
+        { label: 'SAVED TITLES', value: String(watchlistItems.length) },
+        { label: 'HOURS WATCHED', value: `${dna.hoursWatched}h` },
+        { label: 'AVG RATING', value: dna.avgPersonal !== null ? `${dna.avgPersonal.toFixed(1)}/10` : '—' },
+        { label: 'BADGES', value: `${unlockedCount}/${badges.length}` },
+      ];
+      statCards.forEach((card, i) => {
+        const bx = 68 + i * 240;
+        const by = 232;
+        ctx.fillStyle = '#141614';
+        ctx.strokeStyle = '#262922';
+        ctx.lineWidth = 1.5;
+        drawRoundedRect(ctx, bx, by, 222, 108, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#71717A';
+        ctx.font = '600 13px ui-monospace, monospace';
+        ctx.fillText(card.label, bx + 20, by + 36);
+
+        ctx.fillStyle = i === 1 || i === 3 ? '#A3E635' : '#F4F4F5';
+        ctx.font = '700 34px ui-monospace, monospace';
+        ctx.fillText(card.value, bx + 20, by + 82);
+      });
+
+      // Top genres bars
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = '600 15px ui-monospace, monospace';
+      ctx.fillText('TOP GENRES', 68, 392);
+
+      const genreSlice = dna.topGenres.slice(0, 4);
+      if (genreSlice.length === 0) {
+        ctx.fillStyle = '#52525B';
+        ctx.font = '400 18px system-ui, sans-serif';
+        ctx.fillText('Save movies & shows to map your genres.', 68, 434);
+      } else {
+        genreSlice.forEach(([name, count], idx) => {
+          const gy = 418 + idx * 44;
+          ctx.fillStyle = '#E4E4E7';
+          ctx.font = '600 18px system-ui, sans-serif';
+          ctx.fillText(name, 68, gy + 18);
+
+          ctx.fillStyle = '#232620';
+          drawRoundedRect(ctx, 250, gy + 4, 290, 14, 7);
+          ctx.fill();
+
+          const ratio = Math.max(0.1, count / maxGenre);
+          ctx.fillStyle = '#A3E635';
+          drawRoundedRect(ctx, 250, gy + 4, Math.round(290 * ratio), 14, 7);
+          ctx.fill();
+        });
+      }
+
+      // Standout picks
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = '600 15px ui-monospace, monospace';
+      ctx.fillText('STANDOUT PICKS', 606, 392);
+
+      if (dna.favorites.length === 0) {
+        ctx.fillStyle = '#52525B';
+        ctx.font = '400 18px system-ui, sans-serif';
+        ctx.fillText('No favorites saved yet.', 606, 434);
+      } else {
+        dna.favorites.forEach((fav, idx) => {
+          const fy = 424 + idx * 42;
+          ctx.fillStyle = '#A3E635';
+          ctx.font = '700 16px ui-monospace, monospace';
+          ctx.fillText(`0${idx + 1}`, 606, fy);
+
+          ctx.fillStyle = '#F4F4F5';
+          ctx.font = '600 19px system-ui, sans-serif';
+          ctx.fillText(fav.title.slice(0, 30), 646, fy);
+        });
+      }
+
+      // Footer
+      ctx.fillStyle = '#52525B';
+      ctx.font = '500 14px ui-monospace, monospace';
+      ctx.fillText(
+        `MOVIES ${dna.movieCount} · TV ${dna.tvCount} · DAILY STREAK ${dailyStreakCurrent}D · ${dna.criticLabel.toUpperCase()}`,
+        68,
+        594
+      );
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'fm-cinema-taste-card.png';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } finally {
+      setExportingCard(false);
+    }
+  };
+
+  const handleFriendUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setMatchError(null);
+    if (file.size > 3 * 1024 * 1024) {
+      setMatchError('File is too large (max 3 MB).');
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { items?: unknown } | unknown[];
+      const rawItems = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.items)
+          ? parsed.items
+          : null;
+      if (!rawItems) {
+        setMatchError('Expected an FM Cinema JSON backup file with saved titles.');
+        return;
+      }
+
+      const myMap = new Map<string, WatchlistEntry>();
+      for (const item of watchlistItems) {
+        myMap.set(keyFor(item.id, item.media_type), item);
+      }
+
+      const friendMap = new Map<string, WatchlistEntry>();
+      for (const raw of rawItems) {
+        if (!raw || typeof raw !== 'object') continue;
+        const r = raw as Record<string, unknown>;
+        if (typeof r.id !== 'number' || typeof r.title !== 'string') continue;
+        const mediaType: MediaType = r.media_type === 'tv' ? 'tv' : 'movie';
+        friendMap.set(keyFor(r.id, mediaType), {
+          id: Math.trunc(r.id),
+          media_type: mediaType,
+          title: r.title.slice(0, 200),
+          original_title: typeof r.original_title === 'string' ? r.original_title : r.title,
+          overview: '',
+          poster_path: typeof r.poster_path === 'string' && r.poster_path.startsWith('/') ? r.poster_path : null,
+          backdrop_path: typeof r.backdrop_path === 'string' && r.backdrop_path.startsWith('/') ? r.backdrop_path : null,
+          release_date: typeof r.release_date === 'string' ? r.release_date : '',
+          vote_average: typeof r.vote_average === 'number' ? r.vote_average : 0,
+          vote_count: typeof r.vote_count === 'number' ? r.vote_count : 0,
+          addedAt: '',
+          watched: Boolean(r.watched),
+          personalRating: typeof r.personalRating === 'number' ? r.personalRating : null,
+          note: '',
+          listIds: [],
+        });
+      }
+
+      if (friendMap.size === 0) {
+        setMatchError('No saved movies or TV shows found in that backup file.');
+        return;
+      }
+
+      const overlap: MatchItem[] = [];
+      for (const [k, fItem] of friendMap.entries()) {
+        const mine = myMap.get(k);
+        if (mine) {
+          overlap.push({
+            id: mine.id,
+            media_type: mine.media_type,
+            title: mine.title,
+            poster_path: mine.poster_path ?? fItem.poster_path,
+            backdrop_path: mine.backdrop_path ?? fItem.backdrop_path,
+            release_date: mine.release_date || fItem.release_date,
+            vote_average: mine.vote_average || fItem.vote_average,
+            vote_count: mine.vote_count || fItem.vote_count,
+            myWatched: mine.watched,
+            friendWatched: fItem.watched,
+            myRating: mine.personalRating,
+            friendRating: fItem.personalRating,
+          });
+        }
+      }
+
+      const minSize = Math.max(1, Math.min(myMap.size, friendMap.size));
+      const compat = Math.min(100, Math.round((overlap.length / minSize) * 100));
+
+      const mutualUnwatched = overlap.filter((x) => !x.myWatched || !x.friendWatched);
+      const sharedFavorites = overlap
+        .filter((x) => (x.myRating ?? 0) >= 7 || (x.friendRating ?? 0) >= 7 || x.vote_average >= 7.8)
+        .sort((a, b) => (b.myRating ?? b.vote_average) - (a.myRating ?? a.vote_average));
+
+      setMatchReport({
+        friendCount: friendMap.size,
+        overlapCount: overlap.length,
+        compatibilityPct: myMap.size === 0 ? 0 : compat,
+        mutualUnwatched,
+        sharedFavorites,
+      });
+    } catch {
+      setMatchError('Could not read that JSON file. Please pick a valid FM Cinema export.');
+    }
+  };
+
+  return (
+    <section className="mx-auto max-w-[1200px] space-y-8 px-5 py-10 pb-24 sm:px-8 md:pb-16 animate-cinema-in">
+      {/* Header + Export Taste Card */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--cinema-border)] pb-6">
+        <div>
+          <p className="font-data text-xs font-semibold uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+            Cinema Identity
+          </p>
+          <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+            {dna.persona}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--cinema-muted)]">{dna.personaSub}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleExportTasteCard}
+          disabled={exportingCard}
+          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--cinema-accent)] px-5 text-sm font-semibold text-[var(--cinema-accent-ink)] transition-colors hover:bg-[var(--cinema-accent-bright)] disabled:opacity-60"
+        >
+          <Download className="h-4 w-4" />
+          <span>{exportingCard ? 'Rendering...' : 'Download Taste Card (PNG)'}</span>
+        </button>
+      </div>
+
+      {/* Key DNA Stats */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-4">
+          <p className="text-xs text-[var(--cinema-faint)]">Saved Library</p>
+          <p className="font-data mt-1 text-2xl font-bold text-[var(--cinema-ink)]">
+            {watchlistItems.length}
+          </p>
+          <p className="font-data mt-0.5 text-[11px] text-[var(--cinema-muted)]">
+            {dna.movieCount} films · {dna.tvCount} TV
+          </p>
+        </div>
+        <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-4">
+          <p className="text-xs text-[var(--cinema-faint)]">Hours Watched</p>
+          <p className="font-data mt-1 text-2xl font-bold text-[var(--cinema-accent)]">
+            {dna.hoursWatched}h
+          </p>
+          <p className="font-data mt-0.5 text-[11px] text-[var(--cinema-muted)]">
+            {dna.watchedCount} done · {dna.totalEpisodes} eps
+          </p>
+        </div>
+        <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-4">
+          <p className="text-xs text-[var(--cinema-faint)]">Rating Style</p>
+          <p className="mt-1 text-lg font-bold text-[var(--cinema-ink)]">{dna.criticLabel}</p>
+          <p className="font-data mt-0.5 text-[11px] text-[var(--cinema-muted)]">
+            {dna.avgPersonal !== null
+              ? `Avg ${dna.avgPersonal.toFixed(1)} (${dna.ratingDelta !== null && dna.ratingDelta >= 0 ? '+' : ''}${dna.ratingDelta?.toFixed(1) ?? '0'})`
+              : 'Rate titles to unlock'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-4">
+          <p className="text-xs text-[var(--cinema-faint)]">Daily Streak</p>
+          <p className="font-data mt-1 flex items-center gap-1.5 text-2xl font-bold text-[var(--cinema-ink)]">
+            <Flame className="h-5 w-5 text-amber-400" />
+            <span>{dailyStreakCurrent}d</span>
+          </p>
+          <p className="font-data mt-0.5 text-[11px] text-[var(--cinema-muted)]">
+            Longest: {dailyStreakLongest}d
+          </p>
+        </div>
+        <div className="col-span-2 rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-4 sm:col-span-1">
+          <p className="text-xs text-[var(--cinema-faint)]">Badges Earned</p>
+          <p className="font-data mt-1 text-2xl font-bold text-[var(--cinema-accent)]">
+            {unlockedCount}/{badges.length}
+          </p>
+          <p className="font-data mt-0.5 text-[11px] text-[var(--cinema-muted)]">
+            {Math.round((unlockedCount / badges.length) * 100)}% complete
+          </p>
+        </div>
+      </div>
+
+      {/* Format Split + Genres + Decades */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Format Split & Standouts */}
+        <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
+          <h2 className="font-display text-base font-semibold text-[var(--cinema-ink)]">
+            Movies vs. TV Split
+          </h2>
+          <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+            <div
+              className="h-full bg-[var(--cinema-accent)] transition-all"
+              style={{ width: `${watchlistItems.length ? moviePct : 50}%` }}
+            />
+            <div
+              className="h-full bg-sky-400 transition-all"
+              style={{ width: `${watchlistItems.length ? 100 - moviePct : 50}%` }}
+            />
+          </div>
+          <div className="font-data mt-2.5 flex items-center justify-between text-xs text-[var(--cinema-muted)]">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--cinema-accent)]" />
+              Movies ({watchlistItems.length ? moviePct : 0}%)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+              TV ({watchlistItems.length ? 100 - moviePct : 0}%)
+            </span>
+          </div>
+
+          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--cinema-faint)]">
+            Standout Picks
+          </h3>
+          {dna.favorites.length === 0 ? (
+            <p className="mt-3 text-xs text-[var(--cinema-muted)]">
+              Save and rate movies or shows to highlight your favorites here.
+            </p>
+          ) : (
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {dna.favorites.map((item) => (
+                <button
+                  key={`${item.media_type}:${item.id}`}
+                  type="button"
+                  onClick={() => onOpenDetails(item.id, item.media_type)}
+                  className="group cursor-pointer overflow-hidden rounded-lg border border-[var(--cinema-border)] hover:border-[var(--cinema-accent)]"
+                  title={item.title}
+                >
+                  <SafeImage
+                    src={tmdbImageUrl(item.poster_path, 'w185')}
+                    alt={item.title}
+                    label={item.title}
+                    className="aspect-[2/3] w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Genre DNA */}
+        <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
+          <h2 className="font-display text-base font-semibold text-[var(--cinema-ink)]">
+            Genre DNA
+          </h2>
+          {dna.topGenres.length === 0 ? (
+            <p className="mt-4 text-xs text-[var(--cinema-muted)]">
+              Save titles or log diary entries to map your top genres.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {dna.topGenres.map(([genre, weight]) => (
+                <div key={genre} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[var(--cinema-ink)]">{genre}</span>
+                    <span className="font-data text-[var(--cinema-muted)]">
+                      {Math.round((weight / dna.topGenres.reduce((s, g) => s + g[1], 0)) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--cinema-accent)] transition-all"
+                      style={{ width: `${Math.max((weight / maxGenre) * 100, 10)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Preferred Decades */}
+        <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
+          <h2 className="font-display text-base font-semibold text-[var(--cinema-ink)]">
+            Era &amp; Decade Mix
+          </h2>
+          {dna.decades.length === 0 ? (
+            <p className="mt-4 text-xs text-[var(--cinema-muted)]">
+              Your release-decade timeline will appear once you save titles.
+            </p>
+          ) : (
+            <div className="mt-5 flex h-40 items-end gap-2.5">
+              {dna.decades.map(([label, count]) => (
+                <div key={label} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="font-data text-[11px] font-semibold text-[var(--cinema-ink)]">
+                    {count}
+                  </span>
+                  <div className="flex h-24 w-full items-end">
+                    <div
+                      className="w-full rounded-t-md bg-[var(--cinema-accent)]/85 transition-all"
+                      style={{ height: `${Math.max((count / maxDecade) * 100, 12)}%` }}
+                    />
+                  </div>
+                  <span className="font-data text-[10px] text-[var(--cinema-muted)]">{label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Achievement Badges */}
+      <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cinema-border)] pb-4">
+          <h2 className="font-display flex items-center gap-2 text-lg font-semibold text-[var(--cinema-ink)]">
+            <Award className="h-5 w-5 text-[var(--cinema-accent)]" />
+            <span>Achievement Badges</span>
+          </h2>
+          <span className="font-data text-xs font-medium text-[var(--cinema-muted)]">
+            {unlockedCount} of {badges.length} unlocked
+          </span>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {badges.map((badge) => {
+            const Icon = badge.icon;
+            const unlocked = badge.current >= badge.goal;
+            const pct = Math.min(100, Math.round((badge.current / badge.goal) * 100));
+            return (
+              <div
+                key={badge.id}
+                className={`rounded-xl border p-4 transition-colors ${
+                  unlocked
+                    ? 'border-[var(--cinema-accent)]/70 bg-[var(--cinema-accent-soft)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)]/60 opacity-80'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                        unlocked
+                          ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                          : 'bg-[var(--cinema-surface-hover)] text-[var(--cinema-faint)]'
+                      }`}
+                    >
+                      {unlocked ? <Icon className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[var(--cinema-ink)]">{badge.title}</p>
+                      <p className="mt-0.5 text-xs text-[var(--cinema-muted)]">{badge.description}</p>
+                    </div>
+                  </div>
+                  {unlocked && <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--cinema-accent)]" />}
+                </div>
+                <div className="mt-3 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+                    <div
+                      className={`h-full rounded-full ${
+                        unlocked ? 'bg-[var(--cinema-accent)]' : 'bg-[var(--cinema-faint)]/60'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="font-data text-[10px] text-[var(--cinema-muted)]">
+                    {Math.min(badge.current, badge.goal)}/{badge.goal}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Two-Person Watchlist Overlap & Match Finder */}
+      <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cinema-border)] pb-4">
+          <div>
+            <h2 className="font-display flex items-center gap-2 text-lg font-semibold text-[var(--cinema-ink)]">
+              <HeartHandshake className="h-5 w-5 text-[var(--cinema-accent)]" />
+              <span>Two-Person Watchlist Match Finder</span>
+            </h2>
+            <p className="mt-1 text-xs text-[var(--cinema-muted)]">
+              Upload a friend&apos;s exported FM Cinema JSON backup to discover shared favorites and
+              mutual picks for movie night.
+            </p>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleFriendUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-4 text-xs font-semibold text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+          >
+            <Upload className="h-4 w-4 text-[var(--cinema-accent)]" />
+            <span>Compare Friend&apos;s JSON</span>
+          </button>
+        </div>
+
+        {matchError && <p className="mt-4 text-xs font-medium text-red-400">{matchError}</p>}
+
+        {!matchReport ? (
+          <div className="mt-4 rounded-xl border border-dashed border-[var(--cinema-border)] bg-[var(--cinema-bg)]/50 px-5 py-8 text-center">
+            <p className="text-sm font-medium text-[var(--cinema-ink)]">No friend backup loaded yet</p>
+            <p className="mt-1 text-xs text-[var(--cinema-muted)]">
+              Tip: Ask a friend to click Export JSON in their Saved tab, then upload the file here —
+              comparison runs 100% locally in your browser.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-5 space-y-5">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4 text-center">
+                <p className="text-[11px] text-[var(--cinema-faint)]">Compatibility</p>
+                <p className="font-data mt-1 text-2xl font-bold text-[var(--cinema-accent)]">
+                  {matchReport.compatibilityPct}%
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4 text-center">
+                <p className="text-[11px] text-[var(--cinema-faint)]">Titles in Common</p>
+                <p className="font-data mt-1 text-2xl font-bold text-[var(--cinema-ink)]">
+                  {matchReport.overlapCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4 text-center">
+                <p className="text-[11px] text-[var(--cinema-faint)]">Friend&apos;s Library</p>
+                <p className="font-data mt-1 text-2xl font-bold text-[var(--cinema-ink)]">
+                  {matchReport.friendCount}
+                </p>
+              </div>
+            </div>
+
+            {matchReport.mutualUnwatched.length > 0 && (
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--cinema-faint)]">
+                    Mutual Watchlist Picks ({matchReport.mutualUnwatched.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSendMutualToWheel(
+                        matchReport.mutualUnwatched.slice(0, 12).map((m) => ({
+                          id: m.id,
+                          media_type: m.media_type,
+                          title: m.title,
+                          original_title: m.title,
+                          overview: '',
+                          poster_path: m.poster_path,
+                          backdrop_path: m.backdrop_path,
+                          release_date: m.release_date,
+                          vote_average: m.vote_average,
+                          vote_count: m.vote_count,
+                        }))
+                      )
+                    }
+                    className="cursor-pointer rounded-md bg-[var(--cinema-accent)] px-3 py-1 text-xs font-semibold text-[var(--cinema-accent-ink)] hover:bg-[var(--cinema-accent-bright)]"
+                  >
+                    Send Picks to Movie Night Wheel
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
+                  {matchReport.mutualUnwatched.slice(0, 12).map((item) => (
+                    <button
+                      key={`mu-${item.media_type}-${item.id}`}
+                      type="button"
+                      onClick={() => onOpenDetails(item.id, item.media_type)}
+                      className="group cursor-pointer text-left"
+                    >
+                      <div className="aspect-[2/3] overflow-hidden rounded-lg border border-[var(--cinema-border)] group-hover:border-[var(--cinema-accent)]">
+                        <SafeImage
+                          src={tmdbImageUrl(item.poster_path, 'w185')}
+                          alt={item.title}
+                          label={item.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <p className="mt-1 truncate text-xs font-medium text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
+                        {item.title}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {matchReport.overlapCount === 0 && (
+              <p className="text-xs text-[var(--cinema-muted)]">
+                No overlapping titles found yet — try exporting more picks or exploring trending
+                rows together!
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

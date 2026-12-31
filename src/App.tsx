@@ -13,6 +13,8 @@ import { useEpisodeTracker } from './hooks/useEpisodeTracker';
 import { useViewingDiary } from './hooks/useViewingDiary';
 import { useTierLists } from './hooks/useTierLists';
 import { useRecentSearches } from './hooks/useRecentSearches';
+import { useRecentlyViewed } from './hooks/useRecentlyViewed';
+import { useQuizStats } from './hooks/useQuizStats';
 import { useTheme } from './hooks/useTheme';
 import { parseTierParam, parseWheelParam } from './lib/format';
 import type { MoodPreset } from './lib/moods';
@@ -22,12 +24,14 @@ import { HeroCarousel } from './components/HeroCarousel';
 import { ContinueWatchingShelf } from './components/ContinueWatchingShelf';
 import { MoodPresetsBar } from './components/MoodPresetsBar';
 import { DiscoverFiltersBar } from './components/DiscoverFiltersBar';
-import { MovieRow } from './components/MovieRow';
-import { SearchOverlay } from './components/SearchOverlay';
+import { MovieRow, type CardBadgeMeta } from './components/MovieRow';
+import { SearchOverlay, type QuickCommand } from './components/SearchOverlay';
 import { MovieDetailModal } from './components/MovieDetailModal';
 import { PersonModal } from './components/PersonModal';
 import { DiaryView } from './components/DiaryView';
 import { TierListView } from './components/TierListView';
+import { QuizView } from './components/QuizView';
+import { ProfileView } from './components/ProfileView';
 import { CompareView } from './components/CompareView';
 import { MovieNightWheelView } from './components/MovieNightWheelView';
 import { SurprisePickerModal } from './components/SurprisePickerModal';
@@ -118,6 +122,8 @@ export function App() {
   const diary = useViewingDiary();
   const tierLists = useTierLists();
   const recentSearches = useRecentSearches();
+  const recentlyViewed = useRecentlyViewed();
+  const quizStats = useQuizStats();
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
   const currentFilters = activeTab === 'tv' ? tvFilters : movieFilters;
@@ -415,9 +421,11 @@ export function App() {
       '2': 'tv',
       '3': 'diary',
       '4': 'tiers',
-      '5': 'compare',
-      '6': 'wheel',
-      '7': 'watchlist',
+      '5': 'quiz',
+      '6': 'compare',
+      '7': 'wheel',
+      '8': 'watchlist',
+      '9': 'profile',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -556,6 +564,113 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const getCardMeta = useCallback(
+    (id: number, type: MediaType): CardBadgeMeta | null => {
+      const entry = watchlist.getEntry(id, type);
+      const episodesWatched = type === 'tv' ? episodeTracker.getShowWatchedCount(id) : 0;
+      if (!entry && episodesWatched === 0) return null;
+      return {
+        watched: Boolean(entry?.watched),
+        personalRating: entry?.personalRating ?? null,
+        episodesWatched,
+      };
+    },
+    [watchlist, episodeTracker]
+  );
+
+  const upcomingReleases = useMemo(() => {
+    const todayStr = diary.todayIso();
+    const savedFuture = watchlist.items.filter(
+      (item) => item.release_date && item.release_date >= todayStr
+    );
+    return [...upcoming, ...savedFuture];
+  }, [upcoming, watchlist.items, diary]);
+
+  const quickCommands: QuickCommand[] = useMemo(
+    () => [
+      {
+        id: 'go-profile',
+        label: 'Open Taste Profile & Badges',
+        hint: 'Cinema DNA, stats card PNG & friend match finder',
+        keywords: 'profile dna stats badges taste card match overlap friend',
+        shortcut: '9',
+        run: () => handleSelectTab('profile'),
+      },
+      {
+        id: 'go-quiz',
+        label: 'Play Cinema Trivia Quiz',
+        hint: 'Daily challenge, streak calendar & leaderboard',
+        keywords: 'quiz trivia game daily challenge streak leaderboard',
+        shortcut: '5',
+        run: () => handleSelectTab('quiz'),
+      },
+      {
+        id: 'toggle-theme',
+        label: theme === 'dark' ? 'Switch to Light Cinema Theme' : 'Switch to Dark Cinema Theme',
+        hint: 'Change appearance across the app',
+        keywords: 'theme light dark mode toggle appearance',
+        shortcut: 'T',
+        run: toggleTheme,
+      },
+      {
+        id: 'open-surprise',
+        label: 'Surprise Me Picker',
+        hint: 'Pick a random movie or show to watch tonight',
+        keywords: 'surprise random picker decide tonight',
+        run: () => setIsSurpriseOpen(true),
+      },
+      {
+        id: 'go-diary',
+        label: 'Open Viewing Diary',
+        hint: 'Calendar, upcoming releases & printable Year in Review',
+        keywords: 'diary calendar log review print pdf upcoming',
+        shortcut: '3',
+        run: () => handleSelectTab('diary'),
+      },
+      {
+        id: 'go-wheel',
+        label: 'Spin Movie Night Wheel',
+        hint: 'Settle group picks with the decision wheel',
+        keywords: 'wheel spin movie night decision',
+        shortcut: '7',
+        run: () => handleSelectTab('wheel'),
+      },
+      {
+        id: 'go-tiers',
+        label: 'Open Tier List Maker',
+        hint: 'Rank movies and TV shows across S–D tiers',
+        keywords: 'tier list rank export png',
+        shortcut: '4',
+        run: () => handleSelectTab('tiers'),
+      },
+      {
+        id: 'go-compare',
+        label: 'Compare Titles Side by Side',
+        hint: 'Inspect ratings, runtimes & cast together',
+        keywords: 'compare vs side by side',
+        shortcut: '6',
+        run: () => handleSelectTab('compare'),
+      },
+      {
+        id: 'go-saved',
+        label: 'Open Saved Watchlist',
+        hint: 'Manage lists, stats & JSON/CSV backups',
+        keywords: 'saved watchlist library backup export import',
+        shortcut: '8',
+        run: () => handleSelectTab('watchlist'),
+      },
+      {
+        id: 'open-shortcuts',
+        label: 'Show Keyboard Shortcuts',
+        hint: 'View all navigation and quiz hotkeys',
+        keywords: 'shortcuts keyboard help keys',
+        shortcut: '?',
+        run: () => setIsShortcutsOpen(true),
+      },
+    ],
+    [handleSelectTab, theme, toggleTheme]
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--cinema-bg)] text-[var(--cinema-ink)] transition-colors duration-200">
       <Navbar
@@ -586,6 +701,7 @@ export function App() {
                 episodeProgress: episodeTracker.progress,
                 diaryEntries: diary.entries,
                 tierLists: tierLists.lists,
+                quizStats: quizStats.stats,
               })
             }
             onExportCsv={watchlist.exportCsv}
@@ -594,10 +710,27 @@ export function App() {
                 onImportEpisodes: episodeTracker.importProgress,
                 onImportDiary: diary.importEntries,
                 onImportTierLists: tierLists.importTierLists,
+                onImportQuizStats: quizStats.importQuizStats,
               })
             }
             onSurpriseMe={() => setIsSurpriseOpen(true)}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'profile' ? (
+          <ProfileView
+            watchlistItems={watchlist.items}
+            lists={watchlist.lists}
+            diaryEntries={diary.entries}
+            episodeProgress={episodeTracker.progress}
+            tierLists={tierLists.lists}
+            quizStats={quizStats.stats}
+            dailyStreakCurrent={quizStats.dailyStreaks.current}
+            dailyStreakLongest={quizStats.dailyStreaks.longest}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onSendMutualToWheel={(items) => {
+              setWheelItems(items);
+              handleSelectTab('wheel');
+            }}
           />
         ) : activeTab === 'tiers' ? (
           <TierListView
@@ -619,10 +752,21 @@ export function App() {
             genres={movieGenres}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
+        ) : activeTab === 'quiz' ? (
+          <QuizView
+            stats={quizStats.stats}
+            dailyStreakCurrent={quizStats.dailyStreaks.current}
+            dailyStreakLongest={quizStats.dailyStreaks.longest}
+            onRecordGame={quizStats.recordGame}
+            onRecordDailyGame={quizStats.recordDailyGame}
+            onResetStats={quizStats.resetStats}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+          />
         ) : activeTab === 'diary' ? (
           <DiaryView
             entries={diary.entries}
             catalogPool={combinedCatalog}
+            upcomingReleases={upcomingReleases}
             onAddEntry={diary.addEntry}
             onRemoveEntry={diary.removeEntry}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
@@ -755,6 +899,7 @@ export function App() {
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      getCardMeta={getCardMeta}
                     />
                   )}
                 </div>
@@ -772,6 +917,7 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    getCardMeta={getCardMeta}
                   />
                   <MovieRow
                     title="Popular Series"
@@ -787,6 +933,7 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    getCardMeta={getCardMeta}
                   />
                   <MovieRow
                     title="Top Rated Series"
@@ -798,6 +945,7 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    getCardMeta={getCardMeta}
                   />
                 </>
               ) : (
@@ -812,6 +960,7 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    getCardMeta={getCardMeta}
                   />
                   {nowPlaying.length > 0 && (
                     <MovieRow
@@ -824,6 +973,7 @@ export function App() {
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      getCardMeta={getCardMeta}
                     />
                   )}
                   <MovieRow
@@ -840,6 +990,7 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    getCardMeta={getCardMeta}
                   />
                   {upcoming.length > 0 && (
                     <MovieRow
@@ -852,6 +1003,7 @@ export function App() {
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      getCardMeta={getCardMeta}
                     />
                   )}
                   {topRated.length > 0 && (
@@ -865,6 +1017,7 @@ export function App() {
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      getCardMeta={getCardMeta}
                     />
                   )}
                 </>
@@ -891,6 +1044,9 @@ export function App() {
         recentSearches={recentSearches.recent}
         onSaveSearch={recentSearches.addSearch}
         onClearRecent={recentSearches.clearRecent}
+        recentlyViewed={recentlyViewed.items}
+        onClearRecentlyViewed={recentlyViewed.clearViewed}
+        commands={quickCommands}
       />
 
       <MovieDetailModal
@@ -920,6 +1076,7 @@ export function App() {
         getSeasonWatchedCount={episodeTracker.getSeasonWatchedCount}
         getShowWatchedCount={episodeTracker.getShowWatchedCount}
         getNextEpisode={episodeTracker.getNextEpisode}
+        onMediaLoaded={recentlyViewed.recordView}
       />
 
       <PersonModal
