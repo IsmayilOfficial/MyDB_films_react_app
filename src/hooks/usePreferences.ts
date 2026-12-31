@@ -33,6 +33,9 @@ export interface AppPreferences {
   ratingScale: RatingScale;
   heroAutoPlayTrailer: boolean;
   spoilerFree: boolean;
+  showWatchedBadge: boolean;
+  showRatingBadge: boolean;
+  showEpisodeBadge: boolean;
   movieShelves: ShelfPreference[];
   tvShelves: ShelfPreference[];
 }
@@ -43,6 +46,9 @@ const DEFAULT_PREFS: AppPreferences = {
   ratingScale: '10',
   heroAutoPlayTrailer: false,
   spoilerFree: false,
+  showWatchedBadge: true,
+  showRatingBadge: true,
+  showEpisodeBadge: true,
   movieShelves: DEFAULT_MOVIE_SHELVES,
   tvShelves: DEFAULT_TV_SHELVES,
 };
@@ -85,12 +91,18 @@ function sanitizePreferences(raw: unknown): AppPreferences {
     p.ratingScale === '5' || p.ratingScale === '100' ? p.ratingScale : '10';
   const heroAutoPlayTrailer = Boolean(p.heroAutoPlayTrailer);
   const spoilerFree = Boolean(p.spoilerFree);
+  const showWatchedBadge = p.showWatchedBadge !== false;
+  const showRatingBadge = p.showRatingBadge !== false;
+  const showEpisodeBadge = p.showEpisodeBadge !== false;
   return {
     accent,
     density,
     ratingScale,
     heroAutoPlayTrailer,
     spoilerFree,
+    showWatchedBadge,
+    showRatingBadge,
+    showEpisodeBadge,
     movieShelves: mergeShelfDefaults(p.movieShelves, DEFAULT_MOVIE_SHELVES),
     tvShelves: mergeShelfDefaults(p.tvShelves, DEFAULT_TV_SHELVES),
   };
@@ -148,6 +160,18 @@ export function usePreferences() {
     setPrefs((prev) => ({ ...prev, spoilerFree: enabled }));
   }, []);
 
+  const setShowWatchedBadge = useCallback((enabled: boolean) => {
+    setPrefs((prev) => ({ ...prev, showWatchedBadge: enabled }));
+  }, []);
+
+  const setShowRatingBadge = useCallback((enabled: boolean) => {
+    setPrefs((prev) => ({ ...prev, showRatingBadge: enabled }));
+  }, []);
+
+  const setShowEpisodeBadge = useCallback((enabled: boolean) => {
+    setPrefs((prev) => ({ ...prev, showEpisodeBadge: enabled }));
+  }, []);
+
   const updateShelves = useCallback((mediaType: MediaType, next: ShelfPreference[]) => {
     setPrefs((prev) =>
       mediaType === 'tv' ? { ...prev, tvShelves: next } : { ...prev, movieShelves: next }
@@ -176,6 +200,9 @@ export function usePreferences() {
     ratingScale: prefs.ratingScale,
     heroAutoPlayTrailer: prefs.heroAutoPlayTrailer,
     spoilerFree: prefs.spoilerFree,
+    showWatchedBadge: prefs.showWatchedBadge,
+    showRatingBadge: prefs.showRatingBadge,
+    showEpisodeBadge: prefs.showEpisodeBadge,
     movieShelves: prefs.movieShelves,
     tvShelves: prefs.tvShelves,
     setAccent,
@@ -183,6 +210,9 @@ export function usePreferences() {
     setRatingScale,
     setHeroAutoPlayTrailer,
     setSpoilerFree,
+    setShowWatchedBadge,
+    setShowRatingBadge,
+    setShowEpisodeBadge,
     updateShelves,
     resetShelves,
     importPreferences,

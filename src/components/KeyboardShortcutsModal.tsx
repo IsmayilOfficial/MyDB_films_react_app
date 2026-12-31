@@ -41,6 +41,7 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['A'], action: 'Box Office & ROI Analytics' },
       { keys: ['G'], action: 'Cinema Bingo & Awards Ballot' },
       { keys: ['D'], action: 'Double-Feature Pairings' },
+      { keys: ['E'], action: 'Custom Film Festival Hub' },
       { keys: ['F'], action: 'What to Watch Mood Finder Wizard' },
     ],
   },

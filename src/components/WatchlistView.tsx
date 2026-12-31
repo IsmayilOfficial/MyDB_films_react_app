@@ -7,6 +7,7 @@ import {
   Compass,
   Download,
   Eye,
+  FileText,
   Image as ImageIcon,
   LayoutGrid,
   List,
@@ -14,6 +15,7 @@ import {
   Play,
   Plus,
   Printer,
+  Search,
   ShieldCheck,
   Shuffle,
   Sparkles,
@@ -29,6 +31,7 @@ import { extractTitlesFromCsv, matchCsvTitlesToCatalog } from '../lib/csvImport'
 import { exportWatchlistCollagePng } from '../lib/collageExport';
 import { formatTotalDuration } from '../lib/recommendations';
 import { SafeImage } from './SafeImage';
+import { DiscussionSheetModal } from './DiscussionSheetModal';
 
 interface WatchlistViewProps {
   items: WatchlistEntry[];
@@ -114,6 +117,8 @@ export function WatchlistView({
   const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [groupBy, setGroupBy] = useState<'none' | 'decade' | 'genre' | 'tag'>('none');
   const [showCleanup, setShowCleanup] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showClubSheet, setShowClubSheet] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('added');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [addingList, setAddingList] = useState(false);
@@ -198,7 +203,35 @@ export function WatchlistView({
     };
   }, [items, getShowWatchedCount]);
 
+  const similarMoodRecs = useMemo(() => {
+    if (trackerCatalog.length === 0 || items.length === 0) return [];
+    const savedKeys = new Set(items.map((i) => `${i.media_type}:${i.id}`));
+    const genreWeights = new Map<string, number>();
+    for (const item of items) {
+      const w = item.personalRating && item.personalRating >= 8 ? 3 : 1;
+      for (const g of item.genreNames ?? []) {
+        genreWeights.set(g, (genreWeights.get(g) ?? 0) + w);
+      }
+      const cat = catalogByKey.get(`${item.media_type}:${item.id}`);
+      for (const g of cat?.genres ?? []) {
+        genreWeights.set(g, (genreWeights.get(g) ?? 0) + 1);
+      }
+    }
+    if (genreWeights.size === 0) return [];
+    return trackerCatalog
+      .filter((c) => !savedKeys.has(`${c.media_type}:${c.id}`))
+      .map((c) => {
+        const matchedGenres = c.genres.filter((g) => genreWeights.has(g));
+        const score = matchedGenres.reduce((s, g) => s + (genreWeights.get(g) ?? 0), 0) + c.vote_average * 0.4;
+        return { item: c, matchedGenres, score };
+      })
+      .filter((x) => x.matchedGenres.length > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+  }, [trackerCatalog, items, catalogByKey]);
+
   const visibleItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     const filtered = items.filter((item) => {
       if (statusFilter === 'watched' && !item.watched) return false;
       if (statusFilter === 'unwatched' && item.watched) return false;
@@ -211,6 +244,21 @@ export function WatchlistView({
       if (selectedFranchise) {
         const col = catalogByKey.get(`${item.media_type}:${item.id}`)?.collection?.name;
         if (col !== selectedFranchise) return false;
+      }
+      if (q) {
+        const cat = catalogByKey.get(`${item.media_type}:${item.id}`);
+        const hay = [
+          item.title,
+          item.note,
+          item.favoriteQuote ?? '',
+          ...(item.tags ?? []),
+          ...(item.genreNames ?? []),
+          cat?.director ?? '',
+          cat?.collection?.name ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
       }
       return true;
     });
@@ -229,7 +277,7 @@ export function WatchlistView({
           return (b.addedAt || '').localeCompare(a.addedAt || '');
       }
     });
-  }, [items, statusFilter, selectedListId, selectedTag, selectedDirector, selectedFranchise, catalogByKey, sortBy]);
+  }, [items, statusFilter, selectedListId, selectedTag, selectedDirector, selectedFranchise, catalogByKey, searchQuery, sortBy]);
 
   const handleCreateList = (event: React.FormEvent) => {
     event.preventDefault();
@@ -623,24 +671,58 @@ export function WatchlistView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="font-data mr-1 text-[10px] font-bold uppercase tracking-wider text-[var(--cinema-faint)]">
-            Group by
-          </span>
-          {(['none', 'decade', 'genre', 'tag'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setGroupBy(mode)}
-              className={`h-7 cursor-pointer rounded-md border px-2.5 text-[11px] font-semibold capitalize transition-colors ${
-                groupBy === mode
-                  ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
-                  : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
-              }`}
-            >
-              {mode === 'none' ? 'Flat Grid' : mode}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--cinema-faint)]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Live search title, tag, director, quote, or note..."
+              aria-label="Search saved watchlist"
+              className="h-9 w-full rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] pl-9 pr-8 text-xs text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:border-[var(--cinema-accent)] focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear watchlist search"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--cinema-faint)] hover:text-[var(--cinema-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-data mr-1 text-[10px] font-bold uppercase tracking-wider text-[var(--cinema-faint)]">
+              Group by
+            </span>
+            {(['none', 'decade', 'genre', 'tag'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setGroupBy(mode)}
+                className={`h-7 cursor-pointer rounded-md border px-2.5 text-[11px] font-semibold capitalize transition-colors ${
+                  groupBy === mode
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                }`}
+              >
+                {mode === 'none' ? 'Flat Grid' : mode}
+              </button>
+            ))}
+            {visibleItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowClubSheet(true)}
+                className="ml-1 inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-2.5 text-[11px] font-semibold text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+              >
+                <FileText className="h-3 w-3 text-[var(--cinema-accent)]" />
+                <span>Club Sheet</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {showCleanup && (
@@ -1395,6 +1477,84 @@ export function WatchlistView({
             </ul>
           </div>
         </div>
+      )}
+
+      {/* Smart Similar-Mood Recommendations */}
+      {similarMoodRecs.length > 0 && (
+        <div className="mt-10 rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <p className="font-data text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+                Similar-Mood Picks
+              </p>
+              <h2 className="font-display text-lg font-bold text-[var(--cinema-ink)]">
+                Because You Saved These Vibes
+              </h2>
+            </div>
+            <span className="font-data text-xs text-[var(--cinema-muted)]">
+              Matched by genre &amp; ratings
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {similarMoodRecs.map(({ item, matchedGenres }) => (
+              <div
+                key={`rec-${item.media_type}:${item.id}`}
+                className="group flex flex-col rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-2 transition-colors hover:border-[var(--cinema-accent)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectMedia(item.id, item.media_type)}
+                  className="aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-lg bg-[var(--cinema-surface)]"
+                >
+                  <SafeImage
+                    src={tmdbImageUrl(item.poster_path, 'w342')}
+                    alt={item.title}
+                    label={item.title}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectMedia(item.id, item.media_type)}
+                  className="mt-2 truncate text-left text-xs font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)] cursor-pointer"
+                >
+                  {item.title}
+                </button>
+                <p className="font-data truncate text-[10px] text-[var(--cinema-muted)]">
+                  {matchedGenres.slice(0, 2).join(' · ')}
+                </p>
+                {onAddMany && (
+                  <button
+                    type="button"
+                    onClick={() => onAddMany([item])}
+                    className="mt-2 h-7 w-full cursor-pointer rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[10px] font-semibold text-[var(--cinema-accent)] hover:border-[var(--cinema-accent)]"
+                  >
+                    + Save to List
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Printable Movie Club Discussion Question Sheet */}
+      {showClubSheet && (
+        <DiscussionSheetModal
+          heading="Watchlist Movie Club Discussion Guide"
+          subtitle={`Generated from ${visibleItems.length} titles in your current Watchlist view`}
+          titles={visibleItems.slice(0, 6).map((m) => {
+            const cat = catalogByKey.get(`${m.media_type}:${m.id}`);
+            return {
+              id: m.id,
+              title: m.title,
+              release_date: m.release_date,
+              genres: m.genreNames ?? cat?.genres ?? [],
+              director: cat?.director ?? null,
+            };
+          })}
+          onClose={() => setShowClubSheet(false)}
+        />
       )}
     </section>
   );

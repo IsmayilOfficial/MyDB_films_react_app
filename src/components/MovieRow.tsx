@@ -38,6 +38,9 @@ interface MovieRowProps {
   onPlayRowTrailers?: (title: string, items: MovieSummary[]) => void;
   onRateMovie?: (movie: MovieSummary, rating: number | null) => void;
   ratingScale?: RatingScale;
+  showWatchedBadge?: boolean;
+  showRatingBadge?: boolean;
+  showEpisodeBadge?: boolean;
   getCardMeta?: (id: number, type: MediaType) => CardBadgeMeta | null;
   layout?: 'row' | 'grid';
   density?: CardDensity;
@@ -63,6 +66,9 @@ export function MovieRow({
   onPlayRowTrailers,
   onRateMovie,
   ratingScale = '10',
+  showWatchedBadge = true,
+  showRatingBadge = true,
+  showEpisodeBadge = true,
   getCardMeta,
   layout = 'row',
   density = 'comfortable',
@@ -190,9 +196,9 @@ export function MovieRow({
                   />
                 </button>
 
-                {meta && (meta.watched || meta.episodesWatched > 0) && (
+                {meta && ((showWatchedBadge && meta.watched) || (showEpisodeBadge && !meta.watched && meta.episodesWatched > 0)) && (
                   <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
-                    {meta.watched && (
+                    {showWatchedBadge && meta.watched && (
                       <span
                         title="Watched"
                         className="font-data inline-flex items-center gap-1 rounded-md border border-emerald-400/50 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400 backdrop-blur-md"
@@ -201,7 +207,7 @@ export function MovieRow({
                         <span>Watched</span>
                       </span>
                     )}
-                    {!meta.watched && meta.episodesWatched > 0 && (
+                    {showEpisodeBadge && !meta.watched && meta.episodesWatched > 0 && (
                       <span className="font-data inline-flex items-center rounded-md border border-sky-400/50 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 backdrop-blur-md">
                         {meta.episodesWatched} ep{meta.episodesWatched === 1 ? '' : 's'}
                       </span>
@@ -209,7 +215,7 @@ export function MovieRow({
                   </div>
                 )}
 
-                {meta?.personalRating !== null && meta?.personalRating !== undefined && (
+                {showRatingBadge && meta?.personalRating !== null && meta?.personalRating !== undefined && (
                   <div className="pointer-events-none absolute bottom-2.5 left-2.5">
                     <span className="font-data inline-flex items-center gap-1 rounded-md border border-[#A3E635]/60 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-[#A3E635] backdrop-blur-md">
                       <Star className="h-2.5 w-2.5 fill-current" />

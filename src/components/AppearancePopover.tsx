@@ -11,12 +11,18 @@ interface AppearancePopoverProps {
   ratingScale?: RatingScale;
   heroAutoPlayTrailer: boolean;
   spoilerFree?: boolean;
+  showWatchedBadge?: boolean;
+  showRatingBadge?: boolean;
+  showEpisodeBadge?: boolean;
   onToggleTheme: () => void;
   onChangeAccent: (accent: AccentColor) => void;
   onChangeDensity: (density: CardDensity) => void;
   onChangeRatingScale?: (scale: RatingScale) => void;
   onToggleHeroAutoPlay: () => void;
   onToggleSpoilerFree?: () => void;
+  onToggleWatchedBadge?: () => void;
+  onToggleRatingBadge?: () => void;
+  onToggleEpisodeBadge?: () => void;
 }
 
 export function AppearancePopover({
@@ -26,12 +32,18 @@ export function AppearancePopover({
   ratingScale = '10',
   heroAutoPlayTrailer,
   spoilerFree = false,
+  showWatchedBadge = true,
+  showRatingBadge = true,
+  showEpisodeBadge = true,
   onToggleTheme,
   onChangeAccent,
   onChangeDensity,
   onChangeRatingScale,
   onToggleHeroAutoPlay,
   onToggleSpoilerFree,
+  onToggleWatchedBadge,
+  onToggleRatingBadge,
+  onToggleEpisodeBadge,
 }: AppearancePopoverProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -201,6 +213,53 @@ export function AppearancePopover({
                 {spoilerFree ? 'ON' : 'OFF'}
               </span>
             </button>
+          )}
+
+          {(onToggleWatchedBadge || onToggleRatingBadge || onToggleEpisodeBadge) && (
+            <div className="border-t border-[var(--cinema-border)] pt-3">
+              <p className="mb-2 text-xs font-medium text-[var(--cinema-muted)]">Poster Badges</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {onToggleWatchedBadge && (
+                  <button
+                    type="button"
+                    onClick={onToggleWatchedBadge}
+                    className={`h-8 cursor-pointer rounded-lg border text-[11px] font-semibold transition-colors ${
+                      showWatchedBadge
+                        ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                        : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-faint)]'
+                    }`}
+                  >
+                    Watched
+                  </button>
+                )}
+                {onToggleRatingBadge && (
+                  <button
+                    type="button"
+                    onClick={onToggleRatingBadge}
+                    className={`h-8 cursor-pointer rounded-lg border text-[11px] font-semibold transition-colors ${
+                      showRatingBadge
+                        ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                        : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-faint)]'
+                    }`}
+                  >
+                    Rating
+                  </button>
+                )}
+                {onToggleEpisodeBadge && (
+                  <button
+                    type="button"
+                    onClick={onToggleEpisodeBadge}
+                    className={`h-8 cursor-pointer rounded-lg border text-[11px] font-semibold transition-colors ${
+                      showEpisodeBadge
+                        ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                        : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-faint)]'
+                    }`}
+                  >
+                    Episodes
+                  </button>
+                )}
+              </div>
+            </div>
           )}
         </div>
       )}

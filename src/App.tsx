@@ -23,6 +23,8 @@ import { useBracketHistory } from './hooks/useBracketHistory';
 import { useWatchPlanner } from './hooks/useWatchPlanner';
 import { useTopFour } from './hooks/useTopFour';
 import { useBingoAwards } from './hooks/useBingoAwards';
+import { useFestival } from './hooks/useFestival';
+import { useWatchGoals } from './hooks/useWatchGoals';
 import { useTheme } from './hooks/useTheme';
 import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
 import { computeSmartPicks } from './lib/recommendations';
@@ -60,6 +62,7 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { WrappedModal } from './components/WrappedModal';
 import { BingoAwardsView } from './components/BingoAwardsView';
 import { DoubleFeaturesView } from './components/DoubleFeaturesView';
+import { FestivalView } from './components/FestivalView';
 import { IntermissionTimerModal } from './components/IntermissionTimerModal';
 import { OnboardingModal, ONBOARDING_STORAGE_KEY } from './components/OnboardingModal';
 import { Footer } from './components/Footer';
@@ -177,6 +180,8 @@ export function App() {
   const planner = useWatchPlanner();
   const topFour = useTopFour();
   const bingoAwards = useBingoAwards();
+  const festival = useFestival();
+  const watchGoals = useWatchGoals();
 
   const accentHex = useMemo(
     () => ACCENT_OPTIONS.find((opt) => opt.id === preferences.accent)?.swatch ?? '#A3E635',
@@ -522,6 +527,8 @@ export function App() {
       G: 'bingo',
       d: 'pairings',
       D: 'pairings',
+      e: 'festival',
+      E: 'festival',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -1107,9 +1114,17 @@ export function App() {
         run: () => handleSelectTab('planner'),
       },
       {
+        id: 'go-festival',
+        label: 'Open Custom Film Festival Hub',
+        hint: 'Multi-day screening schedule, lineup PNG & Movie Club sheet',
+        keywords: 'festival schedule lineup poster png movie club discussion',
+        shortcut: 'E',
+        run: () => handleSelectTab('festival'),
+      },
+      {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Manage lists, tags, grouping, smart cleanup & v11 backups',
+        hint: 'Live search, mood picks, grouping, smart cleanup & v12 backups',
         keywords: 'saved watchlist library backup export import collage tags print cleanup',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
@@ -1164,11 +1179,17 @@ export function App() {
         ratingScale={preferences.ratingScale}
         heroAutoPlayTrailer={preferences.heroAutoPlayTrailer}
         spoilerFree={preferences.spoilerFree}
+        showWatchedBadge={preferences.showWatchedBadge}
+        showRatingBadge={preferences.showRatingBadge}
+        showEpisodeBadge={preferences.showEpisodeBadge}
         onChangeAccent={preferences.setAccent}
         onChangeDensity={preferences.setDensity}
         onChangeRatingScale={preferences.setRatingScale}
         onToggleHeroAutoPlay={() => preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)}
         onToggleSpoilerFree={() => preferences.setSpoilerFree(!preferences.spoilerFree)}
+        onToggleWatchedBadge={() => preferences.setShowWatchedBadge(!preferences.showWatchedBadge)}
+        onToggleRatingBadge={() => preferences.setShowRatingBadge(!preferences.showRatingBadge)}
+        onToggleEpisodeBadge={() => preferences.setShowEpisodeBadge(!preferences.showEpisodeBadge)}
         onOpenIntermission={() => setIsIntermissionOpen(true)}
         pinnedLists={watchlist.lists.filter((l) => l.pinned)}
         onSelectPinnedList={(id) => {
@@ -1205,8 +1226,10 @@ export function App() {
                 planner: planner.items,
                 topFour: topFour.byYear,
                 bingoAwards: bingoAwards.state,
+                festival: festival.state,
+                watchGoals: watchGoals.goals,
               });
-              showToast('Auto-saved v11 JSON backup downloaded.');
+              showToast('Auto-saved v12 JSON backup downloaded.');
             }}
             onExportCsv={() => {
               watchlist.exportCsv();
@@ -1225,6 +1248,8 @@ export function App() {
                 onImportPlanner: planner.importPlanner,
                 onImportTopFour: topFour.importTopFour,
                 onImportBingoAwards: bingoAwards.importBingoAwards,
+                onImportFestival: festival.importFestival,
+                onImportWatchGoals: watchGoals.importWatchGoals,
               });
               showToast(res.message);
               return res;
@@ -1346,6 +1371,23 @@ export function App() {
             }}
             onNotify={showToast}
           />
+        ) : activeTab === 'festival' ? (
+          <FestivalView
+            festivals={festival.festivals}
+            activeFestival={festival.activeFestival}
+            catalog={trackerCatalog}
+            watchlistItems={watchlist.items}
+            accentHex={accentHex}
+            onSelectFestival={festival.selectFestival}
+            onCreateFestival={festival.createFestival}
+            onDeleteFestival={festival.deleteFestival}
+            onUpdateMeta={festival.updateFestivalMeta}
+            onAddSlot={festival.addSlot}
+            onUpdateSlot={festival.updateSlot}
+            onRemoveSlot={festival.removeSlot}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onNotify={showToast}
+          />
         ) : activeTab === 'tracker' ? (
           <TrackerView
             catalog={trackerCatalog}
@@ -1404,6 +1446,9 @@ export function App() {
             onSetTopFourItem={topFour.setYearItem}
             onAutoFillTopFour={topFour.setYearAll}
             accentHex={accentHex}
+            watchGoals={watchGoals.goals}
+            onUpdateWatchGoals={watchGoals.updateGoals}
+            trackerCatalog={trackerCatalog}
           />
         ) : activeTab === 'tiers' ? (
           <TierListView
@@ -1612,6 +1657,9 @@ export function App() {
                       onAddToWheel={handleQuickAddToWheel}
                       onRateMovie={handleQuickRateMovie}
                       ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                       onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
                       density={preferences.density}
@@ -1642,6 +1690,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1667,6 +1718,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1696,6 +1750,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1721,6 +1778,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1749,6 +1809,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1774,6 +1837,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1799,6 +1865,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1828,6 +1897,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1853,6 +1925,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1878,6 +1953,9 @@ export function App() {
                           onAddToWheel={handleQuickAddToWheel}
                           onRateMovie={handleQuickRateMovie}
                           ratingScale={preferences.ratingScale}
+                      showWatchedBadge={preferences.showWatchedBadge}
+                      showRatingBadge={preferences.showRatingBadge}
+                      showEpisodeBadge={preferences.showEpisodeBadge}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />

@@ -295,6 +295,7 @@ export type ActiveTab =
   | 'planner'
   | 'challenges'
   | 'pairings'
+  | 'festival'
   | 'bingo'
   | 'tracker'
   | 'compare'

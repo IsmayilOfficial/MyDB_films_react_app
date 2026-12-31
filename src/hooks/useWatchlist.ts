@@ -432,10 +432,12 @@ export function useWatchlist() {
       planner?: unknown;
       topFour?: unknown;
       bingoAwards?: unknown;
+      festival?: unknown;
+      watchGoals?: unknown;
     }) => {
       const payload = JSON.stringify(
         {
-          version: 11,
+          version: 12,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
@@ -449,6 +451,8 @@ export function useWatchlist() {
           planner: extra?.planner ?? [],
           topFour: extra?.topFour ?? {},
           bingoAwards: extra?.bingoAwards ?? null,
+          festival: extra?.festival ?? null,
+          watchGoals: extra?.watchGoals ?? null,
         },
         null,
         2
@@ -511,6 +515,8 @@ export function useWatchlist() {
         onImportPlanner?: (raw: unknown) => number;
         onImportTopFour?: (raw: unknown) => number;
         onImportBingoAwards?: (raw: unknown) => number;
+        onImportFestival?: (raw: unknown) => number;
+        onImportWatchGoals?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -532,6 +538,8 @@ export function useWatchlist() {
           planner?: unknown;
           topFour?: unknown;
           bingoAwards?: unknown;
+          festival?: unknown;
+          watchGoals?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -550,7 +558,9 @@ export function useWatchlist() {
             parsed.brackets !== undefined ||
             parsed.planner !== undefined ||
             parsed.topFour !== undefined ||
-            parsed.bingoAwards !== undefined);
+            parsed.bingoAwards !== undefined ||
+            parsed.festival !== undefined ||
+            parsed.watchGoals !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -623,6 +633,12 @@ export function useWatchlist() {
         const importedBingoAwards = !Array.isArray(parsed)
           ? callbacks?.onImportBingoAwards?.(parsed.bingoAwards) ?? 0
           : 0;
+        const importedFestival = !Array.isArray(parsed)
+          ? callbacks?.onImportFestival?.(parsed.festival) ?? 0
+          : 0;
+        const importedWatchGoals = !Array.isArray(parsed)
+          ? callbacks?.onImportWatchGoals?.(parsed.watchGoals) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
@@ -636,7 +652,9 @@ export function useWatchlist() {
           importedBrackets === 0 &&
           importedPlanner === 0 &&
           importedTopFour === 0 &&
-          importedBingoAwards === 0
+          importedBingoAwards === 0 &&
+          importedFestival === 0 &&
+          importedWatchGoals === 0
         ) {
           return { ok: false, message: 'No valid backup data found in that file.' };
         }
@@ -652,6 +670,8 @@ export function useWatchlist() {
         if (importedPlanner > 0) parts.push(`${importedPlanner} planned`);
         if (importedTopFour > 0) parts.push(`${importedTopFour} Top 4 years`);
         if (importedBingoAwards > 0) parts.push('bingo & awards');
+        if (importedFestival > 0) parts.push(`${importedFestival} festivals`);
+        if (importedWatchGoals > 0) parts.push('watch goals');
         if (importedPrefs > 0) parts.push('appearance');
         if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };

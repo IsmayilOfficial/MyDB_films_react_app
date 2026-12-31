@@ -82,6 +82,9 @@ export function TrackerView({
   const [subTab, setSubTab] = useState<TrackerSubTab>('franchises');
   const [query, setQuery] = useState('');
   const [calcSource, setCalcSource] = useState<'watchlist' | 'all-movies' | 'all-tv' | string>('watchlist');
+  const [bingeShowId, setBingeShowId] = useState<string>('');
+  const [bingeEpsPerDay, setBingeEpsPerDay] = useState<number>(2);
+  const [bingeRuntimeOverride, setBingeRuntimeOverride] = useState<number>(45);
 
   const watchedKeySet = useMemo(() => {
     const set = new Set<string>(checkedKeys);
@@ -748,6 +751,145 @@ export function TrackerView({
               )}
             </div>
           </div>
+
+          {/* TV Series Binge Calculator with Finish Date */}
+          {(() => {
+            const tvShows = catalog.filter((c) => c.media_type === 'tv');
+            const selectedShow =
+              tvShows.find((s) => String(s.id) === bingeShowId) ?? tvShows[0] ?? null;
+            const totalEps = selectedShow ? Math.max(1, selectedShow.number_of_episodes || 10) : 10;
+            const watchedEps = selectedShow ? Math.min(totalEps, getShowWatchedCount(selectedShow.id)) : 0;
+            const remainingEps = Math.max(0, totalEps - watchedEps);
+            const avgMin = selectedShow?.runtime && selectedShow.runtime > 0 ? selectedShow.runtime : bingeRuntimeOverride;
+            const totalMins = remainingEps * avgMin;
+            const daysNeeded = remainingEps > 0 ? Math.ceil(remainingEps / Math.max(1, bingeEpsPerDay)) : 0;
+            const finish = new Date();
+            finish.setDate(finish.getDate() + daysNeeded);
+            const finishStr =
+              remainingEps === 0
+                ? 'Finished!'
+                : finish.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
+            return (
+              <div className="rounded-2xl border border-[var(--cinema-accent)]/40 bg-[var(--cinema-surface)] p-6 lg:col-span-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cinema-border)] pb-4">
+                  <div>
+                    <p className="font-data text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+                      TV Binge Planner
+                    </p>
+                    <h3 className="font-display text-xl font-bold text-[var(--cinema-ink)]">
+                      TV Series Binge Calculator
+                    </h3>
+                  </div>
+                  <span className="font-data text-xs text-[var(--cinema-muted)]">
+                    Pick any series to compute your exact finish date
+                  </span>
+                </div>
+
+                <div className="mt-5 grid gap-5 lg:grid-cols-[1.2fr_1.8fr]">
+                  <div className="space-y-4">
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-semibold text-[var(--cinema-ink)]">Series</span>
+                      <select
+                        value={selectedShow ? String(selectedShow.id) : ''}
+                        onChange={(e) => {
+                          setBingeShowId(e.target.value);
+                          const match = tvShows.find((s) => String(s.id) === e.target.value);
+                          if (match?.runtime && match.runtime > 0) setBingeRuntimeOverride(match.runtime);
+                        }}
+                        className="h-10 w-full cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3 text-sm text-[var(--cinema-ink)]"
+                      >
+                        {tvShows.length === 0 && <option value="">No TV series in catalog</option>}
+                        {tvShows.map((s) => (
+                          <option key={s.id} value={String(s.id)}>
+                            {s.title} ({s.number_of_episodes || 10} eps)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[var(--cinema-ink)]">Episodes per Day</span>
+                        <span className="font-data font-bold text-[var(--cinema-accent)]">
+                          {bingeEpsPerDay} ep{bingeEpsPerDay === 1 ? '' : 's'} / day
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={8}
+                        value={bingeEpsPerDay}
+                        onChange={(e) => setBingeEpsPerDay(Number(e.target.value))}
+                        className="h-2 w-full cursor-pointer accent-[var(--cinema-accent)]"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[var(--cinema-ink)]">Avg. Episode Runtime</span>
+                        <span className="font-data font-bold text-[var(--cinema-ink)]">{avgMin} min</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={20}
+                        max={90}
+                        step={5}
+                        value={bingeRuntimeOverride}
+                        onChange={(e) => setBingeRuntimeOverride(Number(e.target.value))}
+                        className="h-2 w-full cursor-pointer accent-[var(--cinema-accent)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4">
+                      <p className="text-[11px] text-[var(--cinema-muted)]">Remaining Eps</p>
+                      <p className="font-display mt-1 text-2xl font-bold text-[var(--cinema-ink)]">
+                        {remainingEps}
+                      </p>
+                      <p className="font-data text-[10px] text-[var(--cinema-faint)]">
+                        {watchedEps}/{totalEps} done
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4">
+                      <p className="text-[11px] text-[var(--cinema-muted)]">Watch Time</p>
+                      <p className="font-display mt-1 text-2xl font-bold text-[var(--cinema-ink)]">
+                        {formatTotalDuration(totalMins)}
+                      </p>
+                      <p className="font-data text-[10px] text-[var(--cinema-faint)]">
+                        {(bingeEpsPerDay * avgMin / 60).toFixed(1)}h / day
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4">
+                      <p className="text-[11px] text-[var(--cinema-muted)]">Days to Finish</p>
+                      <p className="font-display mt-1 text-2xl font-bold text-[var(--cinema-accent)]">
+                        {daysNeeded}
+                      </p>
+                      <p className="font-data text-[10px] text-[var(--cinema-faint)]">
+                        starting today
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4">
+                      <p className="text-[11px] text-[var(--cinema-muted)]">Finish Date</p>
+                      <p className="font-display mt-1 text-base font-bold text-[var(--cinema-ink)]">
+                        {finishStr}
+                      </p>
+                      {selectedShow && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenDetails(selectedShow.id, 'tv')}
+                          className="mt-1 cursor-pointer text-[10px] font-semibold text-[var(--cinema-accent)] hover:underline"
+                        >
+                          Track episodes →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </section>

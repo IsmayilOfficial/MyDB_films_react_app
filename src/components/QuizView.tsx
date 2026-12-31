@@ -24,6 +24,8 @@ import { PosterBlurGame } from './PosterBlurGame';
 import { TwoTruthsGame } from './TwoTruthsGame';
 import { SixDegreesGame } from './SixDegreesGame';
 import { QuoteGuessGame } from './QuoteGuessGame';
+import { EmojiPlotGame } from './EmojiPlotGame';
+import { TimelineOrderGame } from './TimelineOrderGame';
 
 export type QuizMode = 'mix' | 'year' | 'rating' | 'cast' | 'tagline';
 export type QuizDifficulty = 'casual' | 'cinephile';
@@ -402,7 +404,7 @@ export function QuizView({
   trackerCatalog = [],
   onNotify,
 }: QuizViewProps) {
-  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths' | 'six-degrees' | 'quote-guess'>('trivia');
+  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths' | 'six-degrees' | 'quote-guess' | 'emoji-plot' | 'timeline-order'>('trivia');
   const [pool, setPool] = useState<QuizPoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -729,10 +731,70 @@ export function QuizView({
           >
             Quote Guess
           </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('emoji-plot')}
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              gameKind === 'emoji-plot'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Emoji Plot
+          </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('timeline-order')}
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              gameKind === 'timeline-order'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Timeline Order
+          </button>
         </div>
       </div>
 
-      {gameKind === 'quote-guess' ? (
+      {gameKind === 'emoji-plot' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Emoji Decoding Game
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Emoji Plot Guess
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Crack the plot summary told strictly in emojis. Reveal hints only when you get stuck!
+            </p>
+          </div>
+          <EmojiPlotGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'timeline-order' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Chronology Challenge
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Timeline Ordering
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Sort four films or series from earliest release year to newest to build a perfect streak.
+            </p>
+          </div>
+          <TimelineOrderGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'quote-guess' ? (
         <div className="space-y-6 animate-cinema-in">
           <div className="border-b border-[var(--cinema-border)] pb-5">
             <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">

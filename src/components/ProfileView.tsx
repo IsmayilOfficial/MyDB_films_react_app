@@ -24,12 +24,16 @@ import type {
   MediaType,
   MovieSummary,
   TierList,
+  TrackerCatalogItem,
   WatchlistEntry,
 } from '../types/movie';
 import type { QuizStatsState } from '../hooks/useQuizStats';
 import type { TopFourByYear } from '../hooks/useTopFour';
+import type { WatchGoalsState } from '../hooks/useWatchGoals';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { exportRadarChartPng, type RadarAxis } from '../lib/bingoExport';
+import { exportWatchGoalBadgePng } from '../lib/festivalExport';
+import { ProgressRing } from './ProgressRing';
 import { SafeImage } from './SafeImage';
 
 interface ProfileViewProps {
@@ -48,6 +52,9 @@ interface ProfileViewProps {
   onSetTopFourItem?: (year: string, slotIdx: number, movie: MovieSummary | null) => void;
   onAutoFillTopFour?: (year: string, items: MovieSummary[]) => void;
   accentHex?: string;
+  watchGoals?: WatchGoalsState;
+  onUpdateWatchGoals?: (patch: Partial<WatchGoalsState>) => void;
+  trackerCatalog?: TrackerCatalogItem[];
 }
 
 interface BadgeDef {
@@ -119,6 +126,9 @@ export function ProfileView({
   onSetTopFourItem,
   onAutoFillTopFour,
   accentHex = '#A3E635',
+  watchGoals,
+  onUpdateWatchGoals,
+  trackerCatalog = [],
 }: ProfileViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
@@ -699,6 +709,104 @@ export function ProfileView({
           </p>
         </div>
       </div>
+
+      {/* Personal Annual Watch Goals with Progress Rings */}
+      {watchGoals && (() => {
+        const yearStr = String(watchGoals.year);
+        const moviesDone = Math.max(
+          watchlistItems.filter((i) => i.media_type === 'movie' && i.watched).length,
+          diaryEntries.filter((e) => e.media_type === 'movie' && e.watchedDate.startsWith(yearStr)).length
+        );
+        const catMap = new Map(trackerCatalog.map((c) => [`${c.media_type}:${c.id}`, c]));
+        const countriesSet = new Set<string>();
+        for (const w of watchlistItems) {
+          if (!w.watched) continue;
+          const cat = catMap.get(`${w.media_type}:${w.id}`);
+          for (const pc of cat?.production_countries ?? []) countriesSet.add(pc.iso_3166_1);
+        }
+        const metrics = [
+          { id: 'moviesTarget' as const, label: 'Movies', current: moviesDone, target: watchGoals.moviesTarget },
+          { id: 'episodesTarget' as const, label: 'TV Episodes', current: dna.totalEpisodes, target: watchGoals.episodesTarget },
+          { id: 'hoursTarget' as const, label: 'Watch Hours', current: Math.round(dna.hoursWatched), target: watchGoals.hoursTarget, suffix: 'h' },
+          { id: 'countriesTarget' as const, label: 'Countries', current: countriesSet.size, target: watchGoals.countriesTarget },
+        ];
+        const overallPct =
+          metrics.reduce((sum, m) => sum + Math.min(100, (m.current / Math.max(1, m.target)) * 100), 0) /
+          metrics.length;
+
+        return (
+          <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cinema-border)] pb-4">
+              <div>
+                <p className="font-data text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+                  Annual Targets · {watchGoals.year}
+                </p>
+                <h2 className="font-display text-lg font-semibold text-[var(--cinema-ink)]">
+                  Personal Watch Goals
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  exportWatchGoalBadgePng({
+                    year: watchGoals.year,
+                    metrics,
+                    overallPct,
+                    accentHex,
+                  })
+                }
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--cinema-accent)] px-3.5 text-xs font-semibold text-[var(--cinema-accent-ink)] hover:bg-[var(--cinema-accent-bright)]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Goal Badge PNG</span>
+              </button>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {metrics.map((m) => {
+                const pct = Math.min(100, (m.current / Math.max(1, m.target)) * 100);
+                return (
+                  <div
+                    key={m.id}
+                    className="flex flex-col items-center rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-4 text-center"
+                  >
+                    <ProgressRing percent={pct} size={78} strokeWidth={7} />
+                    <p className="mt-3 text-sm font-semibold text-[var(--cinema-ink)]">{m.label}</p>
+                    <p className="font-data text-xs text-[var(--cinema-muted)]">
+                      {m.current}{m.suffix ?? ''} / {m.target}{m.suffix ?? ''}
+                    </p>
+                    {onUpdateWatchGoals && (
+                      <div className="mt-2.5 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateWatchGoals({ [m.id]: Math.max(1, m.target - (m.id === 'hoursTarget' || m.id === 'episodesTarget' ? 10 : 5)) })
+                          }
+                          className="h-6 w-6 cursor-pointer rounded border border-[var(--cinema-border)] text-xs text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+                          aria-label={`Decrease ${m.label} goal`}
+                        >
+                          −
+                        </button>
+                        <span className="font-data text-[10px] text-[var(--cinema-faint)]">goal</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateWatchGoals({ [m.id]: m.target + (m.id === 'hoursTarget' || m.id === 'episodesTarget' ? 10 : 5) })
+                          }
+                          className="h-6 w-6 cursor-pointer rounded border border-[var(--cinema-border)] text-xs text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+                          aria-label={`Increase ${m.label} goal`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Format Split + Genres + Decades */}
       <div className="grid gap-6 lg:grid-cols-3">

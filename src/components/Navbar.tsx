@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   BarChart3,
   Bookmark,
   BookOpen,
@@ -44,11 +45,17 @@ interface NavbarProps {
   ratingScale?: RatingScale;
   heroAutoPlayTrailer?: boolean;
   spoilerFree?: boolean;
+  showWatchedBadge?: boolean;
+  showRatingBadge?: boolean;
+  showEpisodeBadge?: boolean;
   onChangeAccent?: (accent: AccentColor) => void;
   onChangeDensity?: (density: CardDensity) => void;
   onChangeRatingScale?: (scale: RatingScale) => void;
   onToggleHeroAutoPlay?: () => void;
   onToggleSpoilerFree?: () => void;
+  onToggleWatchedBadge?: () => void;
+  onToggleRatingBadge?: () => void;
+  onToggleEpisodeBadge?: () => void;
   onOpenMoodFinder?: () => void;
   onOpenIntermission?: () => void;
   pinnedLists?: CustomList[];
@@ -65,7 +72,8 @@ interface DropdownItem {
 }
 
 const LIBRARY_ITEMS: DropdownItem[] = [
-  { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
+  { id: 'watchlist', label: 'Saved Watchlist', description: 'Live search, mood picks & club sheets', icon: Bookmark },
+  { id: 'festival', label: 'Film Festival Hub', description: 'Custom schedules, poster PNG & guides', icon: Award },
   { id: 'passport', label: 'World Passport', description: 'Interactive map & country stamps', icon: Globe },
   { id: 'analytics', label: 'Box Office Analytics', description: 'Budgets, ROI multiples & scatter plots', icon: BarChart3 },
   { id: 'planner', label: 'Watch Planner', description: 'Weekly schedule, .ics & double features', icon: CalendarClock },
@@ -101,11 +109,17 @@ export function Navbar({
   ratingScale = '10',
   heroAutoPlayTrailer = false,
   spoilerFree = false,
+  showWatchedBadge = true,
+  showRatingBadge = true,
+  showEpisodeBadge = true,
   onChangeAccent,
   onChangeDensity,
   onChangeRatingScale,
   onToggleHeroAutoPlay,
   onToggleSpoilerFree,
+  onToggleWatchedBadge,
+  onToggleRatingBadge,
+  onToggleEpisodeBadge,
   onOpenMoodFinder,
   onOpenIntermission,
   pinnedLists = [],
@@ -340,12 +354,18 @@ export function Navbar({
               ratingScale={ratingScale}
               heroAutoPlayTrailer={heroAutoPlayTrailer}
               spoilerFree={spoilerFree}
+              showWatchedBadge={showWatchedBadge}
+              showRatingBadge={showRatingBadge}
+              showEpisodeBadge={showEpisodeBadge}
               onToggleTheme={onToggleTheme}
               onChangeAccent={onChangeAccent}
               onChangeDensity={onChangeDensity}
               onChangeRatingScale={onChangeRatingScale}
               onToggleHeroAutoPlay={onToggleHeroAutoPlay}
               onToggleSpoilerFree={onToggleSpoilerFree}
+              onToggleWatchedBadge={onToggleWatchedBadge}
+              onToggleRatingBadge={onToggleRatingBadge}
+              onToggleEpisodeBadge={onToggleEpisodeBadge}
             />
           ) : (
             <button

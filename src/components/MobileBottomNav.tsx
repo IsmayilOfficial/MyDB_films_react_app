@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Award,
   BarChart3,
   Bookmark,
   BookOpen,
@@ -37,6 +38,7 @@ interface MobileBottomNavProps {
 }
 
 const MORE_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof Flag }> = [
+  { id: 'festival', label: 'Film Festival', icon: Award },
   { id: 'bingo', label: 'Bingo & Awards', icon: Grid3x3 },
   { id: 'pairings', label: 'Double Features', icon: Film },
   { id: 'passport', label: 'World Passport', icon: Globe },
