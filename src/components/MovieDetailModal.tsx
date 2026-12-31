@@ -21,6 +21,7 @@ import type {
   MediaType,
   MovieDetail,
   MovieSummary,
+  SeasonSummary,
   WatchlistEntry,
   WatchProvider,
 } from '../types/movie';
@@ -37,6 +38,7 @@ import {
   tmdbImageUrl,
 } from '../lib/format';
 import { SafeImage } from './SafeImage';
+import { SeasonEpisodeGuide } from './SeasonEpisodeGuide';
 
 interface MovieDetailModalProps {
   movieId: number | null;
@@ -58,6 +60,20 @@ interface MovieDetailModalProps {
   onSetPersonalRating: (movie: MovieSummary | MovieDetail, rating: number | null) => void;
   onSetNote: (movie: MovieSummary | MovieDetail, note: string) => void;
   onToggleMovieInList: (movie: MovieSummary | MovieDetail, listId: string) => void;
+  isEpisodeWatched: (tvId: number, seasonNumber: number, episodeNumber: number) => boolean;
+  onToggleEpisode: (tvId: number, seasonNumber: number, episodeNumber: number) => void;
+  onMarkSeason: (
+    tvId: number,
+    seasonNumber: number,
+    episodeNumbers: number[],
+    watched: boolean
+  ) => void;
+  getSeasonWatchedCount: (tvId: number, seasonNumber: number) => number;
+  getShowWatchedCount: (tvId: number) => number;
+  getNextEpisode: (
+    tvId: number,
+    seasons: SeasonSummary[]
+  ) => { seasonNumber: number; episodeNumber: number } | null;
 }
 
 function ProviderStrip({ label, providers }: { label: string; providers: WatchProvider[] }) {
@@ -106,6 +122,12 @@ export function MovieDetailModal({
   onSetPersonalRating,
   onSetNote,
   onToggleMovieInList,
+  isEpisodeWatched,
+  onToggleEpisode,
+  onMarkSeason,
+  getSeasonWatchedCount,
+  getShowWatchedCount,
+  getNextEpisode,
 }: MovieDetailModalProps) {
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -652,6 +674,26 @@ export function MovieDetailModal({
                     </p>
                   )}
                 </div>
+
+                {movie.media_type === 'tv' && (movie.seasons?.length ?? 0) > 0 && (
+                  <SeasonEpisodeGuide
+                    tvId={movie.id}
+                    tvTitle={movie.title}
+                    seasons={movie.seasons ?? []}
+                    totalEpisodes={movie.number_of_episodes}
+                    isEpisodeWatched={isEpisodeWatched}
+                    onToggleEpisode={onToggleEpisode}
+                    onMarkSeason={onMarkSeason}
+                    getSeasonWatchedCount={getSeasonWatchedCount}
+                    getShowWatchedCount={getShowWatchedCount}
+                    getNextEpisode={getNextEpisode}
+                    onEnsureTracked={() => {
+                      if (!isSaved(movie.id, 'tv')) {
+                        onToggleWatchlist(movie);
+                      }
+                    }}
+                  />
+                )}
 
                 {(movie.backdrops?.length ?? 0) > 0 && (
                   <div className="mt-6 border-b border-[var(--cinema-border)] pb-6">

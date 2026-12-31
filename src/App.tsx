@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type {
   ActiveTab,
@@ -9,17 +9,22 @@ import type {
   MovieSummary,
 } from './types/movie';
 import { useWatchlist } from './hooks/useWatchlist';
+import { useEpisodeTracker } from './hooks/useEpisodeTracker';
 import { useRecentSearches } from './hooks/useRecentSearches';
 import { useTheme } from './hooks/useTheme';
+import { parseWheelParam } from './lib/format';
+import type { MoodPreset } from './lib/moods';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { HeroCarousel } from './components/HeroCarousel';
+import { MoodPresetsBar } from './components/MoodPresetsBar';
 import { DiscoverFiltersBar } from './components/DiscoverFiltersBar';
 import { MovieRow } from './components/MovieRow';
 import { SearchOverlay } from './components/SearchOverlay';
 import { MovieDetailModal } from './components/MovieDetailModal';
 import { PersonModal } from './components/PersonModal';
 import { CompareView } from './components/CompareView';
+import { MovieNightWheelView } from './components/MovieNightWheelView';
 import { SurprisePickerModal } from './components/SurprisePickerModal';
 import { WatchlistView } from './components/WatchlistView';
 import { Footer } from './components/Footer';
@@ -88,6 +93,8 @@ export function App() {
 
   const [movieFilters, setMovieFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
   const [tvFilters, setTvFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
+  const [movieMoodId, setMovieMoodId] = useState<string | null>(null);
+  const [tvMoodId, setTvMoodId] = useState<string | null>(null);
   const [filteredResults, setFilteredResults] = useState<MovieSummary[]>([]);
   const [filterPage, setFilterPage] = useState(1);
   const [filterHasMore, setFilterHasMore] = useState(false);
@@ -95,13 +102,18 @@ export function App() {
   const [filterLoadingMore, setFilterLoadingMore] = useState(false);
 
   const [compareSlots, setCompareSlots] = useState<[CompareRef | null, CompareRef | null]>([null, null]);
+  const [wheelItems, setWheelItems] = useState<MovieSummary[]>([]);
+  const wheelSeededRef = useRef(false);
 
   const watchlist = useWatchlist();
+  const episodeTracker = useEpisodeTracker();
   const recentSearches = useRecentSearches();
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
   const currentFilters = activeTab === 'tv' ? tvFilters : movieFilters;
   const setCurrentFilters = activeTab === 'tv' ? setTvFilters : setMovieFilters;
+  const currentMoodId = activeTab === 'tv' ? tvMoodId : movieMoodId;
+  const setCurrentMoodId = activeTab === 'tv' ? setTvMoodId : setMovieMoodId;
 
   const hasActiveFilters = useMemo(
     () =>
@@ -122,16 +134,38 @@ export function App() {
     }
   }, [region]);
 
-  // Read ?movie=<id> or ?tv=<id> deep-link on initial load
+  // Read ?movie=<id>, ?tv=<id>, or ?wheel=... deep-link on initial load
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const tvParam = params.get('tv');
       const movieParam = params.get('movie');
+      const wheelParam = params.get('wheel');
       if (tvParam && /^\d{1,10}$/.test(tvParam)) {
         setSelectedMedia({ id: Number(tvParam), type: 'tv' });
       } else if (movieParam && /^\d{1,10}$/.test(movieParam)) {
         setSelectedMedia({ id: Number(movieParam), type: 'movie' });
+      }
+
+      const refs = parseWheelParam(wheelParam);
+      if (refs.length > 0) {
+        setActiveTab('wheel');
+        Promise.all(
+          refs.map(async (ref) => {
+            const ep = ref.media_type === 'tv' ? `/api/tv/${ref.id}` : `/api/movies/${ref.id}`;
+            const res = await fetch(ep);
+            if (!res.ok) return null;
+            const data = (await res.json()) as { movie?: MovieDetail };
+            return data.movie ? ({ ...data.movie, media_type: ref.media_type } as MovieSummary) : null;
+          })
+        )
+          .then((loaded) => {
+            const valid = loaded.filter((x): x is MovieSummary => x !== null);
+            if (valid.length > 0) setWheelItems(valid);
+          })
+          .catch(() => {
+            // Ignore failed wheel hydration
+          });
       }
     } catch {
       // ignore
@@ -368,12 +402,44 @@ export function App() {
     setSelectedPersonId(null);
     if (type === 'tv') {
       setActiveTab('tv');
+      setTvMoodId(null);
       setTvFilters({ ...DEFAULT_FILTERS, genre: String(genreId) });
     } else {
       setActiveTab('discover');
+      setMovieMoodId(null);
       setMovieFilters({ ...DEFAULT_FILTERS, genre: String(genreId) });
     }
     window.scrollTo({ top: 480, behavior: 'smooth' });
+  }, []);
+
+  const handleSelectMood = useCallback(
+    (preset: MoodPreset | null) => {
+      if (!preset) {
+        setCurrentMoodId(null);
+        setCurrentFilters(DEFAULT_FILTERS);
+        return;
+      }
+      setCurrentMoodId(preset.id);
+      setCurrentFilters(preset.filters);
+    },
+    [setCurrentMoodId, setCurrentFilters]
+  );
+
+  const handleAddWheelItem = useCallback((movie: MovieSummary) => {
+    const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+    setWheelItems((prev) => {
+      if (prev.length >= 12) return prev;
+      if (prev.some((i) => i.id === movie.id && (i.media_type === 'tv' ? 'tv' : 'movie') === type)) {
+        return prev;
+      }
+      return [...prev, { ...movie, media_type: type }];
+    });
+  }, []);
+
+  const handleRemoveWheelItem = useCallback((id: number, type: MediaType) => {
+    setWheelItems((prev) =>
+      prev.filter((i) => !(i.id === id && (i.media_type === 'tv' ? 'tv' : 'movie') === type))
+    );
   }, []);
 
   const isCompared = useCallback(
@@ -408,6 +474,16 @@ export function App() {
     return [...map.values()];
   }, [trending, popular, topRated, nowPlaying, tvTrending, tvPopular]);
 
+  // Seed wheel with 6 diverse picks once catalog loads (if not loaded from a shared link)
+  useEffect(() => {
+    if (wheelSeededRef.current || combinedCatalog.length < 6) return;
+    wheelSeededRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get('wheel')) {
+      setWheelItems(combinedCatalog.slice(0, 6));
+    }
+  }, [combinedCatalog]);
+
   const handleSelectTab = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -441,6 +517,17 @@ export function App() {
             onExportCsv={watchlist.exportCsv}
             onImportJson={watchlist.importJson}
             onSurpriseMe={() => setIsSurpriseOpen(true)}
+            getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'wheel' ? (
+          <MovieNightWheelView
+            items={wheelItems}
+            catalogPool={combinedCatalog}
+            watchlistItems={watchlist.items}
+            onAddItem={handleAddWheelItem}
+            onRemoveItem={handleRemoveWheelItem}
+            onSetItems={setWheelItems}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
         ) : activeTab === 'compare' ? (
           <CompareView
@@ -490,12 +577,24 @@ export function App() {
               </div>
             )}
 
+            <MoodPresetsBar
+              mediaType={currentMediaType}
+              activeMoodId={currentMoodId}
+              onSelectMood={handleSelectMood}
+            />
+
             <DiscoverFiltersBar
               mediaType={currentMediaType}
               genres={activeTab === 'tv' ? tvGenres : movieGenres}
               filters={currentFilters}
-              onChange={setCurrentFilters}
-              onReset={() => setCurrentFilters(DEFAULT_FILTERS)}
+              onChange={(next) => {
+                setCurrentMoodId(null);
+                setCurrentFilters(next);
+              }}
+              onReset={() => {
+                setCurrentMoodId(null);
+                setCurrentFilters(DEFAULT_FILTERS);
+              }}
               hasActiveFilters={hasActiveFilters}
             />
 
@@ -515,7 +614,10 @@ export function App() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => setCurrentFilters(DEFAULT_FILTERS)}
+                          onClick={() => {
+                            setCurrentMoodId(null);
+                            setCurrentFilters(DEFAULT_FILTERS);
+                          }}
                           className="mt-4 h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
                         >
                           Clear Filters
@@ -661,7 +763,6 @@ export function App() {
       <MobileBottomNav
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
-        onOpenSearch={() => setIsSearchOpen(true)}
         watchlistCount={watchlist.items.length}
       />
 
@@ -696,6 +797,12 @@ export function App() {
         onSetPersonalRating={watchlist.setPersonalRating}
         onSetNote={watchlist.setNote}
         onToggleMovieInList={watchlist.toggleMovieInList}
+        isEpisodeWatched={episodeTracker.isEpisodeWatched}
+        onToggleEpisode={episodeTracker.toggleEpisode}
+        onMarkSeason={episodeTracker.markSeason}
+        getSeasonWatchedCount={episodeTracker.getSeasonWatchedCount}
+        getShowWatchedCount={episodeTracker.getShowWatchedCount}
+        getNextEpisode={episodeTracker.getNextEpisode}
       />
 
       <PersonModal

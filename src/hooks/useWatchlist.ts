@@ -31,6 +31,7 @@ function normalizeSummary(movie: MovieSummary | MovieDetail): {
   vote_average: number;
   vote_count: number;
   runtime?: number;
+  totalEpisodes?: number;
   genreNames?: string[];
 } {
   const detail = movie as Partial<MovieDetail>;
@@ -46,6 +47,10 @@ function normalizeSummary(movie: MovieSummary | MovieDetail): {
     vote_average: movie.vote_average,
     vote_count: movie.vote_count,
     runtime: typeof detail.runtime === 'number' && detail.runtime > 0 ? detail.runtime : undefined,
+    totalEpisodes:
+      typeof detail.number_of_episodes === 'number' && detail.number_of_episodes > 0
+        ? detail.number_of_episodes
+        : undefined,
     genreNames: Array.isArray(detail.genres) ? detail.genres.map((g) => g.name) : undefined,
   };
 }
@@ -80,6 +85,10 @@ function sanitizeEntry(raw: unknown): WatchlistEntry | null {
     vote_average: typeof item.vote_average === 'number' && Number.isFinite(item.vote_average) ? item.vote_average : 0,
     vote_count: typeof item.vote_count === 'number' && Number.isFinite(item.vote_count) ? item.vote_count : 0,
     runtime: typeof item.runtime === 'number' && item.runtime > 0 ? Math.min(item.runtime, 2000) : undefined,
+    totalEpisodes:
+      typeof item.totalEpisodes === 'number' && item.totalEpisodes > 0
+        ? Math.min(Math.trunc(item.totalEpisodes), 5000)
+        : undefined,
     genreNames: Array.isArray(item.genreNames)
       ? item.genreNames.filter((g): g is string => typeof g === 'string').slice(0, 8)
       : undefined,
@@ -190,6 +199,7 @@ export function useWatchlist() {
         const merged: WatchlistEntry = {
           ...existing,
           runtime: enriched.runtime ?? existing.runtime,
+          totalEpisodes: enriched.totalEpisodes ?? existing.totalEpisodes,
           genreNames: enriched.genreNames && enriched.genreNames.length > 0 ? enriched.genreNames : existing.genreNames,
         };
         const nextItems = [...prev.items];

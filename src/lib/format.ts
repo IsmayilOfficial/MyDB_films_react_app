@@ -93,8 +93,48 @@ export function buildMediaShareUrl(mediaId: number, mediaType: 'movie' | 'tv' = 
   const url = new URL(window.location.href);
   url.searchParams.delete('movie');
   url.searchParams.delete('tv');
+  url.searchParams.delete('wheel');
   url.searchParams.set(mediaType, String(mediaId));
   return url.toString();
+}
+
+export interface WheelRef {
+  id: number;
+  media_type: 'movie' | 'tv';
+}
+
+export function buildWheelShareUrl(refs: WheelRef[]): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('movie');
+  url.searchParams.delete('tv');
+  const encoded = refs
+    .slice(0, 12)
+    .map((r) => `${r.media_type === 'tv' ? 't' : 'm'}:${Math.trunc(r.id)}`)
+    .join(',');
+  if (encoded) {
+    url.searchParams.set('wheel', encoded);
+  } else {
+    url.searchParams.delete('wheel');
+  }
+  return url.toString();
+}
+
+export function parseWheelParam(raw: string | null): WheelRef[] {
+  if (!raw || raw.length > 240) return [];
+  const seen = new Set<string>();
+  const refs: WheelRef[] = [];
+  for (const token of raw.split(',')) {
+    const match = /^(m|t):(\d{1,10})$/.exec(token.trim());
+    if (!match) continue;
+    const media_type: 'movie' | 'tv' = match[1] === 't' ? 'tv' : 'movie';
+    const id = Number(match[2]);
+    const key = `${media_type}:${id}`;
+    if (seen.has(key) || id <= 0) continue;
+    seen.add(key);
+    refs.push({ id, media_type });
+    if (refs.length >= 12) break;
+  }
+  return refs;
 }
 
 export function escapeCsvCell(value: unknown): string {

@@ -83,6 +83,27 @@ interface CollectionRef {
   backdrop_path: string | null;
 }
 
+interface SeasonSummary {
+  season_number: number;
+  name: string;
+  episode_count: number;
+  air_date: string;
+  poster_path: string | null;
+  overview: string;
+}
+
+interface EpisodeItem {
+  id: number;
+  episode_number: number;
+  season_number: number;
+  name: string;
+  overview: string;
+  air_date: string;
+  runtime: number;
+  vote_average: number;
+  still_path: string | null;
+}
+
 interface MediaRecord {
   id: number;
   media_type: 'movie' | 'tv';
@@ -298,6 +319,78 @@ function localRecommendations(media: MediaRecord) {
   return [...direct, ...shared].slice(0, 8).map((m) => toSummary(m, media.media_type));
 }
 
+function buildCatalogSeasons(media: MediaRecord): SeasonSummary[] {
+  if (media.media_type !== 'tv') return [];
+  const totalSeasons = Math.max(1, Math.min(media.number_of_seasons ?? 1, 20));
+  const totalEpisodes = Math.max(totalSeasons, media.number_of_episodes ?? totalSeasons * 8);
+  const basePerSeason = Math.floor(totalEpisodes / totalSeasons);
+  let remainder = totalEpisodes % totalSeasons;
+  const startYear = media.release_date ? Number(media.release_date.slice(0, 4)) : 2025;
+
+  const seasons: SeasonSummary[] = [];
+  for (let s = 1; s <= totalSeasons; s++) {
+    const epCount = basePerSeason + (remainder > 0 ? 1 : 0);
+    if (remainder > 0) remainder -= 1;
+    const airDate =
+      s === 1 && media.release_date
+        ? media.release_date
+        : `${Number.isFinite(startYear) ? startYear + (s - 1) : 2025}-01-15`;
+    seasons.push({
+      season_number: s,
+      name: `Season ${s}`,
+      episode_count: epCount,
+      air_date: airDate,
+      poster_path: media.poster_path,
+      overview:
+        s === 1
+          ? media.overview || `Opening season of ${media.title}.`
+          : `Season ${s} of ${media.title}, featuring ${epCount} episodes.`,
+    });
+  }
+  return seasons;
+}
+
+function buildCatalogSeasonDetail(media: MediaRecord, seasonNumber: number) {
+  const seasons = buildCatalogSeasons(media);
+  const season = seasons.find((s) => s.season_number === seasonNumber);
+  if (!season) return null;
+
+  const baseDate = Date.parse(season.air_date || '2025-01-15');
+  const startMs = Number.isFinite(baseDate) ? baseDate : Date.parse('2025-01-15');
+  const backdrops = media.backdrops ?? [];
+  const epRuntime = media.runtime > 0 ? media.runtime : 45;
+
+  const episodes: EpisodeItem[] = Array.from({ length: season.episode_count }, (_, idx) => {
+    const epNum = idx + 1;
+    const airIso = new Date(startMs + idx * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const still =
+      backdrops.length > 0
+        ? backdrops[idx % backdrops.length].file_path
+        : media.backdrop_path;
+    return {
+      id: media.id * 10000 + seasonNumber * 100 + epNum,
+      episode_number: epNum,
+      season_number: seasonNumber,
+      name: `Episode ${epNum}`,
+      overview: `Chapter ${epNum} of ${media.title} — ${season.name}. Connect TMDB_API_KEY in server secrets for full episode synopses and titles.`,
+      air_date: airIso,
+      runtime: epRuntime,
+      vote_average: media.vote_average,
+      still_path: still,
+    };
+  });
+
+  return {
+    season_number: season.season_number,
+    name: season.name,
+    overview: season.overview,
+    air_date: season.air_date,
+    poster_path: season.poster_path,
+    episode_count: season.episode_count,
+    episodes,
+  };
+}
+
 function formatCatalogDetail(media: MediaRecord, region: string) {
   const providersByRegion = media.providersByRegion ?? {};
   const selectedProviders =
@@ -315,6 +408,7 @@ function formatCatalogDetail(media: MediaRecord, region: string) {
     reviews: media.reviews ?? [],
     collection: media.collection ?? null,
     director_id: media.director_id ?? null,
+    seasons: media.media_type === 'tv' ? buildCatalogSeasons(media) : undefined,
   };
 }
 
@@ -418,6 +512,20 @@ function normalizeLiveDetail(data: Record<string, unknown>, mediaType: 'movie' |
     vote_count: typeof data.vote_count === 'number' ? data.vote_count : 0,
     number_of_seasons: mediaType === 'tv' ? Number(data.number_of_seasons || 0) : undefined,
     number_of_episodes: mediaType === 'tv' ? Number(data.number_of_episodes || 0) : undefined,
+    seasons:
+      mediaType === 'tv' && Array.isArray(data.seasons)
+        ? (data.seasons as Array<Record<string, unknown>>)
+            .filter((s) => Number(s.season_number) > 0)
+            .slice(0, 40)
+            .map((s) => ({
+              season_number: Number(s.season_number),
+              name: String(s.name || `Season ${Number(s.season_number)}`),
+              episode_count: Number(s.episode_count || 0),
+              air_date: typeof s.air_date === 'string' ? s.air_date : '',
+              poster_path: typeof s.poster_path === 'string' ? s.poster_path : null,
+              overview: String(s.overview || ''),
+            }))
+        : undefined,
     status: typeof data.status === 'string' ? data.status : undefined,
     networks:
       mediaType === 'tv' && Array.isArray(data.networks)
@@ -946,6 +1054,71 @@ async function startServer() {
         return res.status(404).json({ error: 'TV show not found.' });
       }
       return res.status(502).json({ error: 'Unable to load TV show details right now.' });
+    }
+  });
+
+  app.get('/api/tv/:id/season/:seasonNumber', async (req: Request, res: Response) => {
+    const rawId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    const rawSeason = typeof req.params.seasonNumber === 'string' ? req.params.seasonNumber.trim() : '';
+    if (!/^\d{1,10}$/.test(rawId) || !/^\d{1,2}$/.test(rawSeason)) {
+      return res.status(400).json({ error: 'Invalid TV show or season number.' });
+    }
+    const numericId = Number(rawId);
+    const seasonNumber = Number(rawSeason);
+    if (seasonNumber < 1 || seasonNumber > 50) {
+      return res.status(400).json({ error: 'Season number out of range.' });
+    }
+
+    try {
+      if (!getTmdbKey()) {
+        const local = tvById.get(numericId);
+        if (!local) {
+          return res.status(404).json({ error: 'TV show not found in the starter catalog.' });
+        }
+        const detail = buildCatalogSeasonDetail(local, seasonNumber);
+        if (!detail) {
+          return res.status(404).json({ error: 'Season not found.' });
+        }
+        return res.json({ source: 'catalog', season: detail });
+      }
+      const data = await fetchTmdb(`/tv/${numericId}/season/${seasonNumber}`);
+      const rawEpisodes = Array.isArray(data.episodes) ? data.episodes : [];
+      const episodes: EpisodeItem[] = rawEpisodes.slice(0, 100).map((ep: Record<string, unknown>) => ({
+        id: Number(ep.id || 0),
+        episode_number: Number(ep.episode_number || 0),
+        season_number: Number(ep.season_number || seasonNumber),
+        name: String(ep.name || `Episode ${Number(ep.episode_number || 0)}`),
+        overview: String(ep.overview || ''),
+        air_date: typeof ep.air_date === 'string' ? ep.air_date : '',
+        runtime: typeof ep.runtime === 'number' ? ep.runtime : 0,
+        vote_average: typeof ep.vote_average === 'number' ? ep.vote_average : 0,
+        still_path: typeof ep.still_path === 'string' ? ep.still_path : null,
+      }));
+      return res.json({
+        source: 'live',
+        season: {
+          season_number: Number(data.season_number || seasonNumber),
+          name: String(data.name || `Season ${seasonNumber}`),
+          overview: String(data.overview || ''),
+          air_date: typeof data.air_date === 'string' ? data.air_date : '',
+          poster_path: typeof data.poster_path === 'string' ? data.poster_path : null,
+          episode_count: episodes.length,
+          episodes,
+        },
+      });
+    } catch (error) {
+      const status = (error as Error & { status?: number }).status;
+      const local = tvById.get(numericId);
+      if (local) {
+        const detail = buildCatalogSeasonDetail(local, seasonNumber);
+        if (detail) {
+          return res.json({ source: 'catalog', season: detail });
+        }
+      }
+      if (status === 404) {
+        return res.status(404).json({ error: 'Season not found.' });
+      }
+      return res.status(502).json({ error: 'Unable to load season episodes right now.' });
     }
   });
 

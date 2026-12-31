@@ -86,6 +86,37 @@ export interface MovieSummary {
   vote_count: number;
 }
 
+export interface SeasonSummary {
+  season_number: number;
+  name: string;
+  episode_count: number;
+  air_date: string;
+  poster_path: string | null;
+  overview: string;
+}
+
+export interface EpisodeItem {
+  id: number;
+  episode_number: number;
+  season_number: number;
+  name: string;
+  overview: string;
+  air_date: string;
+  runtime: number;
+  vote_average: number;
+  still_path: string | null;
+}
+
+export interface SeasonDetail {
+  season_number: number;
+  name: string;
+  overview: string;
+  air_date: string;
+  poster_path: string | null;
+  episode_count: number;
+  episodes: EpisodeItem[];
+}
+
 export interface MovieDetail extends MovieSummary {
   media_type: MediaType;
   tagline: string;
@@ -95,6 +126,7 @@ export interface MovieDetail extends MovieSummary {
   budget: number;
   number_of_seasons?: number;
   number_of_episodes?: number;
+  seasons?: SeasonSummary[];
   status?: string;
   networks?: ProductionCompany[];
   genres: Genre[];
@@ -139,6 +171,7 @@ export interface PersonDetail {
 export interface WatchlistEntry extends MovieSummary {
   media_type: MediaType;
   runtime?: number;
+  totalEpisodes?: number;
   genreNames?: string[];
   addedAt: string;
   watched: boolean;
@@ -159,4 +192,4 @@ export interface DiscoverFilters {
   sort: 'popularity.desc' | 'vote_average.desc' | 'release_date.desc' | 'revenue.desc';
 }
 
-export type ActiveTab = 'discover' | 'tv' | 'compare' | 'watchlist';
+export type ActiveTab = 'discover' | 'tv' | 'compare' | 'wheel' | 'watchlist';

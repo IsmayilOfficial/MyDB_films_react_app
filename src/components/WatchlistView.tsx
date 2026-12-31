@@ -29,6 +29,7 @@ interface WatchlistViewProps {
   onExportCsv: () => void;
   onImportJson: (file: File) => Promise<{ ok: boolean; message: string }>;
   onSurpriseMe: () => void;
+  getShowWatchedCount: (tvId: number) => number;
 }
 
 type StatusFilter = 'all' | 'unwatched' | 'watched';
@@ -48,6 +49,7 @@ export function WatchlistView({
   onExportCsv,
   onImportJson,
   onSurpriseMe,
+  getShowWatchedCount,
 }: WatchlistViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -77,15 +79,21 @@ export function WatchlistView({
       .slice(0, 2)
       .map(([name]) => name);
 
+    const totalTrackedEpsWatched = items.reduce(
+      (sum, item) => sum + (item.media_type === 'tv' ? getShowWatchedCount(item.id) : 0),
+      0
+    );
+
     return {
       total: items.length,
       watched: watchedItems.length,
       unwatched: items.length - watchedItems.length,
       hoursWatched: Math.round((totalMinutes / 60) * 10) / 10,
+      totalTrackedEpsWatched,
       avgPersonal,
       topGenres,
     };
-  }, [items]);
+  }, [items, getShowWatchedCount]);
 
   const visibleItems = useMemo(() => {
     const filtered = items.filter((item) => {
@@ -204,9 +212,15 @@ export function WatchlistView({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[var(--cinema-faint)]">Watched Hours</dt>
+            <dt className="text-xs text-[var(--cinema-faint)]">
+              {stats.totalTrackedEpsWatched > 0 ? 'Hours / Episodes' : 'Watched Hours'}
+            </dt>
             <dd className="font-data mt-1 text-2xl font-semibold text-[var(--cinema-ink)]">
-              {stats.hoursWatched > 0 ? `${stats.hoursWatched}h` : `${stats.watched} done`}
+              {stats.totalTrackedEpsWatched > 0
+                ? `${stats.hoursWatched > 0 ? `${stats.hoursWatched}h · ` : ''}${stats.totalTrackedEpsWatched} ep`
+                : stats.hoursWatched > 0
+                ? `${stats.hoursWatched}h`
+                : `${stats.watched} done`}
             </dd>
           </div>
           <div>
@@ -402,6 +416,9 @@ export function WatchlistView({
         <div className="divide-y divide-[var(--cinema-border)] overflow-hidden rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)]">
           {visibleItems.map((movie) => {
             const mediaType: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+            const watchedEps = mediaType === 'tv' ? getShowWatchedCount(movie.id) : 0;
+            const totalEps = mediaType === 'tv' ? movie.totalEpisodes ?? 0 : 0;
+            const epPct = totalEps > 0 ? Math.min(100, Math.round((watchedEps / totalEps) * 100)) : 0;
             return (
               <div key={`${mediaType}-${movie.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-[var(--cinema-surface-hover)]">
                 <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="h-14 w-10 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
@@ -413,8 +430,17 @@ export function WatchlistView({
                     {mediaType === 'tv' ? 'TV' : 'Movie'} · {formatYear(movie.release_date) || '—'}
                     {movie.vote_average > 0 ? ` · ${movie.vote_average.toFixed(1)}` : ''}
                     {movie.personalRating !== null ? ` · Mine: ${movie.personalRating}` : ''}
-                    {movie.watched ? ' · Watched' : ''}
+                    {mediaType === 'tv' && watchedEps > 0
+                      ? ` · ${watchedEps}${totalEps > 0 ? `/${totalEps}` : ''} eps`
+                      : movie.watched
+                      ? ' · Watched'
+                      : ''}
                   </p>
+                  {mediaType === 'tv' && watchedEps > 0 && totalEps > 0 && (
+                    <div className="mt-1.5 h-1.5 max-w-[180px] overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+                      <div className="h-full rounded-full bg-[var(--cinema-accent)]" style={{ width: `${epPct}%` }} />
+                    </div>
+                  )}
                   {movie.note && <p className="mt-0.5 truncate text-xs text-[var(--cinema-faint)]">{movie.note}</p>}
                 </button>
                 <button
@@ -447,6 +473,9 @@ export function WatchlistView({
             const mediaType: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
             const year = formatYear(movie.release_date);
             const tmdbRating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
+            const watchedEps = mediaType === 'tv' ? getShowWatchedCount(movie.id) : 0;
+            const totalEps = mediaType === 'tv' ? movie.totalEpisodes ?? 0 : 0;
+            const epPct = totalEps > 0 ? Math.min(100, Math.round((watchedEps / totalEps) * 100)) : 0;
             return (
               <article key={`${mediaType}-${movie.id}`} className="group flex flex-col">
                 <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] group-hover:border-[var(--cinema-accent)]/60">
@@ -475,6 +504,11 @@ export function WatchlistView({
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
+                  {mediaType === 'tv' && watchedEps > 0 && totalEps > 0 && (
+                    <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/70">
+                      <div className="h-full bg-[#A3E635] transition-all duration-300" style={{ width: `${epPct}%` }} />
+                    </div>
+                  )}
                 </div>
                 <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="mt-3 block cursor-pointer text-left">
                   <h3 className="truncate text-[15px] font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
@@ -484,6 +518,11 @@ export function WatchlistView({
                     <span>{mediaType === 'tv' ? 'TV' : 'Movie'}</span>
                     {year && <span>· {year}</span>}
                     {tmdbRating && <span>· {tmdbRating}</span>}
+                    {mediaType === 'tv' && watchedEps > 0 && (
+                      <span className="text-[var(--cinema-accent)]">
+                        · {watchedEps}{totalEps > 0 ? `/${totalEps}` : ''} eps
+                      </span>
+                    )}
                     {movie.personalRating !== null && <span className="text-[var(--cinema-accent)]">· Mine: {movie.personalRating}</span>}
                   </p>
                   {movie.note && <p className="mt-1 line-clamp-1 text-xs text-[var(--cinema-faint)]">{movie.note}</p>}

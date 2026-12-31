@@ -16,6 +16,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'discover', label: 'Discover' },
   { id: 'tv', label: 'TV Shows' },
   { id: 'compare', label: 'Compare' },
+  { id: 'wheel', label: 'Movie Night' },
   { id: 'watchlist', label: 'Watchlist' },
 ];
 

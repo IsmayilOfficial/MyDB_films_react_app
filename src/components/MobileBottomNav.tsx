@@ -1,17 +1,15 @@
-import { Bookmark, Columns2, Film, Search, Tv } from 'lucide-react';
+import { Bookmark, Columns2, Disc3, Film, Tv } from 'lucide-react';
 import type { ActiveTab } from '../types/movie';
 
 interface MobileBottomNavProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
-  onOpenSearch: () => void;
   watchlistCount: number;
 }
 
 export function MobileBottomNav({
   activeTab,
   onSelectTab,
-  onOpenSearch,
   watchlistCount,
 }: MobileBottomNavProps) {
   const navBtn = (tab: ActiveTab, label: string, Icon: typeof Film) => {
@@ -41,16 +39,9 @@ export function MobileBottomNav({
     >
       {navBtn('discover', 'Movies', Film)}
       {navBtn('tv', 'TV', Tv)}
+      {navBtn('wheel', 'Wheel', Disc3)}
       {navBtn('compare', 'Compare', Columns2)}
       {navBtn('watchlist', 'Saved', Bookmark)}
-      <button
-        type="button"
-        onClick={onOpenSearch}
-        className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium text-[var(--cinema-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--cinema-accent)]"
-      >
-        <Search className="h-5 w-5" strokeWidth={1.8} />
-        <span>Search</span>
-      </button>
     </nav>
   );
 }
