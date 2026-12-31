@@ -35,6 +35,17 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['C'], action: 'Franchises & Directors Tracker' },
       { keys: ['B'], action: 'Cinema Bracket Cup' },
       { keys: ['P'], action: 'Weekly Watch Planner' },
+      { keys: ['N'], action: 'Quotes & Notes Journal' },
+      { keys: ['L'], action: 'Cinema Timeline Explorer' },
+      { keys: ['F'], action: 'What to Watch Mood Finder Wizard' },
+    ],
+  },
+  {
+    title: 'Poster Grid Navigation',
+    items: [
+      { keys: ['J', 'K'], action: 'Jump to next or previous poster card' },
+      { keys: ['S'], action: 'Save focused card to Watchlist' },
+      { keys: ['Enter'], action: 'Open details for focused poster card' },
     ],
   },
   {

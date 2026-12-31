@@ -15,6 +15,8 @@ import {
   Play,
   Quote,
   Share2,
+  SlidersHorizontal,
+  Ticket,
   X,
 } from 'lucide-react';
 import type { AddDiaryPayload } from '../hooks/useViewingDiary';
@@ -24,6 +26,7 @@ import type {
   MediaType,
   MovieDetail,
   MovieSummary,
+  RatingRubric,
   SeasonSummary,
   WatchlistEntry,
   WatchProvider,
@@ -43,6 +46,27 @@ import {
 import { SafeImage } from './SafeImage';
 import { SeasonEpisodeGuide } from './SeasonEpisodeGuide';
 import { QuoteCardModal } from './QuoteCardModal';
+import { TicketModal } from './TicketModal';
+
+const DEFAULT_RUBRIC: RatingRubric = {
+  story: 8,
+  acting: 8,
+  visuals: 8,
+  sound: 8,
+  rewatchability: 7,
+};
+
+const RUBRIC_FIELDS: Array<{ key: keyof RatingRubric; label: string }> = [
+  { key: 'story', label: 'Story' },
+  { key: 'acting', label: 'Acting' },
+  { key: 'visuals', label: 'Visuals' },
+  { key: 'sound', label: 'Sound' },
+  { key: 'rewatchability', label: 'Rewatchability' },
+];
+
+function computeRubricAvg(r: RatingRubric): number {
+  return Math.round(((r.story + r.acting + r.visuals + r.sound + r.rewatchability) / 5) * 10) / 10;
+}
 
 interface MovieDetailModalProps {
   movieId: number | null;
@@ -62,6 +86,11 @@ interface MovieDetailModalProps {
   onToggleWatchlist: (movie: MovieSummary | MovieDetail) => void;
   onSetWatched: (movie: MovieSummary | MovieDetail, watched: boolean) => void;
   onSetPersonalRating: (movie: MovieSummary | MovieDetail, rating: number | null) => void;
+  onSetRatingRubric?: (
+    movie: MovieSummary | MovieDetail,
+    rubric: RatingRubric | undefined,
+    applyAvgAsRating?: boolean
+  ) => void;
   onSetNote: (
     movie: MovieSummary | MovieDetail,
     note: string,
@@ -132,6 +161,7 @@ export function MovieDetailModal({
   onToggleWatchlist,
   onSetWatched,
   onSetPersonalRating,
+  onSetRatingRubric,
   onSetNote,
   onLogDiary,
   onToggleMovieInList,
@@ -160,6 +190,9 @@ export function MovieDetailModal({
   const [quoteDraft, setQuoteDraft] = useState('');
   const [showNoteEditor, setShowNoteEditor] = useState(false);
   const [showQuoteCard, setShowQuoteCard] = useState(false);
+  const [showTicketModal, setShowTicketModal] = useState(false);
+  const [showRubricEditor, setShowRubricEditor] = useState(false);
+  const [rubricDraft, setRubricDraft] = useState<RatingRubric>(DEFAULT_RUBRIC);
   const [showDiaryLogger, setShowDiaryLogger] = useState(false);
   const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [diaryRewatch, setDiaryRewatch] = useState(false);
@@ -171,7 +204,8 @@ export function MovieDetailModal({
     setNoteDraft(entry?.note ?? '');
     setNoteSpoilerDraft(Boolean(entry?.noteIsSpoiler));
     setQuoteDraft(entry?.favoriteQuote ?? '');
-  }, [movie?.id, movie?.media_type, entry?.note, entry?.noteIsSpoiler, entry?.favoriteQuote]);
+    setRubricDraft(entry?.ratingRubric ?? DEFAULT_RUBRIC);
+  }, [movie?.id, movie?.media_type, entry?.note, entry?.noteIsSpoiler, entry?.favoriteQuote, entry?.ratingRubric]);
 
   useEffect(() => {
     if (movieId === null) {
@@ -626,11 +660,33 @@ export function MovieDetailModal({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
+                    {onSetRatingRubric && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowRubricEditor((prev) => !prev);
+                          setShowNoteEditor(false);
+                          setShowDiaryLogger(false);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)]"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                        <span>
+                          {entry?.ratingRubric
+                            ? `Rubric ${computeRubricAvg(entry.ratingRubric).toFixed(1)}`
+                            : showRubricEditor
+                            ? 'Hide Rubric'
+                            : 'Score Rubric'}
+                        </span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
                         setShowDiaryLogger((prev) => !prev);
                         setShowNoteEditor(false);
+                        setShowRubricEditor(false);
                       }}
                       className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)]"
                     >
@@ -643,6 +699,7 @@ export function MovieDetailModal({
                       onClick={() => {
                         setShowNoteEditor((prev) => !prev);
                         setShowDiaryLogger(false);
+                        setShowRubricEditor(false);
                       }}
                       className="cursor-pointer text-xs font-medium text-[var(--cinema-accent)] hover:underline"
                     >
@@ -657,8 +714,107 @@ export function MovieDetailModal({
                       <Share2 className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
                       <span>Share Card</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowTicketModal(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)]"
+                    >
+                      <Ticket className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                      <span>Ticket PNG</span>
+                    </button>
                   </div>
                 </div>
+
+                {showRubricEditor && onSetRatingRubric && (
+                  <div className="mt-4 space-y-4 rounded-xl border border-[var(--cinema-accent)]/40 bg-[var(--cinema-bg)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-display text-sm font-bold text-[var(--cinema-ink)]">
+                          5-Part Rating Rubric
+                        </h4>
+                        <p className="text-xs text-[var(--cinema-muted)]">
+                          Score each craft pillar from 1 to 10.
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[var(--cinema-accent)]/40 bg-[var(--cinema-accent-soft)] px-3 py-1.5 text-right">
+                        <p className="font-data text-[10px] uppercase tracking-wider text-[var(--cinema-accent)]">
+                          Rubric Avg
+                        </p>
+                        <p className="font-data text-base font-bold text-[var(--cinema-ink)]">
+                          {computeRubricAvg(rubricDraft).toFixed(1)} / 10
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {RUBRIC_FIELDS.map(({ key, label }) => (
+                        <label key={key} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-[var(--cinema-ink)]">{label}</span>
+                            <span className="font-data font-semibold text-[var(--cinema-accent)]">
+                              {rubricDraft[key]} / 10
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={1}
+                            max={10}
+                            step={1}
+                            value={rubricDraft[key]}
+                            onChange={(e) =>
+                              setRubricDraft((prev) => ({
+                                ...prev,
+                                [key]: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full cursor-pointer accent-[var(--cinema-accent)]"
+                          />
+                        </label>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetRatingRubric(movie, rubricDraft, false);
+                            onNotify?.(`Saved rubric (${computeRubricAvg(rubricDraft).toFixed(1)}/10) for "${movie.title}".`);
+                            setShowRubricEditor(false);
+                          }}
+                          className="h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+                        >
+                          Save Rubric
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetRatingRubric(movie, rubricDraft, true);
+                            onNotify?.(`Applied average rating (${Math.round(computeRubricAvg(rubricDraft))}/10) to "${movie.title}".`);
+                            setShowRubricEditor(false);
+                          }}
+                          className="h-9 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-4 text-xs font-semibold text-[var(--cinema-accent-ink)]"
+                        >
+                          Save &amp; Apply Average
+                        </button>
+                      </div>
+                      {entry?.ratingRubric && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetRatingRubric(movie, undefined, false);
+                            setRubricDraft(DEFAULT_RUBRIC);
+                            onNotify?.(`Cleared rubric for "${movie.title}".`);
+                          }}
+                          className="cursor-pointer text-xs font-medium text-[var(--cinema-muted)] hover:text-red-400"
+                        >
+                          Clear Rubric
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {showDiaryLogger && (
                   <div className="mt-4 space-y-3 rounded-xl border border-[var(--cinema-accent)]/40 bg-[var(--cinema-bg)] p-4">
@@ -1103,6 +1259,18 @@ export function MovieDetailModal({
           initialSpoiler={Boolean(entry?.noteIsSpoiler)}
           accentHex={accentHex}
           onClose={() => setShowQuoteCard(false)}
+          onExported={onNotify}
+        />
+      )}
+
+      {showTicketModal && movie && (
+        <TicketModal
+          title={movie.title}
+          mediaType={mediaType}
+          releaseDate={movie.release_date}
+          posterPath={movie.poster_path}
+          accentHex={accentHex}
+          onClose={() => setShowTicketModal(false)}
           onExported={onNotify}
         />
       )}

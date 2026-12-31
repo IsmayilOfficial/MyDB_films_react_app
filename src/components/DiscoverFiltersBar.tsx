@@ -12,7 +12,24 @@ interface DiscoverFiltersBarProps {
   onChangeDecade?: (decade: string) => void;
   maxRuntime?: number | null;
   onChangeMaxRuntime?: (minutes: number | null) => void;
+  selectedProvider?: string;
+  onChangeProvider?: (provider: string) => void;
+  region?: string;
+  onChangeRegion?: (region: string) => void;
 }
+
+const STREAMING_SERVICES = [
+  { value: '', label: 'All Services' },
+  { value: 'Netflix', label: 'Netflix' },
+  { value: 'Amazon Video', label: 'Prime / Amazon' },
+  { value: 'Apple TV Store', label: 'Apple TV' },
+  { value: 'Disney Plus', label: 'Disney+' },
+  { value: 'Paramount Plus', label: 'Paramount+' },
+  { value: 'YouTube', label: 'YouTube' },
+  { value: 'Google Play Movies', label: 'Google Play' },
+];
+
+const REGION_OPTIONS = ['US', 'CA', 'GB', 'DE', 'FR', 'AU', 'JP'];
 
 const YEAR_OPTIONS = ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2014', '2008', '1994'];
 const DECADE_OPTIONS = [
@@ -40,6 +57,10 @@ export function DiscoverFiltersBar({
   onChangeDecade,
   maxRuntime = null,
   onChangeMaxRuntime,
+  selectedProvider = '',
+  onChangeProvider,
+  region = 'US',
+  onChangeRegion,
 }: DiscoverFiltersBarProps) {
   const selectClass =
     'h-10 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-sm text-[var(--cinema-ink)] transition-colors hover:border-[var(--cinema-accent)]/60 focus:border-[var(--cinema-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)]';
@@ -116,6 +137,36 @@ export function DiscoverFiltersBar({
               <option value="release_date.desc">Newest Releases</option>
               {mediaType === 'movie' && <option value="revenue.desc">Top Box Office</option>}
             </select>
+
+            {onChangeProvider && (
+              <select
+                aria-label="Filter by streaming service"
+                value={selectedProvider}
+                onChange={(e) => onChangeProvider(e.target.value)}
+                className={selectClass}
+              >
+                {STREAMING_SERVICES.map((svc) => (
+                  <option key={svc.value || 'all'} value={svc.value}>
+                    {svc.label}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {onChangeRegion && (
+              <select
+                aria-label="Streaming region"
+                value={region}
+                onChange={(e) => onChangeRegion(e.target.value)}
+                className={`${selectClass} font-data`}
+              >
+                {REGION_OPTIONS.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {hasActiveFilters && (
               <button

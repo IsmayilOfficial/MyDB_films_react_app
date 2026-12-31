@@ -9,6 +9,7 @@ import {
   Film,
   Play,
   Plus,
+  Ticket,
   Trash2,
 } from 'lucide-react';
 import type { PlannedWatchItem } from '../hooks/useWatchPlanner';
@@ -16,6 +17,7 @@ import { downloadIcs } from '../lib/icsExport';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import type { MediaType, MovieSummary } from '../types/movie';
 import { SafeImage } from './SafeImage';
+import { TicketModal } from './TicketModal';
 
 interface PlannerViewProps {
   items: PlannedWatchItem[];
@@ -32,6 +34,7 @@ interface PlannerViewProps {
   onOpenDetails: (id: number, mediaType: MediaType) => void;
   onPlayTrailers?: (movies: MovieSummary[]) => void;
   onNotify?: (msg: string) => void;
+  accentHex?: string;
 }
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -77,11 +80,13 @@ export function PlannerView({
   onOpenDetails,
   onPlayTrailers,
   onNotify,
+  accentHex,
 }: PlannerViewProps) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [addingDate, setAddingDate] = useState<string | null>(null);
   const [pickerHour, setPickerHour] = useState(20);
   const [pickerSearch, setPickerSearch] = useState('');
+  const [ticketEvent, setTicketEvent] = useState<PlannedWatchItem | null>(null);
 
   // Double-feature generator / mood roulette
   const [mood, setMood] = useState('Any Mood');
@@ -384,14 +389,24 @@ export function PlannerView({
                       {formatHour(ev.startHour)} · {ev.runtime}m
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-1">
-                      <button
-                        type="button"
-                        onClick={() => downloadIcs([ev], `${ev.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`)}
-                        title="Download .ics event"
-                        className="cursor-pointer rounded p-1 text-[var(--cinema-muted)] hover:bg-[var(--cinema-surface)] hover:text-[var(--cinema-accent)]"
-                      >
-                        <Download className="h-3 w-3" />
-                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => downloadIcs([ev], `${ev.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`)}
+                          title="Download .ics event"
+                          className="cursor-pointer rounded p-1 text-[var(--cinema-muted)] hover:bg-[var(--cinema-surface)] hover:text-[var(--cinema-accent)]"
+                        >
+                          <Download className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTicketEvent(ev)}
+                          title="Create Movie Night ticket PNG"
+                          className="cursor-pointer rounded p-1 text-[var(--cinema-muted)] hover:bg-[var(--cinema-surface)] hover:text-[var(--cinema-accent)]"
+                        >
+                          <Ticket className="h-3 w-3" />
+                        </button>
+                      </div>
                       <div className="flex items-center gap-0.5">
                         {idx > 0 && (
                           <button
@@ -509,6 +524,24 @@ export function PlannerView({
             </ul>
           </div>
         </div>
+      )}
+
+      {ticketEvent && (
+        <TicketModal
+          title={ticketEvent.title}
+          mediaType={ticketEvent.media_type}
+          releaseDate={ticketEvent.date}
+          posterPath={ticketEvent.poster_path}
+          initialDate={new Date(`${ticketEvent.date}T12:00:00`).toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          })}
+          initialTime={formatHour(ticketEvent.startHour)}
+          accentHex={accentHex}
+          onClose={() => setTicketEvent(null)}
+          onExported={onNotify}
+        />
       )}
     </div>
   );

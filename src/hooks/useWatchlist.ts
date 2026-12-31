@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CustomList, MediaType, MovieDetail, MovieSummary, WatchlistEntry } from '../types/movie';
+import type { CustomList, MediaType, MovieDetail, MovieSummary, RatingRubric, WatchlistEntry } from '../types/movie';
 import { escapeCsvCell } from '../lib/format';
 
 const STORAGE_KEY = 'fm_cinema_library_v2';
@@ -99,6 +99,21 @@ function sanitizeEntry(raw: unknown): WatchlistEntry | null {
       typeof item.personalRating === 'number' && item.personalRating >= 1 && item.personalRating <= 10
         ? Math.round(item.personalRating)
         : null,
+    ratingRubric:
+      item.ratingRubric && typeof item.ratingRubric === 'object'
+        ? (() => {
+            const rb = item.ratingRubric as Partial<RatingRubric>;
+            const clamp = (v: unknown) =>
+              typeof v === 'number' && Number.isFinite(v) ? Math.min(10, Math.max(1, Math.round(v))) : 7;
+            return {
+              story: clamp(rb.story),
+              acting: clamp(rb.acting),
+              visuals: clamp(rb.visuals),
+              sound: clamp(rb.sound),
+              rewatchability: clamp(rb.rewatchability),
+            };
+          })()
+        : undefined,
     note: typeof item.note === 'string' ? item.note.slice(0, 400) : '',
     noteIsSpoiler: Boolean(item.noteIsSpoiler),
     favoriteQuote: typeof item.favoriteQuote === 'string' ? item.favoriteQuote.slice(0, 280) : '',
@@ -244,6 +259,22 @@ export function useWatchlist() {
     [updateEntry]
   );
 
+  const setRatingRubric = useCallback(
+    (movie: MovieSummary | MovieDetail, rubric: RatingRubric | undefined, applyAvgAsRating = false) => {
+      updateEntry(movie, (entry) => {
+        const avg = rubric
+          ? Math.round((rubric.story + rubric.acting + rubric.visuals + rubric.sound + rubric.rewatchability) / 5)
+          : entry.personalRating;
+        return {
+          ...entry,
+          ratingRubric: rubric,
+          personalRating: applyAvgAsRating && rubric ? avg : entry.personalRating,
+        };
+      });
+    },
+    [updateEntry]
+  );
+
   const setNote = useCallback(
     (movie: MovieSummary | MovieDetail, note: string, options?: { isSpoiler?: boolean; favoriteQuote?: string }) => {
       updateEntry(movie, (entry) => ({
@@ -363,10 +394,11 @@ export function useWatchlist() {
       tracker?: unknown;
       brackets?: unknown;
       planner?: unknown;
+      topFour?: unknown;
     }) => {
       const payload = JSON.stringify(
         {
-          version: 8,
+          version: 9,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
@@ -378,6 +410,7 @@ export function useWatchlist() {
           tracker: extra?.tracker ?? null,
           brackets: extra?.brackets ?? [],
           planner: extra?.planner ?? [],
+          topFour: extra?.topFour ?? {},
         },
         null,
         2
@@ -436,6 +469,7 @@ export function useWatchlist() {
         onImportTracker?: (raw: unknown) => number;
         onImportBrackets?: (raw: unknown) => number;
         onImportPlanner?: (raw: unknown) => number;
+        onImportTopFour?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -455,6 +489,7 @@ export function useWatchlist() {
           tracker?: unknown;
           brackets?: unknown;
           planner?: unknown;
+          topFour?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -471,7 +506,8 @@ export function useWatchlist() {
             parsed.preferences !== undefined ||
             parsed.tracker !== undefined ||
             parsed.brackets !== undefined ||
-            parsed.planner !== undefined);
+            parsed.planner !== undefined ||
+            parsed.topFour !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -534,6 +570,9 @@ export function useWatchlist() {
         const importedPlanner = !Array.isArray(parsed)
           ? callbacks?.onImportPlanner?.(parsed.planner) ?? 0
           : 0;
+        const importedTopFour = !Array.isArray(parsed)
+          ? callbacks?.onImportTopFour?.(parsed.topFour) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
@@ -545,7 +584,8 @@ export function useWatchlist() {
           importedPrefs === 0 &&
           importedTracker === 0 &&
           importedBrackets === 0 &&
-          importedPlanner === 0
+          importedPlanner === 0 &&
+          importedTopFour === 0
         ) {
           return { ok: false, message: 'No valid backup data found in that file.' };
         }
@@ -559,6 +599,7 @@ export function useWatchlist() {
         if (importedTracker > 0) parts.push('tracker');
         if (importedBrackets > 0) parts.push(`${importedBrackets} brackets`);
         if (importedPlanner > 0) parts.push(`${importedPlanner} planned`);
+        if (importedTopFour > 0) parts.push(`${importedTopFour} Top 4 years`);
         if (importedPrefs > 0) parts.push('appearance');
         if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };
@@ -578,6 +619,7 @@ export function useWatchlist() {
     toggle,
     setWatched,
     setPersonalRating,
+    setRatingRubric,
     setNote,
     toggleMovieInList,
     createList,

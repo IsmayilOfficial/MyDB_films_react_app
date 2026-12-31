@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Bookmark,
+  BookOpen,
   CalendarClock,
   CalendarDays,
   Columns2,
@@ -8,6 +9,7 @@ import {
   Film,
   Flag,
   HelpCircle,
+  History,
   Keyboard,
   Layers,
   Menu,
@@ -34,11 +36,13 @@ interface MobileBottomNavProps {
 const MORE_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof Flag }> = [
   { id: 'bracket', label: 'Bracket Cup', icon: Trophy },
   { id: 'planner', label: 'Watch Planner', icon: CalendarClock },
+  { id: 'journal', label: 'Quotes & Notes', icon: BookOpen },
+  { id: 'timeline', label: 'Cinema Timeline', icon: History },
   { id: 'tracker', label: 'Franchises & Directors', icon: Target },
   { id: 'diary', label: 'Viewing Diary', icon: CalendarDays },
   { id: 'tiers', label: 'Tier Lists', icon: Layers },
   { id: 'profile', label: 'Taste Profile & DNA', icon: UserCheck },
-  { id: 'quiz', label: 'Trivia & Higher/Lower', icon: HelpCircle },
+  { id: 'quiz', label: 'Trivia & Games', icon: HelpCircle },
   { id: 'compare', label: 'Compare Titles', icon: Columns2 },
   { id: 'wheel', label: 'Decision Wheel', icon: Compass },
 ];

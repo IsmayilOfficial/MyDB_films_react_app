@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
+  BookOpen,
   CalendarClock,
   CalendarDays,
   ChevronDown,
@@ -8,6 +9,7 @@ import {
   Compass,
   Flag,
   HelpCircle,
+  History,
   Keyboard,
   Layers,
   Moon,
@@ -37,6 +39,7 @@ interface NavbarProps {
   onChangeAccent?: (accent: AccentColor) => void;
   onChangeDensity?: (density: CardDensity) => void;
   onToggleHeroAutoPlay?: () => void;
+  onOpenMoodFinder?: () => void;
 }
 
 type MenuGroup = 'library' | 'play';
@@ -51,11 +54,13 @@ interface DropdownItem {
 const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
   { id: 'planner', label: 'Watch Planner', description: 'Weekly schedule, .ics & double features', icon: CalendarClock },
+  { id: 'journal', label: 'Quotes & Notes Journal', description: 'Searchable quotes, reviews & spoilers', icon: BookOpen },
+  { id: 'timeline', label: 'Cinema Timeline', description: 'Decade-by-decade poster explorer', icon: History },
   { id: 'tracker', label: 'Franchises & Directors', description: 'Progress rings & watch time calculator', icon: Target },
   { id: 'challenges', label: 'Marathons & Challenges', description: 'Curated watch lists & progress', icon: Flag },
   { id: 'diary', label: 'Viewing Diary', description: 'Calendar, charts & Year in Review', icon: CalendarDays },
   { id: 'tiers', label: 'Tier Lists', description: 'Rank favorites across S–D tiers', icon: Layers },
-  { id: 'profile', label: 'Taste Profile & DNA', description: 'Badges, stats card & match finder', icon: UserCheck },
+  { id: 'profile', label: 'Taste Profile & DNA', description: 'Badges, Top 4 showcase & match finder', icon: UserCheck },
 ];
 
 const PLAY_ITEMS: DropdownItem[] = [
@@ -80,6 +85,7 @@ export function Navbar({
   onChangeAccent,
   onChangeDensity,
   onToggleHeroAutoPlay,
+  onOpenMoodFinder,
 }: NavbarProps) {
   const [openMenu, setOpenMenu] = useState<MenuGroup | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -239,6 +245,19 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onOpenMoodFinder && (
+            <button
+              type="button"
+              onClick={onOpenMoodFinder}
+              title="What to Watch Mood Finder (F)"
+              aria-label="Open What to Watch Mood Finder"
+              className="hidden lg:inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-semibold text-[var(--cinema-ink)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+              <span>Pick For Me</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => selectAndClose('profile')}
@@ -250,7 +269,7 @@ export function Navbar({
                 : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
             }`}
           >
-            <Sparkles className="h-4 w-4" />
+            <UserCheck className="h-4 w-4" />
           </button>
 
           <button

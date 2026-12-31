@@ -170,6 +170,46 @@ export function DiaryView({
     };
   }, [yearEntries, monthlyCounts, genreBreakdown]);
 
+  const milestones = useMemo(() => {
+    const totalLogs = entries.length;
+    const totalRewatches = entries.filter((e) => e.rewatch).length;
+
+    const rewatchCounts = new Map<string, { title: string; count: number; mediaId: number; media_type: MediaType }>();
+    for (const e of entries) {
+      if (!e.rewatch) continue;
+      const k = `${e.media_type}:${e.mediaId}`;
+      const existing = rewatchCounts.get(k);
+      if (existing) existing.count += 1;
+      else rewatchCounts.set(k, { title: e.title, count: 1, mediaId: e.mediaId, media_type: e.media_type });
+    }
+    const topRewatched = [...rewatchCounts.values()].sort((a, b) => b.count - a.count).slice(0, 4);
+
+    // Consecutive weeks with at least one log
+    const weekSet = new Set<number>();
+    for (const e of entries) {
+      const t = Date.parse(e.watchedDate);
+      if (!Number.isNaN(t)) weekSet.add(Math.floor(t / (7 * 86_400_000)));
+    }
+    const currentWeek = Math.floor(Date.now() / (7 * 86_400_000));
+    let weekStreak = 0;
+    let cursor = weekSet.has(currentWeek) ? currentWeek : weekSet.has(currentWeek - 1) ? currentWeek - 1 : -1;
+    while (cursor >= 0 && weekSet.has(cursor)) {
+      weekStreak += 1;
+      cursor -= 1;
+    }
+
+    const badges = [
+      { label: 'First Log', unlocked: totalLogs >= 1 },
+      { label: '10 Logs', unlocked: totalLogs >= 10 },
+      { label: '25 Logs', unlocked: totalLogs >= 25 },
+      { label: 'First Rewatch', unlocked: totalRewatches >= 1 },
+      { label: '5 Rewatches', unlocked: totalRewatches >= 5 },
+      { label: '4-Week Streak', unlocked: weekStreak >= 4 },
+    ];
+
+    return { totalLogs, totalRewatches, topRewatched, weekStreak, badges };
+  }, [entries]);
+
   const visibleLogs = useMemo(() => {
     if (selectedDay) return entriesByDate.get(selectedDay) ?? [];
     const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`;
@@ -418,6 +458,50 @@ export function DiaryView({
             </dd>
           </div>
         </dl>
+
+        {/* Rewatch Counter & Milestone Streaks */}
+        <div className="mt-5 border-t border-[var(--cinema-border)] pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-data inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--cinema-accent)]">
+              <RotateCw className="h-3.5 w-3.5" />
+              <span>Rewatch Tracker &amp; Streaks</span>
+            </p>
+            <p className="font-data text-xs text-[var(--cinema-muted)]">
+              {milestones.totalRewatches} total rewatches · {milestones.weekStreak}-week logging streak
+            </p>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {milestones.badges.map((b) => (
+              <span
+                key={b.label}
+                className={`font-data rounded-md border px-2.5 py-1 text-[11px] font-semibold ${
+                  b.unlocked
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-faint)] opacity-60'
+                }`}
+              >
+                {b.unlocked ? '★ ' : ''}{b.label}
+              </span>
+            ))}
+          </div>
+
+          {milestones.topRewatched.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {milestones.topRewatched.map((r) => (
+                <button
+                  key={`${r.media_type}:${r.mediaId}`}
+                  type="button"
+                  onClick={() => onOpenDetails(r.mediaId, r.media_type)}
+                  className="cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3 py-1.5 text-xs text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+                >
+                  <span className="font-semibold">{r.title}</span>{' '}
+                  <span className="font-data text-[var(--cinema-accent)]">×{r.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Calendar + Charts Grid */}

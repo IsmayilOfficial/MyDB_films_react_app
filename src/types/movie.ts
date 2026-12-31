@@ -168,6 +168,14 @@ export interface PersonDetail {
   credits: PersonCredit[];
 }
 
+export interface RatingRubric {
+  story: number;
+  acting: number;
+  visuals: number;
+  sound: number;
+  rewatchability: number;
+}
+
 export interface WatchlistEntry extends MovieSummary {
   media_type: MediaType;
   runtime?: number;
@@ -176,6 +184,7 @@ export interface WatchlistEntry extends MovieSummary {
   addedAt: string;
   watched: boolean;
   personalRating: number | null;
+  ratingRubric?: RatingRubric;
   note: string;
   noteIsSpoiler?: boolean;
   favoriteQuote?: string;
@@ -262,12 +271,15 @@ export interface TrackerCatalogItem extends MovieSummary {
   genres: string[];
   collection: { id: number; name: string } | null;
   cast: Array<{ id: number; name: string; profile_path: string | null }>;
+  providers?: Record<string, string[]>;
 }
 
 export type ActiveTab =
   | 'discover'
   | 'tv'
   | 'diary'
+  | 'journal'
+  | 'timeline'
   | 'tiers'
   | 'quiz'
   | 'bracket'

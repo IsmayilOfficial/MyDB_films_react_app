@@ -27,6 +27,7 @@ import type {
   WatchlistEntry,
 } from '../types/movie';
 import type { QuizStatsState } from '../hooks/useQuizStats';
+import type { TopFourByYear } from '../hooks/useTopFour';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
@@ -41,6 +42,10 @@ interface ProfileViewProps {
   dailyStreakLongest: number;
   onOpenDetails: (id: number, type: MediaType) => void;
   onSendMutualToWheel: (items: MovieSummary[]) => void;
+  topFourByYear?: TopFourByYear;
+  catalogPool?: MovieSummary[];
+  onSetTopFourItem?: (year: string, slotIdx: number, movie: MovieSummary | null) => void;
+  onAutoFillTopFour?: (year: string, items: MovieSummary[]) => void;
 }
 
 interface BadgeDef {
@@ -107,11 +112,19 @@ export function ProfileView({
   dailyStreakLongest,
   onOpenDetails,
   onSendMutualToWheel,
+  topFourByYear = {},
+  catalogPool = [],
+  onSetTopFourItem,
+  onAutoFillTopFour,
 }: ProfileViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
   const [matchError, setMatchError] = useState<string | null>(null);
   const [exportingCard, setExportingCard] = useState(false);
+  const currentYearStr = String(new Date().getFullYear());
+  const [trophyYear, setTrophyYear] = useState(currentYearStr);
+  const [pickingSlot, setPickingSlot] = useState<number | null>(null);
+  const [slotSearch, setSlotSearch] = useState('');
 
   const dna = useMemo(() => {
     const movieCount = watchlistItems.filter((i) => i.media_type === 'movie').length;
@@ -971,6 +984,188 @@ export function ProfileView({
                 rows together!
               </p>
             )}
+          </div>
+        )}
+      </div>
+
+      {/* Yearly Top 4 Favorites Trophy Showcase */}
+      <div className="mt-8 rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cinema-border)] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Trophy className="h-5 w-5 text-[var(--cinema-accent)]" />
+            <div>
+              <h2 className="font-display text-lg font-bold text-[var(--cinema-ink)]">
+                Yearly Top 4 Trophy Showcase
+              </h2>
+              <p className="text-xs text-[var(--cinema-muted)]">
+                Curate your four standout favorites for {trophyYear} — saved in v9 JSON backups.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Showcase year"
+              value={trophyYear}
+              onChange={(e) => setTrophyYear(e.target.value)}
+              className="font-data h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3 text-xs text-[var(--cinema-ink)]"
+            >
+              {[currentYearStr, String(Number(currentYearStr) - 1), String(Number(currentYearStr) - 2), String(Number(currentYearStr) - 3)].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+            {onAutoFillTopFour && (
+              <button
+                type="button"
+                onClick={() => {
+                  const rated = [...watchlistItems]
+                    .sort((a, b) => (b.personalRating ?? 0) - (a.personalRating ?? 0) || b.vote_average - a.vote_average);
+                  const src = rated.length >= 4 ? rated : [...rated, ...catalogPool];
+                  const seen = new Set<string>();
+                  const picks: MovieSummary[] = [];
+                  for (const m of src) {
+                    const k = `${m.media_type === 'tv' ? 'tv' : 'movie'}:${m.id}`;
+                    if (seen.has(k)) continue;
+                    seen.add(k);
+                    picks.push(m);
+                    if (picks.length === 4) break;
+                  }
+                  onAutoFillTopFour(trophyYear, picks);
+                }}
+                className="h-9 cursor-pointer rounded-lg border border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] px-3 text-xs font-semibold text-[var(--cinema-accent)]"
+              >
+                Auto-fill Top 4
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((slotIdx) => {
+            const slot = topFourByYear[trophyYear]?.[slotIdx];
+            return (
+              <div key={slotIdx} className="flex flex-col">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)]">
+                  {slot ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onOpenDetails(slot.id, slot.media_type)}
+                        className="block h-full w-full cursor-pointer"
+                      >
+                        <SafeImage
+                          src={tmdbImageUrl(slot.poster_path, 'w342')}
+                          alt={slot.title}
+                          label={slot.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                      <span className="font-data absolute left-2 top-2 rounded bg-black/80 px-2 py-0.5 text-[10px] font-bold text-[var(--cinema-accent)]">
+                        #{slotIdx + 1}
+                      </span>
+                      {onSetTopFourItem && (
+                        <button
+                          type="button"
+                          onClick={() => setPickingSlot(slotIdx)}
+                          className="absolute bottom-2 right-2 cursor-pointer rounded-md bg-black/80 px-2 py-1 text-[10px] font-semibold text-white hover:text-[var(--cinema-accent)]"
+                        >
+                          Change
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPickingSlot(slotIdx)}
+                      className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 border-dashed text-[var(--cinema-faint)] hover:text-[var(--cinema-accent)]"
+                    >
+                      <Trophy className="h-6 w-6" />
+                      <span className="font-data text-xs font-semibold">Pick #{slotIdx + 1}</span>
+                    </button>
+                  )}
+                </div>
+                {slot && (
+                  <p className="mt-2 truncate text-xs font-semibold text-[var(--cinema-ink)]">{slot.title}</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {pickingSlot !== null && onSetTopFourItem && (
+          <div
+            className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setPickingSlot(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-[var(--cinema-ink)]">
+                  Pick #{pickingSlot + 1} for {trophyYear}
+                </h3>
+                {topFourByYear[trophyYear]?.[pickingSlot] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSetTopFourItem(trophyYear, pickingSlot, null);
+                      setPickingSlot(null);
+                    }}
+                    className="cursor-pointer text-xs text-red-400 hover:underline"
+                  >
+                    Clear slot
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={slotSearch}
+                onChange={(e) => setSlotSearch(e.target.value)}
+                placeholder="Search saved titles or catalog..."
+                className="mt-3 h-10 w-full rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-3 text-sm text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
+              />
+              <ul className="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+                {(() => {
+                  const map = new Map<string, MovieSummary>();
+                  for (const m of [...watchlistItems, ...catalogPool]) {
+                    const t: MediaType = m.media_type === 'tv' ? 'tv' : 'movie';
+                    map.set(`${t}:${m.id}`, { ...m, media_type: t });
+                  }
+                  const q = slotSearch.trim().toLowerCase();
+                  return [...map.values()]
+                    .filter((m) => !q || m.title.toLowerCase().includes(q))
+                    .slice(0, 20)
+                    .map((m) => (
+                      <li key={`${m.media_type}:${m.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetTopFourItem(trophyYear, pickingSlot, m);
+                            setPickingSlot(null);
+                            setSlotSearch('');
+                          }}
+                          className="flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-[var(--cinema-bg)]"
+                        >
+                          <div className="h-11 w-8 shrink-0 overflow-hidden rounded bg-[var(--cinema-surface-subtle)]">
+                            <SafeImage
+                              src={tmdbImageUrl(m.poster_path, 'w185')}
+                              alt={m.title}
+                              label=""
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-[var(--cinema-ink)]">{m.title}</p>
+                            <p className="font-data text-[10px] text-[var(--cinema-faint)]">
+                              {formatYear(m.release_date) || '—'} · ★ {m.vote_average.toFixed(1)}
+                            </p>
+                          </div>
+                        </button>
+                      </li>
+                    ));
+                })()}
+              </ul>
+            </div>
           </div>
         )}
       </div>

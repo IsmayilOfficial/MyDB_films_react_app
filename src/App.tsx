@@ -21,6 +21,7 @@ import { usePreferences, sortShelves, ACCENT_OPTIONS } from './hooks/usePreferen
 import { useTracker } from './hooks/useTracker';
 import { useBracketHistory } from './hooks/useBracketHistory';
 import { useWatchPlanner } from './hooks/useWatchPlanner';
+import { useTopFour } from './hooks/useTopFour';
 import { useTheme } from './hooks/useTheme';
 import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
 import { computeSmartPicks } from './lib/recommendations';
@@ -50,6 +51,9 @@ import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { WatchlistView } from './components/WatchlistView';
 import { BracketView } from './components/BracketView';
 import { PlannerView } from './components/PlannerView';
+import { MoodFinderModal } from './components/MoodFinderModal';
+import { JournalView } from './components/JournalView';
+import { TimelineView } from './components/TimelineView';
 import { OnboardingModal, ONBOARDING_STORAGE_KEY } from './components/OnboardingModal';
 import { Footer } from './components/Footer';
 
@@ -130,6 +134,8 @@ export function App() {
   const [wheelItems, setWheelItems] = useState<MovieSummary[]>([]);
   const [selectedDecade, setSelectedDecade] = useState('');
   const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
+  const [selectedProvider, setSelectedProvider] = useState('');
+  const [isMoodFinderOpen, setIsMoodFinderOpen] = useState(false);
   const [marathonModal, setMarathonModal] = useState<{ title: string; items: MovieSummary[] } | null>(null);
   const [isShelfModalOpen, setIsShelfModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(() => {
@@ -145,6 +151,7 @@ export function App() {
   const wheelSeededRef = useRef(false);
   const tierHydratedRef = useRef(false);
   const challengeHydratedRef = useRef(false);
+  const focusedCardIdxRef = useRef<number>(-1);
 
   const watchlist = useWatchlist();
   const episodeTracker = useEpisodeTracker();
@@ -158,6 +165,7 @@ export function App() {
   const tracker = useTracker();
   const bracketHistory = useBracketHistory();
   const planner = useWatchPlanner();
+  const topFour = useTopFour();
 
   const accentHex = useMemo(
     () => ACCENT_OPTIONS.find((opt) => opt.id === preferences.accent)?.swatch ?? '#A3E635',
@@ -491,6 +499,10 @@ export function App() {
       B: 'bracket',
       p: 'planner',
       P: 'planner',
+      n: 'journal',
+      N: 'journal',
+      l: 'timeline',
+      L: 'timeline',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -512,19 +524,28 @@ export function App() {
       if (event.key === '?' || (event.shiftKey && event.key === '/')) {
         event.preventDefault();
         setIsShortcutsOpen((prev) => !prev);
-      } else if (event.key === '/' && !selectedMedia && selectedPersonId === null) {
+      } else if (event.key === '/' && !selectedMedia && selectedPersonId === null && !isMoodFinderOpen) {
         event.preventDefault();
         setIsSearchOpen(true);
-      } else if (event.key.toLowerCase() === 't' && !selectedMedia && selectedPersonId === null) {
+      } else if (event.key.toLowerCase() === 'f' && !selectedMedia && selectedPersonId === null && !isSearchOpen) {
+        event.preventDefault();
+        setIsMoodFinderOpen((prev) => !prev);
+      } else if (event.key.toLowerCase() === 't' && !selectedMedia && selectedPersonId === null && !isMoodFinderOpen) {
         toggleTheme();
-      } else if (tabMap[event.key] && !selectedMedia && selectedPersonId === null && !isSearchOpen) {
+      } else if (
+        tabMap[event.key] &&
+        !selectedMedia &&
+        selectedPersonId === null &&
+        !isSearchOpen &&
+        !isMoodFinderOpen
+      ) {
         setActiveTab(tabMap[event.key]);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [selectedMedia, selectedPersonId, isSearchOpen, toggleTheme]);
+  }, [selectedMedia, selectedPersonId, isSearchOpen, isMoodFinderOpen, toggleTheme]);
 
   const handleOpenDetails = useCallback((id: number, type: MediaType, playTrailer = false) => {
     setSelectedPersonId(null);
@@ -699,31 +720,49 @@ export function App() {
     return map;
   }, [watchlist.items]);
 
+  const providerByKey = useMemo(() => {
+    const map = new Map<string, Record<string, string[]>>();
+    for (const item of trackerCatalog) {
+      if (item.providers) {
+        map.set(`${item.media_type}:${item.id}`, item.providers);
+      }
+    }
+    return map;
+  }, [trackerCatalog]);
+
   const applyRefinements = useCallback(
     (items: MovieSummary[], mediaType: MediaType): MovieSummary[] => {
-      if (!selectedDecade && !(mediaType === 'movie' && maxRuntime)) return items;
+      if (!selectedDecade && !(mediaType === 'movie' && maxRuntime) && !selectedProvider) return items;
       const decadeStart = selectedDecade ? Number(selectedDecade) : null;
       return items.filter((item) => {
+        const itemType: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
         if (decadeStart) {
           const year = Number((item.release_date || '').slice(0, 4));
           if (!year || year < decadeStart || year > decadeStart + 9) return false;
         }
         if (mediaType === 'movie' && maxRuntime) {
-          const itemType: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
           const rt =
             ('runtime' in item && typeof (item as { runtime?: unknown }).runtime === 'number'
               ? (item as { runtime: number }).runtime
               : undefined) ?? runtimeByKey.get(`${itemType}:${item.id}`);
           if (rt && rt > maxRuntime) return false;
         }
+        if (selectedProvider) {
+          const provMap = providerByKey.get(`${itemType}:${item.id}`);
+          const regional = provMap?.[region] ?? [];
+          if (!regional.includes(selectedProvider)) return false;
+        }
         return true;
       });
     },
-    [selectedDecade, maxRuntime, runtimeByKey]
+    [selectedDecade, maxRuntime, runtimeByKey, selectedProvider, providerByKey, region]
   );
 
   const hasDisplayFilters =
-    hasActiveFilters || Boolean(selectedDecade) || (currentMediaType === 'movie' && maxRuntime !== null);
+    hasActiveFilters ||
+    Boolean(selectedDecade) ||
+    Boolean(selectedProvider) ||
+    (currentMediaType === 'movie' && maxRuntime !== null);
 
   const filteredDisplayResults = useMemo(
     () => applyRefinements(filteredResults, currentMediaType),
@@ -737,6 +776,100 @@ export function App() {
   const displayPopular = useMemo(() => applyRefinements(popular, 'movie'), [applyRefinements, popular]);
   const displayUpcoming = useMemo(() => applyRefinements(upcoming, 'movie'), [applyRefinements, upcoming]);
   const displayTopRated = useMemo(() => applyRefinements(topRated, 'movie'), [applyRefinements, topRated]);
+
+  // J / K / S / Enter / Escape keyboard navigation across poster cards on Discover & TV
+  useEffect(() => {
+    const clearFocus = () => {
+      document
+        .querySelectorAll<HTMLElement>('[data-poster-card="true"][data-kb-focused="true"]')
+        .forEach((el) => el.removeAttribute('data-kb-focused'));
+      focusedCardIdxRef.current = -1;
+    };
+
+    clearFocus();
+    if (activeTab !== 'discover' && activeTab !== 'tv') return;
+
+    const handleGridNav = (event: KeyboardEvent) => {
+      if (selectedMedia || selectedPersonId !== null || isSearchOpen || isMoodFinderOpen || isShortcutsOpen || isShelfModalOpen) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const key = event.key.toLowerCase();
+      if (key !== 'j' && key !== 'k' && key !== 's' && key !== 'enter' && key !== 'escape') return;
+
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-poster-card="true"]'));
+      if (cards.length === 0) return;
+
+      if (key === 'escape') {
+        if (focusedCardIdxRef.current >= 0) clearFocus();
+        return;
+      }
+
+      if (key === 'j' || key === 'k') {
+        event.preventDefault();
+        const current = focusedCardIdxRef.current;
+        const next =
+          key === 'j'
+            ? current < cards.length - 1
+              ? current + 1
+              : 0
+            : current > 0
+            ? current - 1
+            : cards.length - 1;
+        cards.forEach((el) => el.removeAttribute('data-kb-focused'));
+        const el = cards[next];
+        el.setAttribute('data-kb-focused', 'true');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        focusedCardIdxRef.current = next;
+        return;
+      }
+
+      const idx = focusedCardIdxRef.current;
+      if (idx < 0 || idx >= cards.length) return;
+      const focusedEl = cards[idx];
+      const mediaId = Number(focusedEl.getAttribute('data-media-id'));
+      const mediaTypeAttr: MediaType = focusedEl.getAttribute('data-media-type') === 'tv' ? 'tv' : 'movie';
+      if (!Number.isFinite(mediaId) || mediaId <= 0) return;
+
+      if (key === 's') {
+        event.preventDefault();
+        const found = combinedCatalog.find(
+          (m) => m.id === mediaId && (m.media_type === 'tv' ? 'tv' : 'movie') === mediaTypeAttr
+        );
+        if (found) {
+          handleToggleWatchlistToast(found);
+        }
+      } else if (key === 'enter' && target?.tagName !== 'BUTTON' && target?.tagName !== 'A') {
+        event.preventDefault();
+        handleOpenDetails(mediaId, mediaTypeAttr, false);
+      }
+    };
+
+    window.addEventListener('keydown', handleGridNav);
+    return () => window.removeEventListener('keydown', handleGridNav);
+  }, [
+    activeTab,
+    selectedMedia,
+    selectedPersonId,
+    isSearchOpen,
+    isMoodFinderOpen,
+    isShortcutsOpen,
+    isShelfModalOpen,
+    combinedCatalog,
+    handleToggleWatchlistToast,
+    handleOpenDetails,
+  ]);
 
   const getCardMeta = useCallback(
     (id: number, type: MediaType): CardBadgeMeta | null => {
@@ -762,6 +895,30 @@ export function App() {
 
   const quickCommands: QuickCommand[] = useMemo(
     () => [
+      {
+        id: 'open-mood-finder',
+        label: 'What to Watch Mood Finder',
+        hint: '4-step wizard matched to company, vibe, time & era',
+        keywords: 'mood finder wizard pick for me recommend tonight what to watch',
+        shortcut: 'F',
+        run: () => setIsMoodFinderOpen(true),
+      },
+      {
+        id: 'go-journal',
+        label: 'Open Quotes & Notes Journal',
+        hint: 'Searchable wall of saved quotes, notes & rubric averages',
+        keywords: 'journal quotes notes spoilers log wall',
+        shortcut: 'N',
+        run: () => handleSelectTab('journal'),
+      },
+      {
+        id: 'go-timeline',
+        label: 'Open Cinema Timeline',
+        hint: 'Explore movies & TV decade by decade',
+        keywords: 'timeline decade history eras filmstrip',
+        shortcut: 'L',
+        run: () => handleSelectTab('timeline'),
+      },
       {
         id: 'go-challenges',
         label: 'Open Marathons & Challenges',
@@ -878,7 +1035,7 @@ export function App() {
       {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Manage lists, collage PNG & v8 JSON/CSV backups',
+        hint: 'Manage lists, collage PNG & v9 JSON/CSV backups',
         keywords: 'saved watchlist library backup export import collage',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
@@ -934,6 +1091,7 @@ export function App() {
         onChangeAccent={preferences.setAccent}
         onChangeDensity={preferences.setDensity}
         onToggleHeroAutoPlay={() => preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)}
+        onOpenMoodFinder={() => setIsMoodFinderOpen(true)}
       />
 
       <main className="flex-1">
@@ -961,8 +1119,9 @@ export function App() {
                 tracker: tracker.state,
                 brackets: bracketHistory.history,
                 planner: planner.items,
+                topFour: topFour.byYear,
               });
-              showToast('Auto-saved v8 JSON backup downloaded.');
+              showToast('Auto-saved v9 JSON backup downloaded.');
             }}
             onExportCsv={() => {
               watchlist.exportCsv();
@@ -979,6 +1138,7 @@ export function App() {
                 onImportTracker: tracker.importTracker,
                 onImportBrackets: bracketHistory.importHistory,
                 onImportPlanner: planner.importPlanner,
+                onImportTopFour: topFour.importTopFour,
               });
               showToast(res.message);
               return res;
@@ -1014,6 +1174,7 @@ export function App() {
             items={planner.items}
             watchlistItems={watchlist.items}
             catalog={combinedCatalog}
+            accentHex={accentHex}
             onScheduleItem={planner.scheduleItem}
             onRemoveItem={planner.removeItem}
             onMoveItem={planner.moveItem}
@@ -1021,6 +1182,27 @@ export function App() {
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
             onPlayTrailers={(pair) => handlePlayTrailers('Double Feature Trailers', pair)}
             onNotify={showToast}
+          />
+        ) : activeTab === 'journal' ? (
+          <JournalView
+            watchlistItems={watchlist.items}
+            diaryEntries={diary.entries}
+            accentHex={accentHex}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onExplore={() => handleSelectTab('discover')}
+            onNotify={showToast}
+          />
+        ) : activeTab === 'timeline' ? (
+          <TimelineView
+            catalog={combinedCatalog}
+            watchedKeys={
+              new Set(
+                watchlist.items
+                  .filter((i) => i.watched)
+                  .map((i) => `${i.media_type}:${i.id}`)
+              )
+            }
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
         ) : activeTab === 'tracker' ? (
           <TrackerView
@@ -1075,6 +1257,10 @@ export function App() {
               setWheelItems(items);
               handleSelectTab('wheel');
             }}
+            topFourByYear={topFour.byYear}
+            catalogPool={combinedCatalog}
+            onSetTopFourItem={topFour.setYearItem}
+            onAutoFillTopFour={topFour.setYearAll}
           />
         ) : activeTab === 'tiers' ? (
           <TierListView
@@ -1194,6 +1380,10 @@ export function App() {
               onChangeDecade={setSelectedDecade}
               maxRuntime={maxRuntime}
               onChangeMaxRuntime={setMaxRuntime}
+              selectedProvider={selectedProvider}
+              onChangeProvider={setSelectedProvider}
+              region={region}
+              onChangeRegion={setRegion}
               onChange={(next) => {
                 setCurrentMoodId(null);
                 setCurrentFilters(next);
@@ -1203,6 +1393,7 @@ export function App() {
                 setCurrentFilters(DEFAULT_FILTERS);
                 setSelectedDecade('');
                 setMaxRuntime(null);
+                setSelectedProvider('');
               }}
               hasActiveFilters={hasDisplayFilters}
             />
@@ -1246,6 +1437,7 @@ export function App() {
                             setCurrentFilters(DEFAULT_FILTERS);
                             setSelectedDecade('');
                             setMaxRuntime(null);
+                            setSelectedProvider('');
                           }}
                           className="mt-4 h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
                         >
@@ -1574,6 +1766,7 @@ export function App() {
         onToggleWatchlist={handleToggleWatchlistToast}
         onSetWatched={watchlist.setWatched}
         onSetPersonalRating={watchlist.setPersonalRating}
+        onSetRatingRubric={watchlist.setRatingRubric}
         onSetNote={watchlist.setNote}
         onLogDiary={diary.addEntry}
         onToggleMovieInList={watchlist.toggleMovieInList}
@@ -1629,6 +1822,23 @@ export function App() {
           handleOpenDetails(id, type, false);
         }}
         onClose={() => setMarathonModal(null)}
+      />
+
+      <MoodFinderModal
+        isOpen={isMoodFinderOpen}
+        onClose={() => setIsMoodFinderOpen(false)}
+        catalog={trackerCatalog}
+        watchlistItems={watchlist.items}
+        isSaved={watchlist.isSaved}
+        onToggleWatchlist={handleToggleWatchlistToast}
+        onOpenDetails={(id, type, playTrailer) => {
+          setIsMoodFinderOpen(false);
+          handleOpenDetails(id, type, Boolean(playTrailer));
+        }}
+        onScheduleTonight={(movie) => {
+          planner.scheduleItem(movie, diary.todayIso(), { startHour: 20 });
+          showToast(`Scheduled "${movie.title}" for tonight at 8:00 PM!`);
+        }}
       />
 
       {isOnboardingOpen && (

@@ -158,7 +158,11 @@ export function MovieRow({
           return (
             <article
               key={`${mediaType}-${movie.id}`}
-              className={`group relative flex flex-col ${
+              data-poster-card="true"
+              data-media-id={movie.id}
+              data-media-type={mediaType}
+              data-media-title={movie.title}
+              className={`group relative flex flex-col rounded-xl transition-shadow focus-within:ring-2 focus-within:ring-[var(--cinema-accent)] ${
                 layout === 'row'
                   ? density === 'compact'
                     ? 'w-[140px] shrink-0 snap-start sm:w-[158px] lg:w-[168px]'

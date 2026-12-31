@@ -20,6 +20,7 @@ import { isoDateLocal, type DailyChallengeRecord, type QuizScoreRecord } from '.
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 import { HigherLowerGame } from './HigherLowerGame';
+import { PosterBlurGame } from './PosterBlurGame';
 
 export type QuizMode = 'mix' | 'year' | 'rating' | 'cast' | 'tagline';
 export type QuizDifficulty = 'casual' | 'cinephile';
@@ -398,7 +399,7 @@ export function QuizView({
   trackerCatalog = [],
   onNotify,
 }: QuizViewProps) {
-  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower'>('trivia');
+  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur'>('trivia');
   const [pool, setPool] = useState<QuizPoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -681,10 +682,40 @@ export function QuizView({
           >
             Higher or Lower
           </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('poster-blur')}
+            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+              gameKind === 'poster-blur'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Poster Blur
+          </button>
         </div>
       </div>
 
-      {gameKind === 'higher-lower' ? (
+      {gameKind === 'poster-blur' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Visual Challenge
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Mystery Poster Blur
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Identify the movie or series from a blurred poster. Reveal clues gradually for higher points!
+            </p>
+          </div>
+          <PosterBlurGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'higher-lower' ? (
         <div className="space-y-6 animate-cinema-in">
           <div className="border-b border-[var(--cinema-border)] pb-5">
             <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
