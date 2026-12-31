@@ -12,7 +12,7 @@ import {
   Play,
   Star,
 } from 'lucide-react';
-import type { MediaType, MovieSummary } from '../types/movie';
+import type { CardDensity, MediaType, MovieSummary } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
@@ -38,6 +38,8 @@ interface MovieRowProps {
   onPlayRowTrailers?: (title: string, items: MovieSummary[]) => void;
   getCardMeta?: (id: number, type: MediaType) => CardBadgeMeta | null;
   layout?: 'row' | 'grid';
+  density?: CardDensity;
+  badge?: string;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -59,6 +61,8 @@ export function MovieRow({
   onPlayRowTrailers,
   getCardMeta,
   layout = 'row',
+  density = 'comfortable',
+  badge,
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -78,9 +82,16 @@ export function MovieRow({
     <section className="mx-auto w-full max-w-[1360px] px-5 sm:px-8">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-[var(--cinema-ink)] sm:text-[28px]">
-            {title}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-[var(--cinema-ink)] sm:text-[28px]">
+              {title}
+            </h2>
+            {badge && (
+              <span className="font-data rounded-md bg-[var(--cinema-accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--cinema-accent)]">
+                {badge}
+              </span>
+            )}
+          </div>
           {subtitle && <p className="mt-1 text-sm text-[var(--cinema-muted)]">{subtitle}</p>}
         </div>
 
@@ -127,7 +138,11 @@ export function MovieRow({
         ref={layout === 'row' ? scrollerRef : undefined}
         className={
           layout === 'row'
-            ? 'no-scrollbar flex gap-5 overflow-x-auto pb-2 snap-x snap-mandatory'
+            ? `no-scrollbar flex overflow-x-auto pb-2 snap-x snap-mandatory ${
+                density === 'compact' ? 'gap-3.5' : 'gap-5'
+              }`
+            : density === 'compact'
+            ? 'grid grid-cols-3 gap-x-3.5 gap-y-6 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'
             : 'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
         }
       >
@@ -144,7 +159,11 @@ export function MovieRow({
             <article
               key={`${mediaType}-${movie.id}`}
               className={`group relative flex flex-col ${
-                layout === 'row' ? 'w-[172px] shrink-0 snap-start sm:w-[196px] lg:w-[210px]' : 'w-full'
+                layout === 'row'
+                  ? density === 'compact'
+                    ? 'w-[140px] shrink-0 snap-start sm:w-[158px] lg:w-[168px]'
+                    : 'w-[172px] shrink-0 snap-start sm:w-[196px] lg:w-[210px]'
+                  : 'w-full'
               }`}
             >
               <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] transition-colors duration-200 group-hover:border-[var(--cinema-accent)]/60">

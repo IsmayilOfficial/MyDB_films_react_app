@@ -1,24 +1,37 @@
-import { useEffect, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Loader2, X } from 'lucide-react';
 import type { MediaType, PersonDetail } from '../types/movie';
 import { formatReleaseDate, formatYear, tmdbImageUrl } from '../lib/format';
+import { ProgressRing } from './ProgressRing';
 import { SafeImage } from './SafeImage';
 
 interface PersonModalProps {
   personId: number | null;
   onClose: () => void;
   onSelectMedia: (id: number, type: MediaType) => void;
+  isCreditWatched?: (id: number, type: MediaType) => boolean;
+  onToggleCreditWatched?: (id: number, type: MediaType) => void;
 }
 
-export function PersonModal({ personId, onClose, onSelectMedia }: PersonModalProps) {
+type CreditFilter = 'all' | 'unwatched' | 'watched';
+
+export function PersonModal({
+  personId,
+  onClose,
+  onSelectMedia,
+  isCreditWatched,
+  onToggleCreditWatched,
+}: PersonModalProps) {
   const [person, setPerson] = useState<PersonDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<CreditFilter>('all');
 
   useEffect(() => {
     if (personId === null) {
       setPerson(null);
       setError(null);
+      setFilter('all');
       return;
     }
 
@@ -58,6 +71,28 @@ export function PersonModal({ personId, onClose, onSelectMedia }: PersonModalPro
       window.removeEventListener('keydown', handleKey);
     };
   }, [personId, onClose]);
+
+  const stats = useMemo(() => {
+    if (!person || !isCreditWatched) return { done: 0, total: person?.credits.length ?? 0, pct: 0 };
+    const unique = new Map<string, { id: number; type: MediaType }>();
+    for (const c of person.credits) {
+      const t: MediaType = c.media_type === 'tv' ? 'tv' : 'movie';
+      unique.set(`${t}:${c.id}`, { id: c.id, type: t });
+    }
+    const vals = [...unique.values()];
+    const done = vals.filter((v) => isCreditWatched(v.id, v.type)).length;
+    return { done, total: vals.length, pct: vals.length > 0 ? (done / vals.length) * 100 : 0 };
+  }, [person, isCreditWatched]);
+
+  const visibleCredits = useMemo(() => {
+    if (!person) return [];
+    if (!isCreditWatched || filter === 'all') return person.credits;
+    return person.credits.filter((c) => {
+      const t: MediaType = c.media_type === 'tv' ? 'tv' : 'movie';
+      const watched = isCreditWatched(c.id, t);
+      return filter === 'watched' ? watched : !watched;
+    });
+  }, [person, isCreditWatched, filter]);
 
   if (personId === null) return null;
 
@@ -141,8 +176,21 @@ export function PersonModal({ personId, onClose, onSelectMedia }: PersonModalPro
                     ))}
                   </p>
                 )}
+
+                {isCreditWatched && stats.total > 0 && (
+                  <div className="mt-4 inline-flex items-center gap-3.5 rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-4 py-2.5">
+                    <ProgressRing percent={stats.pct} size={44} strokeWidth={4} />
+                    <div>
+                      <p className="font-data text-xs font-bold text-[var(--cinema-ink)]">
+                        {stats.done} of {stats.total} watched
+                      </p>
+                      <p className="text-[11px] text-[var(--cinema-muted)]">Filmography checklist</p>
+                    </div>
+                  </div>
+                )}
+
                 {person.biography ? (
-                  <p className="mt-4 line-clamp-6 max-w-[65ch] text-sm leading-relaxed text-[var(--cinema-muted)]">
+                  <p className="mt-4 line-clamp-5 max-w-[65ch] text-sm leading-relaxed text-[var(--cinema-muted)]">
                     {person.biography}
                   </p>
                 ) : (
@@ -156,38 +204,80 @@ export function PersonModal({ personId, onClose, onSelectMedia }: PersonModalPro
             </div>
 
             <div className="mt-8 border-t border-[var(--cinema-border)] pt-6">
-              <h3 className="font-display text-xl font-semibold text-[var(--cinema-ink)]">
-                Credits ({person.credits.length})
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-display text-xl font-semibold text-[var(--cinema-ink)]">
+                  Credits ({visibleCredits.length})
+                </h3>
+                {isCreditWatched && (
+                  <div className="flex items-center gap-1.5">
+                    {(['all', 'unwatched', 'watched'] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setFilter(opt)}
+                        className={`h-8 cursor-pointer rounded-full border px-3 text-xs font-semibold capitalize transition-colors ${
+                          filter === opt
+                            ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                            : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
-                {person.credits.map((credit) => {
+                {visibleCredits.map((credit) => {
                   const mediaType: MediaType = credit.media_type === 'tv' ? 'tv' : 'movie';
                   const poster = tmdbImageUrl(credit.poster_path, 'w342');
                   const year = formatYear(credit.release_date);
+                  const watched = isCreditWatched ? isCreditWatched(credit.id, mediaType) : false;
+
                   return (
-                    <button
-                      key={`${mediaType}-${credit.id}-${credit.role}`}
-                      type="button"
-                      onClick={() => onSelectMedia(credit.id, mediaType)}
-                      className="group cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-lg"
-                    >
-                      <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] group-hover:border-[var(--cinema-accent)]/60">
-                        <SafeImage
-                          src={poster}
-                          alt={credit.title}
-                          label={credit.title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      </div>
-                      <p className="mt-2.5 truncate text-sm font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
-                        {credit.title}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-[var(--cinema-muted)]">
-                        {mediaType === 'tv' ? 'TV · ' : ''}
-                        {year ? `${year} · ` : ''}
-                        {credit.role}
-                      </p>
-                    </button>
+                    <div key={`${mediaType}-${credit.id}-${credit.role}`} className="group relative">
+                      <button
+                        type="button"
+                        onClick={() => onSelectMedia(credit.id, mediaType)}
+                        className="block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)] rounded-lg"
+                      >
+                        <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface-subtle)] group-hover:border-[var(--cinema-accent)]/60">
+                          <SafeImage
+                            src={poster}
+                            alt={credit.title}
+                            label={credit.title}
+                            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                              watched ? 'opacity-80' : ''
+                            }`}
+                          />
+                        </div>
+                        <p className="mt-2.5 truncate text-sm font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
+                          {credit.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-[var(--cinema-muted)]">
+                          {mediaType === 'tv' ? 'TV · ' : ''}
+                          {year ? `${year} · ` : ''}
+                          {credit.role}
+                        </p>
+                      </button>
+
+                      {onToggleCreditWatched && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleCreditWatched(credit.id, mediaType)}
+                          aria-label={watched ? `Mark ${credit.title} unwatched` : `Mark ${credit.title} watched`}
+                          title={watched ? 'Watched (click to uncheck)' : 'Mark watched'}
+                          className={`absolute right-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border backdrop-blur-md transition-colors ${
+                            watched
+                              ? 'border-emerald-400 bg-emerald-500 text-black'
+                              : 'border-white/30 bg-black/70 text-white hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]'
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

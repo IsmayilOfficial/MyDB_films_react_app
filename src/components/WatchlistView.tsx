@@ -3,9 +3,11 @@ import {
   Bookmark,
   Check,
   CheckSquare,
+  Clock,
   Compass,
   Download,
   Eye,
+  Image as ImageIcon,
   LayoutGrid,
   List,
   Play,
@@ -20,6 +22,8 @@ import {
 import type { CustomList, MediaType, MovieSummary, WatchlistEntry } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { extractTitlesFromCsv, matchCsvTitlesToCatalog } from '../lib/csvImport';
+import { exportWatchlistCollagePng } from '../lib/collageExport';
+import { formatTotalDuration } from '../lib/recommendations';
 import { SafeImage } from './SafeImage';
 
 interface WatchlistViewProps {
@@ -211,6 +215,47 @@ export function WatchlistView({
     return { label: `Last backup: ${diffDays} days ago`, stale: diffDays >= 7 };
   }, [lastBackupAt, items.length]);
 
+  const [exportingCollage, setExportingCollage] = useState(false);
+
+  const unwatchedMinutes = useMemo(() => {
+    return items
+      .filter((i) => !i.watched)
+      .reduce((acc, item) => {
+        if (item.media_type === 'tv') {
+          const perEp = item.runtime && item.runtime > 0 ? item.runtime : 45;
+          const totalEps = Math.min(item.totalEpisodes || 8, 120);
+          const watchedEps = getShowWatchedCount(item.id);
+          return acc + Math.max(0, totalEps - watchedEps) * perEp;
+        }
+        return acc + (item.runtime && item.runtime > 0 ? item.runtime : 115);
+      }, 0);
+  }, [items, getShowWatchedCount]);
+
+  const handleExportCollage = async () => {
+    if (visibleItems.length === 0) return;
+    setExportingCollage(true);
+    try {
+      const accentHex = getComputedStyle(document.documentElement)
+        .getPropertyValue('--cinema-accent')
+        .trim();
+      const result = await exportWatchlistCollagePng(visibleItems, {
+        title: selectedListId === 'all' ? 'My Watchlist' : lists.find((l) => l.id === selectedListId)?.name || 'My Watchlist',
+        accentHex: /^#[0-9A-Fa-f]{6}$/.test(accentHex) ? accentHex : '#A3E635',
+        maxCount: 12,
+      });
+      setImportNotice(
+        result.ok
+          ? { ok: true, message: `Exported poster collage PNG (${result.count} titles).` }
+          : { ok: false, message: 'No titles to export.' }
+      );
+    } catch {
+      setImportNotice({ ok: false, message: 'Could not generate poster collage.' });
+    } finally {
+      setExportingCollage(false);
+      window.setTimeout(() => setImportNotice(null), 4000);
+    }
+  };
+
   const toggleSelectKey = (k: string) => {
     setSelectedKeys((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
   };
@@ -227,8 +272,14 @@ export function WatchlistView({
           <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
             Watchlist
           </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[var(--cinema-muted)]">
+          <p className="mt-2 flex flex-wrap items-center gap-2.5 text-sm text-[var(--cinema-muted)]">
             <span>Track saved movies and TV shows, ratings, notes, and backups stored in your browser.</span>
+            {items.length > 0 && unwatchedMinutes > 0 && (
+              <span className="font-data inline-flex items-center gap-1 rounded-md bg-[var(--cinema-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cinema-accent)]">
+                <Clock className="h-3.5 w-3.5" />
+                <span>{formatTotalDuration(unwatchedMinutes)} unwatched</span>
+              </span>
+            )}
             {items.length > 0 && (
               <span
                 className={`font-data inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
@@ -286,6 +337,15 @@ export function WatchlistView({
           )}
           {items.length > 0 && (
             <>
+              <button
+                type="button"
+                disabled={exportingCollage || visibleItems.length === 0}
+                onClick={handleExportCollage}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-60"
+              >
+                <ImageIcon className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                <span>{exportingCollage ? 'Rendering...' : 'Collage PNG'}</span>
+              </button>
               <button
                 type="button"
                 onClick={onExportJson}

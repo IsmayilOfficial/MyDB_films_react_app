@@ -12,6 +12,7 @@ import {
   Menu,
   Moon,
   Sun,
+  Target,
   Tv,
   UserCheck,
   X,
@@ -29,6 +30,7 @@ interface MobileBottomNavProps {
 }
 
 const MORE_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof Flag }> = [
+  { id: 'tracker', label: 'Franchises & Directors', icon: Target },
   { id: 'diary', label: 'Viewing Diary', icon: CalendarDays },
   { id: 'tiers', label: 'Tier Lists', icon: Layers },
   { id: 'profile', label: 'Taste Profile & DNA', icon: UserCheck },

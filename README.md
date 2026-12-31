@@ -1,6 +1,6 @@
 # FM Cinema
 
-A sleek, dual-theme (dark & light) cinema discovery web app built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse trending movies and TV series, explore curated film marathons and custom shareable watch challenges, play back-to-back Trailer Marathon queues, search titles and people instantaneously with command palette actions, track seasons and episodes, log watches in a printable Viewing Diary with charts, rank favorites in a drag-and-drop Tier List Maker, test your knowledge in the Daily Cinema Trivia Quiz, inspect your Taste Profile & DNA badges, compare titles side by side, spin the Movie Night Decision Wheel, and back everything up with unified v6 JSON/CSV exports and Letterboxd/IMDb CSV import.
+A sleek, dual-theme (dark & light) cinema discovery web app with **5 custom accent color themes**, built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse movies and TV series with customizable shelves and Smart "What Next?" picks, track **Franchise & Director completion rings** with an interactive **Watch Time & Marathon Calculator**, export **Watchlist Poster Collage PNGs**, explore curated film marathons, play back-to-back Trailer Marathon queues, search instantaneously with command palette actions, track TV episodes, log watches in a printable Viewing Diary, rank favorites in a Tier List Maker, play the Daily Trivia Quiz, inspect your Taste Profile & DNA badges, compare titles, spin the Decision Wheel, and back everything up with unified **v7 JSON/CSV exports**.
 
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -89,17 +89,12 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 
 ## Key Features
 
-- **Movies & TV Discovery** — Explore trending, now playing, popular, upcoming, and top-rated movies and TV series with **Load More** pagination, **Decade selector pills**, a **Max Runtime slider**, **Mood & Vibe presets**, **poster quick-action buttons** (Watch, Quick-Log to Diary, Add to Wheel), and a swipeable **Hero Carousel** with manual pause/resume controls.
-- **Curated Film Marathons & Watch Challenges** — Track progress across themed movie and TV marathons synced automatically with watched items, create custom playlists, generate **shareable challenge links**, launch a **Trailer Marathon** queue, or send unwatched picks straight to the Decision Wheel.
-- **Interactive Trailer Marathon Queue** — Watch back-to-back `youtube-nocookie.com` trailers directly from any discovery row, watchlist, or marathon challenge with an Up Next sidebar, shuffle, keyboard controls (`←`/`→`/`Esc`), and one-click save or details jump.
-- **Unified Instant Search & Command Palette (`⌘K` / `/`)** — Debounced search across movies, TV shows, actors, and directors paired with **Quick Commands**, keyboard navigation, **Recent Searches**, and a **Recently Viewed** poster strip.
-- **Rich Detail Modal & Season Guide** — Multi-trailer switcher, backdrop stills lightbox, streaming region selector (`Where to Watch`), cast filmographies, spoiler-safe notes, favorite quotes, and an interactive **TV Season & Episode Tracker** with Continue Watching shelves.
-- **Personal Viewing Diary, Calendar & Taste Profile** — Monthly calendar with upcoming release markers, rewatch logging, monthly watch activity bar chart, genre breakdown, print-friendly **Year-in-Review** report, **Cinema DNA & unlockable badges**, **Taste Card PNG export**, and a **Two-Person Watchlist Match Finder**.
-- **Interactive Tier List Maker** — Drag-and-drop ranking across customizable S–D tiers, custom row colors and titles, quick-fill from Watchlist or Genre filters, shareable URLs, and high-DPI **PNG export**.
-- **Cinema Trivia Quiz & Daily Challenge** — Catalog-driven quiz with **All-Around Mix**, **Release Year**, **Higher Rating**, **Cast & Director**, and **Tagline & Plot** modes, **Casual / Cinephile** difficulties, timed bonus scoring, **Daily Challenge** with streak calendar, and a local Top 5 leaderboard.
-- **Watchlist Bulk Actions, CSV Import & Backup Tracker** — Multi-select bulk actions (mark watched, assign to list, send to wheel, remove), **Letterboxd / IMDb / FM Cinema CSV import**, **Backup Status Tracker** with gentle export reminders, poster quick actions, dual **Dark / Light** theme toggle (`T`), refreshed mobile **More** drawer menu, and unified **v6 JSON / CSV export & import** preserving watchlist items, lists, episode progress, diary logs, tier lists, challenges, and quiz streaks.
-- **Server-side TMDb proxy & fallback catalog** — Keeps `TMDB_API_KEY` strictly on the server via `process.env.TMDB_API_KEY`, automatically serving `server/catalog.json` out of the box when no key is set.
-- **Security & accessibility** — Validates IDs, query strings, region codes, trailer keys, and external URLs; sets `X-Content-Type-Options` and `Referrer-Policy` headers; uses safe React rendering and `SafeImage` fallbacks with `no-referrer` policy.
+- **Movies & TV Discovery** — Explore trending, now playing, popular, upcoming, and top-rated movies and TV series with **Load More** pagination, **Smart "What Next?" Picks** scored from your ratings and genres, **Customizable Shelves** (pin, hide, reorder), **Decade pills**, **Max Runtime slider**, **Mood & Vibe presets**, **poster quick-action buttons**, and a swipeable **Hero Carousel** with pause/resume and optional muted **trailer preview auto-play**.
+- **Franchise & Director Completion Tracker** — Visual SVG completion progress rings for franchises, collections, directors, and actors synced with your watched items and manual filmography checklists inside every `PersonModal`.
+- **Interactive Watch Time & Marathon Calculator** — Estimate total remaining runtime, movie vs TV breakdown, nights needed, and projected finish date for your Watchlist or any franchise at your chosen daily viewing pace.
+- **Curated Film Marathons & Watch Challenges** — Track themed movie and TV marathons, build custom playlists, copy **shareable challenge links**, launch a **Trailer Marathon** queue, or send unwatched picks straight to the Decision Wheel.
+- **Custom Themes & Display Personalization** — Choose from **Dark / Light mode** (`T`), **5 accent color themes** (*Lime, Amber, Cyan, Rose, Violet*), and **Comfortable / Compact** card density from the Appearance menu.
+- **Watchlist Bulk Actions, Collage PNG & v7 Backups** — Multi-select bulk actions, live unwatched runtime badge, **Export Watchlist Poster Collage PNG**, **Letterboxd / IMDb / FM Cinema CSV import**, Backup Status reminders, refreshed mobile **More** drawer, and unified **v7 JSON / CSV backups** preserving watchlist, lists, episodes, diary logs, tier lists, challenges, quiz streaks, tracker checklists, and display preferences.
 
 ---
 
@@ -108,7 +103,7 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 | Keys | Action |
 | --- | --- |
 | `⌘ / Ctrl + K` or `/` | Open unified search overlay |
-| `1` – `0` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz (`5`), Compare (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`) |
+| `1` – `0`, `C` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz (`5`), Compare (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`), Franchises & Directors (`C`) |
 | `T` | Toggle dark / light cinema theme |
 | `?` | Open Keyboard Shortcuts guide |
 | `1` – `4` / `Enter` | Answer & advance inside the Cinema Trivia Quiz |
@@ -204,6 +199,7 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 | `GET` | `/api/collections/:id` | Collection overview and ordered series lineup |
 | `GET` | `/api/people/:id` | Actor/director biography and combined filmography |
 | `GET` | `/api/quiz/pool` | Normalized movie & TV catalog pool powering the Cinema Trivia Quiz |
+| `GET` | `/api/tracker/catalog` | Normalized catalog metadata powering Franchises, Directors, Watch Time calculator, and Smart Picks |
 
 ---
 

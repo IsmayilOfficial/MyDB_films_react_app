@@ -241,6 +241,28 @@ export interface QuizPoolItem {
   cast: string[];
 }
 
+export type AccentColor = 'lime' | 'amber' | 'cyan' | 'rose' | 'violet';
+
+export type CardDensity = 'comfortable' | 'compact';
+
+export interface ShelfPreference {
+  id: string;
+  label: string;
+  hidden: boolean;
+  pinned: boolean;
+}
+
+export interface TrackerCatalogItem extends MovieSummary {
+  media_type: MediaType;
+  runtime: number;
+  number_of_episodes: number;
+  director: string | null;
+  director_id: number | null;
+  genres: string[];
+  collection: { id: number; name: string } | null;
+  cast: Array<{ id: number; name: string; profile_path: string | null }>;
+}
+
 export type ActiveTab =
   | 'discover'
   | 'tv'
@@ -248,6 +270,7 @@ export type ActiveTab =
   | 'tiers'
   | 'quiz'
   | 'challenges'
+  | 'tracker'
   | 'compare'
   | 'wheel'
   | 'watchlist'

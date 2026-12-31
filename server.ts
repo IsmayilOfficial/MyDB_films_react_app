@@ -1234,6 +1234,34 @@ async function startServer() {
     return res.json({ items });
   });
 
+  // Normalized metadata pool for Franchise/Director tracker, Watch Time calculator, and Smart Picks
+  app.get('/api/tracker/catalog', (_req: Request, res: Response) => {
+    const items = [...catalog.movies, ...catalog.tvShows].map((m) => ({
+      id: m.id,
+      media_type: m.media_type,
+      title: m.title,
+      original_title: m.original_title || m.title,
+      overview: (m.overview || '').slice(0, 260),
+      poster_path: m.poster_path,
+      backdrop_path: m.backdrop_path,
+      release_date: m.release_date || '',
+      vote_average: m.vote_average || 0,
+      vote_count: m.vote_count || 0,
+      runtime: m.runtime || 0,
+      number_of_episodes: m.number_of_episodes || 0,
+      director: m.director || null,
+      director_id: m.director_id || null,
+      genres: m.genres.map((g) => g.name),
+      collection: m.collection ? { id: m.collection.id, name: m.collection.name } : null,
+      cast: m.cast.slice(0, 6).map((c) => ({
+        id: c.id,
+        name: c.name,
+        profile_path: c.profile_path || null,
+      })),
+    }));
+    return res.json({ items });
+  });
+
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API route not found.' });
   });

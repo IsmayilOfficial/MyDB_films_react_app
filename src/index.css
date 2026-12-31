@@ -33,6 +33,58 @@
   --cinema-accent-soft: rgba(163, 230, 53, 0.12);
 }
 
+/* Custom Accent Themes (Light) */
+:root[data-accent='amber'] {
+  --cinema-accent: #B45309;
+  --cinema-accent-bright: #D97706;
+  --cinema-accent-ink: #FFFFFF;
+  --cinema-accent-soft: rgba(217, 119, 6, 0.12);
+}
+:root[data-accent='cyan'] {
+  --cinema-accent: #0E7490;
+  --cinema-accent-bright: #0891B2;
+  --cinema-accent-ink: #FFFFFF;
+  --cinema-accent-soft: rgba(8, 145, 178, 0.12);
+}
+:root[data-accent='rose'] {
+  --cinema-accent: #BE123C;
+  --cinema-accent-bright: #E11D48;
+  --cinema-accent-ink: #FFFFFF;
+  --cinema-accent-soft: rgba(225, 29, 72, 0.12);
+}
+:root[data-accent='violet'] {
+  --cinema-accent: #6D28D9;
+  --cinema-accent-bright: #7C3AED;
+  --cinema-accent-ink: #FFFFFF;
+  --cinema-accent-soft: rgba(124, 58, 237, 0.12);
+}
+
+/* Custom Accent Themes (Dark) */
+.dark[data-accent='amber'] {
+  --cinema-accent: #FBBF24;
+  --cinema-accent-bright: #FCD34D;
+  --cinema-accent-ink: #0A0A0B;
+  --cinema-accent-soft: rgba(251, 191, 36, 0.13);
+}
+.dark[data-accent='cyan'] {
+  --cinema-accent: #22D3EE;
+  --cinema-accent-bright: #67E8F9;
+  --cinema-accent-ink: #0A0A0B;
+  --cinema-accent-soft: rgba(34, 211, 238, 0.13);
+}
+.dark[data-accent='rose'] {
+  --cinema-accent: #FB7185;
+  --cinema-accent-bright: #FDA4AF;
+  --cinema-accent-ink: #0A0A0B;
+  --cinema-accent-soft: rgba(251, 113, 133, 0.13);
+}
+.dark[data-accent='violet'] {
+  --cinema-accent: #A78BFA;
+  --cinema-accent-bright: #C4B5FD;
+  --cinema-accent-ink: #0A0A0B;
+  --cinema-accent-soft: rgba(167, 139, 250, 0.13);
+}
+
 @layer base {
   html {
     background-color: var(--cinema-bg);

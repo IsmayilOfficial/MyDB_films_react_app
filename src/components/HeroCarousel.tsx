@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bookmark, Check, ChevronLeft, ChevronRight, Info, Pause, Play, Shuffle } from 'lucide-react';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Info, Pause, Play, Shuffle, Volume2, VolumeX } from 'lucide-react';
 import type { MediaType, MovieDetail, MovieSummary } from '../types/movie';
 import { formatRating, formatRuntime, formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
@@ -11,6 +11,8 @@ interface HeroCarouselProps {
   onToggleWatchlist: (movie: MovieSummary) => void;
   onOpenDetails: (id: number, type: MediaType, autoPlayTrailer?: boolean) => void;
   onSurpriseMe: () => void;
+  autoPlayPreview?: boolean;
+  onToggleAutoPlayPreview?: () => void;
 }
 
 export function HeroCarousel({
@@ -20,6 +22,8 @@ export function HeroCarousel({
   onToggleWatchlist,
   onOpenDetails,
   onSurpriseMe,
+  autoPlayPreview = false,
+  onToggleAutoPlayPreview,
 }: HeroCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
@@ -98,6 +102,18 @@ export function HeroCarousel({
           loading="eager"
           className="h-full w-full object-cover object-center"
         />
+        {autoPlayPreview &&
+          detail?.trailer?.key &&
+          /^[A-Za-z0-9_-]{6,20}$/.test(detail.trailer.key) && (
+            <iframe
+              key={`preview-${detail.trailer.key}`}
+              title={`${current.title} trailer preview`}
+              src={`https://www.youtube-nocookie.com/embed/${detail.trailer.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${detail.trailer.key}&modestbranding=1&rel=0`}
+              allow="autoplay; encrypted-media"
+              tabIndex={-1}
+              className="pointer-events-none absolute inset-0 h-full w-full scale-[1.22] opacity-80"
+            />
+          )}
       </div>
 
       <div
@@ -203,6 +219,22 @@ export function HeroCarousel({
             </div>
 
             <div className="flex items-center gap-2">
+              {onToggleAutoPlayPreview && (
+                <button
+                  type="button"
+                  onClick={onToggleAutoPlayPreview}
+                  aria-label={autoPlayPreview ? 'Turn off hero trailer preview' : 'Turn on hero trailer preview'}
+                  aria-pressed={autoPlayPreview}
+                  title={autoPlayPreview ? 'Disable muted trailer preview' : 'Enable muted trailer preview'}
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
+                    autoPlayPreview
+                      ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)]/20 text-[var(--cinema-accent)]'
+                      : 'border-white/25 bg-black/55 text-[#F4F4F5] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]'
+                  }`}
+                >
+                  {autoPlayPreview ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setManualPause((prev) => !prev)}
@@ -211,8 +243,8 @@ export function HeroCarousel({
                 title={manualPause ? 'Resume slideshow' : 'Pause slideshow'}
                 className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
                   manualPause
-                    ? 'border-[#A3E635]/80 bg-[#A3E635]/15 text-[#A3E635]'
-                    : 'border-white/25 bg-black/55 text-[#F4F4F5] hover:border-[#A3E635] hover:text-[#A3E635]'
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)]/15 text-[var(--cinema-accent)]'
+                    : 'border-white/25 bg-black/55 text-[#F4F4F5] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]'
                 }`}
               >
                 {manualPause ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4" />}

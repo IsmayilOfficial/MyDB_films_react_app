@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Sliders } from 'lucide-react';
 import type {
   ActiveTab,
   DiscoverFilters,
@@ -7,6 +7,7 @@ import type {
   MediaType,
   MovieDetail,
   MovieSummary,
+  TrackerCatalogItem,
 } from './types/movie';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useEpisodeTracker } from './hooks/useEpisodeTracker';
@@ -16,8 +17,11 @@ import { useRecentSearches } from './hooks/useRecentSearches';
 import { useRecentlyViewed } from './hooks/useRecentlyViewed';
 import { useQuizStats } from './hooks/useQuizStats';
 import { useChallenges } from './hooks/useChallenges';
+import { usePreferences, sortShelves } from './hooks/usePreferences';
+import { useTracker } from './hooks/useTracker';
 import { useTheme } from './hooks/useTheme';
 import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
+import { computeSmartPicks } from './lib/recommendations';
 import type { MoodPreset } from './lib/moods';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -34,6 +38,8 @@ import { TierListView } from './components/TierListView';
 import { QuizView } from './components/QuizView';
 import { ProfileView } from './components/ProfileView';
 import { ChallengesView } from './components/ChallengesView';
+import { TrackerView } from './components/TrackerView';
+import { ShelfCustomizerModal } from './components/ShelfCustomizerModal';
 import { TrailerMarathonModal } from './components/TrailerMarathonModal';
 import { CompareView } from './components/CompareView';
 import { MovieNightWheelView } from './components/MovieNightWheelView';
@@ -120,6 +126,8 @@ export function App() {
   const [selectedDecade, setSelectedDecade] = useState('');
   const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
   const [marathonModal, setMarathonModal] = useState<{ title: string; items: MovieSummary[] } | null>(null);
+  const [isShelfModalOpen, setIsShelfModalOpen] = useState(false);
+  const [trackerCatalog, setTrackerCatalog] = useState<TrackerCatalogItem[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const wheelSeededRef = useRef(false);
@@ -134,6 +142,8 @@ export function App() {
   const recentlyViewed = useRecentlyViewed();
   const quizStats = useQuizStats();
   const challenges = useChallenges();
+  const preferences = usePreferences();
+  const tracker = useTracker();
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
   const currentFilters = activeTab === 'tv' ? tvFilters : movieFilters;
@@ -266,7 +276,7 @@ export function App() {
       setLoading(true);
       setError(null);
       try {
-        const [trRes, popRes, topRes, npRes, upRes, gRes, tvTrRes, tvPopRes, tvTopRes, tvGRes] =
+        const [trRes, popRes, topRes, npRes, upRes, gRes, tvTrRes, tvPopRes, tvTopRes, tvGRes, trackRes] =
           await Promise.all([
             fetch('/api/movies/trending', { signal: controller.signal }),
             fetch('/api/movies/popular?page=1', { signal: controller.signal }),
@@ -278,13 +288,14 @@ export function App() {
             fetch('/api/tv/popular?page=1', { signal: controller.signal }),
             fetch('/api/tv/top-rated', { signal: controller.signal }),
             fetch('/api/tv/genres', { signal: controller.signal }),
+            fetch('/api/tracker/catalog', { signal: controller.signal }),
           ]);
 
         if (!trRes.ok || !popRes.ok) {
           throw new Error('Failed to load catalog.');
         }
 
-        const [trD, popD, topD, npD, upD, gD, tvTrD, tvPopD, tvTopD, tvGD] = (await Promise.all([
+        const [trD, popD, topD, npD, upD, gD, tvTrD, tvPopD, tvTopD, tvGD, trackD] = (await Promise.all([
           trRes.json(),
           popRes.json(),
           topRes.ok ? topRes.json() : Promise.resolve({ results: [] }),
@@ -295,6 +306,7 @@ export function App() {
           tvPopRes.ok ? tvPopRes.json() : Promise.resolve({ results: [] }),
           tvTopRes.ok ? tvTopRes.json() : Promise.resolve({ results: [] }),
           tvGRes.ok ? tvGRes.json() : Promise.resolve({ genres: [] }),
+          trackRes.ok ? trackRes.json() : Promise.resolve({ items: [] }),
         ])) as [
           ListResponse,
           ListResponse,
@@ -306,6 +318,7 @@ export function App() {
           ListResponse,
           ListResponse,
           { genres?: Genre[] },
+          { items?: TrackerCatalogItem[] },
         ];
 
         setTrending(trD.results ?? []);
@@ -321,6 +334,7 @@ export function App() {
         setTvPopularHasMore(Boolean(tvPopD.hasMore));
         setTvTopRated(tvTopD.results ?? []);
         setTvGenres(tvGD.genres ?? []);
+        setTrackerCatalog(trackD.items ?? []);
 
         setCatalogMode(trD.source === 'catalog' || popD.source === 'catalog');
 
@@ -452,6 +466,8 @@ export function App() {
       '8': 'watchlist',
       '9': 'profile',
       '0': 'challenges',
+      c: 'tracker',
+      C: 'tracker',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -788,6 +804,21 @@ export function App() {
         run: () => handleSelectTab('tiers'),
       },
       {
+        id: 'go-tracker',
+        label: 'Open Franchises & Directors Tracker',
+        hint: 'Completion rings, filmography checklists & watch calculator',
+        keywords: 'tracker franchise collection director actor progress watch time calculator',
+        shortcut: 'C',
+        run: () => handleSelectTab('tracker'),
+      },
+      {
+        id: 'customize-shelves',
+        label: 'Customize Home Shelves',
+        hint: 'Pin, hide, or reorder Discover & TV rows',
+        keywords: 'customize shelves order pin hide layout',
+        run: () => setIsShelfModalOpen(true),
+      },
+      {
         id: 'go-compare',
         label: 'Compare Titles Side by Side',
         hint: 'Inspect ratings, runtimes & cast together',
@@ -798,8 +829,8 @@ export function App() {
       {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Manage lists, stats & JSON/CSV backups',
-        keywords: 'saved watchlist library backup export import',
+        hint: 'Manage lists, collage PNG & v7 JSON/CSV backups',
+        keywords: 'saved watchlist library backup export import collage',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
       },
@@ -815,6 +846,21 @@ export function App() {
     [handleSelectTab, theme, toggleTheme, handlePlayTrailers, activeTab, tvTrending, trending]
   );
 
+  const movieSmartPicks = useMemo(
+    () => computeSmartPicks(trackerCatalog, watchlist.items, 'movie', 10),
+    [trackerCatalog, watchlist.items]
+  );
+  const tvSmartPicks = useMemo(
+    () => computeSmartPicks(trackerCatalog, watchlist.items, 'tv', 10),
+    [trackerCatalog, watchlist.items]
+  );
+
+  const isTitleCompleted = useCallback(
+    (id: number, type: MediaType) =>
+      tracker.isManuallyChecked(id, type) || Boolean(watchlist.getEntry(id, type)?.watched),
+    [tracker, watchlist]
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--cinema-bg)] text-[var(--cinema-ink)] transition-colors duration-200">
       <Navbar
@@ -826,6 +872,12 @@ export function App() {
         compareCount={compareCount}
         theme={theme}
         onToggleTheme={toggleTheme}
+        accent={preferences.accent}
+        density={preferences.density}
+        heroAutoPlayTrailer={preferences.heroAutoPlayTrailer}
+        onChangeAccent={preferences.setAccent}
+        onChangeDensity={preferences.setDensity}
+        onToggleHeroAutoPlay={() => preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)}
       />
 
       <main className="flex-1">
@@ -849,6 +901,8 @@ export function App() {
                 tierLists: tierLists.lists,
                 quizStats: quizStats.stats,
                 challenges: challenges.state,
+                preferences: preferences.prefs,
+                tracker: tracker.state,
               })
             }
             onExportCsv={watchlist.exportCsv}
@@ -859,6 +913,8 @@ export function App() {
                 onImportTierLists: tierLists.importTierLists,
                 onImportQuizStats: quizStats.importQuizStats,
                 onImportChallenges: challenges.importChallenges,
+                onImportPreferences: preferences.importPreferences,
+                onImportTracker: tracker.importTracker,
               })
             }
             onAddMany={watchlist.addManyEntries}
@@ -871,6 +927,23 @@ export function App() {
               handleSelectTab('wheel');
             }}
             onSurpriseMe={() => setIsSurpriseOpen(true)}
+            getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'tracker' ? (
+          <TrackerView
+            catalog={trackerCatalog}
+            watchlistItems={watchlist.items}
+            checkedKeys={tracker.checkedKeys}
+            pinnedFranchises={tracker.pinnedFranchises}
+            pinnedPeople={tracker.pinnedPeople}
+            paceHoursPerDay={tracker.paceHoursPerDay}
+            onToggleChecked={tracker.toggleChecked}
+            onTogglePinFranchise={tracker.togglePinFranchise}
+            onTogglePinPerson={tracker.togglePinPerson}
+            onChangePace={tracker.setPaceHoursPerDay}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onOpenPerson={handleOpenPerson}
+            onPlayTrailers={handlePlayTrailers}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
           />
         ) : activeTab === 'challenges' ? (
@@ -996,6 +1069,10 @@ export function App() {
               onToggleWatchlist={watchlist.toggle}
               onOpenDetails={handleOpenDetails}
               onSurpriseMe={() => setIsSurpriseOpen(true)}
+              autoPlayPreview={preferences.heroAutoPlayTrailer}
+              onToggleAutoPlayPreview={() =>
+                preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)
+              }
             />
 
             {catalogMode && (
@@ -1036,6 +1113,17 @@ export function App() {
             />
 
             <div className="space-y-14 py-10">
+              <div className="mx-auto flex w-full max-w-[1360px] items-center justify-end px-5 -mb-8 sm:px-8">
+                <button
+                  type="button"
+                  onClick={() => setIsShelfModalOpen(true)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+                >
+                  <Sliders className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                  <span>Customize Shelves</span>
+                </button>
+              </div>
+
               <ContinueWatchingShelf
                 items={watchlist.items}
                 mediaFilter={currentMediaType}
@@ -1090,160 +1178,257 @@ export function App() {
                       onAddToWheel={handleQuickAddToWheel}
                       onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
+                      density={preferences.density}
                     />
                   )}
                 </div>
               )}
 
-              {activeTab === 'tv' ? (
-                <>
-                  <MovieRow
-                    title="Trending TV Shows"
-                    subtitle="Series capturing viewers this week."
-                    movies={displayTvTrending}
-                    defaultMediaType="tv"
-                    isSaved={watchlist.isSaved}
-                    onToggleWatchlist={watchlist.toggle}
-                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                    onToggleCompare={toggleCompare}
-                    isCompared={isCompared}
-                    onToggleWatched={handleQuickToggleWatched}
-                    onQuickLogDiary={handleQuickLogDiary}
-                    onAddToWheel={handleQuickAddToWheel}
-                    onPlayRowTrailers={handlePlayTrailers}
-                    getCardMeta={getCardMeta}
-                  />
-                  <MovieRow
-                    title="Popular Series"
-                    subtitle="Most-watched shows right now."
-                    movies={displayTvPopular}
-                    defaultMediaType="tv"
-                    layout="grid"
-                    hasMore={tvPopularHasMore}
-                    loadingMore={tvPopularLoadingMore}
-                    onLoadMore={handleLoadMorePopularTv}
-                    isSaved={watchlist.isSaved}
-                    onToggleWatchlist={watchlist.toggle}
-                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                    onToggleCompare={toggleCompare}
-                    isCompared={isCompared}
-                    onToggleWatched={handleQuickToggleWatched}
-                    onQuickLogDiary={handleQuickLogDiary}
-                    onAddToWheel={handleQuickAddToWheel}
-                    onPlayRowTrailers={handlePlayTrailers}
-                    getCardMeta={getCardMeta}
-                  />
-                  <MovieRow
-                    title="Top Rated Series"
-                    subtitle="Highest-rated television dramas and comedies."
-                    movies={displayTvTopRated}
-                    defaultMediaType="tv"
-                    isSaved={watchlist.isSaved}
-                    onToggleWatchlist={watchlist.toggle}
-                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                    onToggleCompare={toggleCompare}
-                    isCompared={isCompared}
-                    onToggleWatched={handleQuickToggleWatched}
-                    onQuickLogDiary={handleQuickLogDiary}
-                    onAddToWheel={handleQuickAddToWheel}
-                    onPlayRowTrailers={handlePlayTrailers}
-                    getCardMeta={getCardMeta}
-                  />
-                </>
-              ) : (
-                <>
-                  <MovieRow
-                    title="Trending This Week"
-                    subtitle="Films drawing the biggest momentum right now."
-                    movies={displayTrending}
-                    defaultMediaType="movie"
-                    isSaved={watchlist.isSaved}
-                    onToggleWatchlist={watchlist.toggle}
-                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                    onToggleCompare={toggleCompare}
-                    isCompared={isCompared}
-                    onToggleWatched={handleQuickToggleWatched}
-                    onQuickLogDiary={handleQuickLogDiary}
-                    onAddToWheel={handleQuickAddToWheel}
-                    onPlayRowTrailers={handlePlayTrailers}
-                    getCardMeta={getCardMeta}
-                  />
-                  {displayNowPlaying.length > 0 && (
-                    <MovieRow
-                      title="Now Playing"
-                      subtitle="Currently showing in theaters."
-                      movies={displayNowPlaying}
-                      defaultMediaType="movie"
-                      isSaved={watchlist.isSaved}
-                      onToggleWatchlist={watchlist.toggle}
-                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                      onToggleCompare={toggleCompare}
-                      isCompared={isCompared}
-                      onToggleWatched={handleQuickToggleWatched}
-                      onQuickLogDiary={handleQuickLogDiary}
-                      onAddToWheel={handleQuickAddToWheel}
-                      onPlayRowTrailers={handlePlayTrailers}
-                      getCardMeta={getCardMeta}
-                    />
-                  )}
-                  <MovieRow
-                    title="Popular Now"
-                    subtitle="Widely watched releases across theaters and streaming."
-                    movies={displayPopular}
-                    defaultMediaType="movie"
-                    layout="grid"
-                    hasMore={popularHasMore}
-                    loadingMore={popularLoadingMore}
-                    onLoadMore={handleLoadMorePopularMovies}
-                    isSaved={watchlist.isSaved}
-                    onToggleWatchlist={watchlist.toggle}
-                    onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                    onToggleCompare={toggleCompare}
-                    isCompared={isCompared}
-                    onToggleWatched={handleQuickToggleWatched}
-                    onQuickLogDiary={handleQuickLogDiary}
-                    onAddToWheel={handleQuickAddToWheel}
-                    onPlayRowTrailers={handlePlayTrailers}
-                    getCardMeta={getCardMeta}
-                  />
-                  {displayUpcoming.length > 0 && (
-                    <MovieRow
-                      title="Upcoming Releases"
-                      subtitle="Anticipated films arriving soon."
-                      movies={displayUpcoming}
-                      defaultMediaType="movie"
-                      isSaved={watchlist.isSaved}
-                      onToggleWatchlist={watchlist.toggle}
-                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                      onToggleCompare={toggleCompare}
-                      isCompared={isCompared}
-                      onToggleWatched={handleQuickToggleWatched}
-                      onQuickLogDiary={handleQuickLogDiary}
-                      onAddToWheel={handleQuickAddToWheel}
-                      onPlayRowTrailers={handlePlayTrailers}
-                      getCardMeta={getCardMeta}
-                    />
-                  )}
-                  {displayTopRated.length > 0 && (
-                    <MovieRow
-                      title="Critically Acclaimed"
-                      subtitle="Highest-rated selections by audience score."
-                      movies={displayTopRated}
-                      defaultMediaType="movie"
-                      isSaved={watchlist.isSaved}
-                      onToggleWatchlist={watchlist.toggle}
-                      onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
-                      onToggleCompare={toggleCompare}
-                      isCompared={isCompared}
-                      onToggleWatched={handleQuickToggleWatched}
-                      onQuickLogDiary={handleQuickLogDiary}
-                      onAddToWheel={handleQuickAddToWheel}
-                      onPlayRowTrailers={handlePlayTrailers}
-                      getCardMeta={getCardMeta}
-                    />
-                  )}
-                </>
-              )}
+              {activeTab === 'tv'
+                ? sortShelves(preferences.tvShelves).map((shelf) => {
+                    if (shelf.id === 'tv-smart-picks' && tvSmartPicks.length > 0) {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="What Next? For You"
+                          subtitle={tvSmartPicks[0]?.reason || 'Personalized TV picks based on your ratings.'}
+                          badge={shelf.pinned ? 'Pinned' : 'Smart Pick'}
+                          movies={tvSmartPicks.map((p) => p.item)}
+                          defaultMediaType="tv"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'tv-trending') {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Trending TV Shows"
+                          subtitle="Series capturing viewers this week."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayTvTrending}
+                          defaultMediaType="tv"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'tv-popular') {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Popular Series"
+                          subtitle="Most-watched shows right now."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayTvPopular}
+                          defaultMediaType="tv"
+                          layout="grid"
+                          density={preferences.density}
+                          hasMore={tvPopularHasMore}
+                          loadingMore={tvPopularLoadingMore}
+                          onLoadMore={handleLoadMorePopularTv}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'tv-top-rated') {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Top Rated Series"
+                          subtitle="Highest-rated television dramas and comedies."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayTvTopRated}
+                          defaultMediaType="tv"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    return null;
+                  })
+                : sortShelves(preferences.movieShelves).map((shelf) => {
+                    if (shelf.id === 'smart-picks' && movieSmartPicks.length > 0) {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="What Next? For You"
+                          subtitle={movieSmartPicks[0]?.reason || 'Personalized picks based on your ratings.'}
+                          badge={shelf.pinned ? 'Pinned' : 'Smart Pick'}
+                          movies={movieSmartPicks.map((p) => p.item)}
+                          defaultMediaType="movie"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'trending') {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Trending This Week"
+                          subtitle="Films drawing the biggest momentum right now."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayTrending}
+                          defaultMediaType="movie"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'now-playing' && displayNowPlaying.length > 0) {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Now Playing"
+                          subtitle="Currently showing in theaters."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayNowPlaying}
+                          defaultMediaType="movie"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'popular') {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Popular Now"
+                          subtitle="Widely watched releases across theaters and streaming."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayPopular}
+                          defaultMediaType="movie"
+                          layout="grid"
+                          density={preferences.density}
+                          hasMore={popularHasMore}
+                          loadingMore={popularLoadingMore}
+                          onLoadMore={handleLoadMorePopularMovies}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'upcoming' && displayUpcoming.length > 0) {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Upcoming Releases"
+                          subtitle="Anticipated films arriving soon."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayUpcoming}
+                          defaultMediaType="movie"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    if (shelf.id === 'top-rated' && displayTopRated.length > 0) {
+                      return (
+                        <MovieRow
+                          key={shelf.id}
+                          title="Critically Acclaimed"
+                          subtitle="Highest-rated selections by audience score."
+                          badge={shelf.pinned ? 'Pinned' : undefined}
+                          movies={displayTopRated}
+                          defaultMediaType="movie"
+                          density={preferences.density}
+                          isSaved={watchlist.isSaved}
+                          onToggleWatchlist={watchlist.toggle}
+                          onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
+                          onToggleCompare={toggleCompare}
+                          isCompared={isCompared}
+                          onToggleWatched={handleQuickToggleWatched}
+                          onQuickLogDiary={handleQuickLogDiary}
+                          onAddToWheel={handleQuickAddToWheel}
+                          onPlayRowTrailers={handlePlayTrailers}
+                          getCardMeta={getCardMeta}
+                        />
+                      );
+                    }
+                    return null;
+                  })}
             </div>
           </>
         )}
@@ -1308,6 +1493,17 @@ export function App() {
         personId={selectedPersonId}
         onClose={() => setSelectedPersonId(null)}
         onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
+        isCreditWatched={isTitleCompleted}
+        onToggleCreditWatched={tracker.toggleChecked}
+      />
+
+      <ShelfCustomizerModal
+        isOpen={isShelfModalOpen}
+        mediaType={currentMediaType}
+        shelves={currentMediaType === 'tv' ? preferences.tvShelves : preferences.movieShelves}
+        onChange={(next) => preferences.updateShelves(currentMediaType, next)}
+        onReset={() => preferences.resetShelves(currentMediaType)}
+        onClose={() => setIsShelfModalOpen(false)}
       />
 
       <SurprisePickerModal

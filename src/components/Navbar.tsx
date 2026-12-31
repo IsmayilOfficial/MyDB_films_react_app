@@ -13,10 +13,12 @@ import {
   Search,
   Sparkles,
   Sun,
+  Target,
   UserCheck,
 } from 'lucide-react';
-import type { ActiveTab } from '../types/movie';
+import type { AccentColor, ActiveTab, CardDensity } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
+import { AppearancePopover } from './AppearancePopover';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -27,6 +29,12 @@ interface NavbarProps {
   compareCount: number;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  accent?: AccentColor;
+  density?: CardDensity;
+  heroAutoPlayTrailer?: boolean;
+  onChangeAccent?: (accent: AccentColor) => void;
+  onChangeDensity?: (density: CardDensity) => void;
+  onToggleHeroAutoPlay?: () => void;
 }
 
 type MenuGroup = 'library' | 'play';
@@ -40,6 +48,7 @@ interface DropdownItem {
 
 const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
+  { id: 'tracker', label: 'Franchises & Directors', description: 'Progress rings & watch time calculator', icon: Target },
   { id: 'challenges', label: 'Marathons & Challenges', description: 'Curated watch lists & progress', icon: Flag },
   { id: 'diary', label: 'Viewing Diary', description: 'Calendar, charts & Year in Review', icon: CalendarDays },
   { id: 'tiers', label: 'Tier Lists', description: 'Rank favorites across S–D tiers', icon: Layers },
@@ -61,6 +70,12 @@ export function Navbar({
   compareCount,
   theme,
   onToggleTheme,
+  accent = 'lime',
+  density = 'comfortable',
+  heroAutoPlayTrailer = false,
+  onChangeAccent,
+  onChangeDensity,
+  onToggleHeroAutoPlay,
 }: NavbarProps) {
   const [openMenu, setOpenMenu] = useState<MenuGroup | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -244,15 +259,28 @@ export function Navbar({
             <Keyboard className="h-4 w-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Light theme (T)' : 'Dark theme (T)'}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:text-[var(--cinema-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)]"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          {onChangeAccent && onChangeDensity && onToggleHeroAutoPlay ? (
+            <AppearancePopover
+              theme={theme}
+              accent={accent}
+              density={density}
+              heroAutoPlayTrailer={heroAutoPlayTrailer}
+              onToggleTheme={onToggleTheme}
+              onChangeAccent={onChangeAccent}
+              onChangeDensity={onChangeDensity}
+              onToggleHeroAutoPlay={onToggleHeroAutoPlay}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Light theme (T)' : 'Dark theme (T)'}
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:text-[var(--cinema-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)]"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          )}
 
           <button
             type="button"

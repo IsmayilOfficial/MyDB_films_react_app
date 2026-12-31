@@ -32,6 +32,7 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['8'], action: 'Saved Watchlist' },
       { keys: ['9'], action: 'Taste Profile & Badges' },
       { keys: ['0'], action: 'Marathons & Challenges' },
+      { keys: ['C'], action: 'Franchises & Directors Tracker' },
     ],
   },
   {
