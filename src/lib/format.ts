@@ -193,6 +193,49 @@ export function parseTierParam(raw: string | null): SharedTierEntry[] {
   return rows;
 }
 
+export interface SharedChallengePayload {
+  title: string;
+  description: string;
+  refs: WheelRef[];
+}
+
+export function buildChallengeShareUrl(
+  title: string,
+  description: string,
+  refs: WheelRef[]
+): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('movie');
+  url.searchParams.delete('tv');
+  url.searchParams.delete('wheel');
+  url.searchParams.delete('tier');
+  url.searchParams.delete('tierTitle');
+  const encoded = refs
+    .slice(0, 16)
+    .map((r) => `${r.media_type === 'tv' ? 't' : 'm'}:${Math.trunc(r.id)}`)
+    .join(',');
+  url.searchParams.set('challenge', encoded);
+  url.searchParams.set('cTitle', title.trim().slice(0, 48));
+  if (description.trim()) {
+    url.searchParams.set('cDesc', description.trim().slice(0, 120));
+  }
+  return url.toString();
+}
+
+export function parseChallengeParam(
+  rawRefs: string | null,
+  rawTitle: string | null,
+  rawDesc: string | null
+): SharedChallengePayload | null {
+  const refs = parseWheelParam(rawRefs);
+  if (refs.length === 0) return null;
+  return {
+    title: (rawTitle || 'Shared Marathon').trim().slice(0, 48),
+    description: (rawDesc || 'A curated watchlist marathon shared via FM Cinema.').trim().slice(0, 120),
+    refs,
+  };
+}
+
 export function escapeCsvCell(value: unknown): string {
   const raw = String(value ?? '');
   // Neutralize spreadsheet formula prefixes before quoting

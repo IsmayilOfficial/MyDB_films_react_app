@@ -4,6 +4,7 @@ import { escapeCsvCell } from '../lib/format';
 
 const STORAGE_KEY = 'fm_cinema_library_v2';
 const LEGACY_KEY = 'fm_cinema_watchlist_v1';
+const BACKUP_META_KEY = 'fm_cinema_backup_meta_v1';
 
 const DEFAULT_LISTS: CustomList[] = [
   { id: 'favorites', name: 'Favorites' },
@@ -154,6 +155,23 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
 
 export function useWatchlist() {
   const [state, setState] = useState<LibraryState>(() => readStoredLibrary());
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(BACKUP_META_KEY);
+    } catch {
+      return null;
+    }
+  });
+
+  const markBackedUp = useCallback(() => {
+    const iso = new Date().toISOString();
+    setLastBackupAt(iso);
+    try {
+      window.localStorage.setItem(BACKUP_META_KEY, iso);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -285,29 +303,81 @@ export function useWatchlist() {
     setState((prev) => ({ ...prev, items: [] }));
   }, []);
 
+  const addManyEntries = useCallback((movies: Array<MovieSummary | MovieDetail>) => {
+    if (movies.length === 0) return 0;
+    let added = 0;
+    setState((prev) => {
+      const map = new Map<string, WatchlistEntry>();
+      for (const existing of prev.items) map.set(entryKey(existing.id, existing.media_type), existing);
+      for (const movie of movies) {
+        const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+        const k = entryKey(movie.id, type);
+        if (!map.has(k)) {
+          map.set(k, makeEntry(movie));
+          added += 1;
+        }
+      }
+      return { ...prev, items: [...map.values()] };
+    });
+    return added;
+  }, []);
+
+  const bulkSetWatched = useCallback((keys: string[], watched: boolean) => {
+    const set = new Set(keys);
+    setState((prev) => ({
+      ...prev,
+      items: prev.items.map((item) =>
+        set.has(entryKey(item.id, item.media_type)) ? { ...item, watched } : item
+      ),
+    }));
+  }, []);
+
+  const bulkAssignList = useCallback((keys: string[], listId: string) => {
+    const set = new Set(keys);
+    setState((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => {
+        if (!set.has(entryKey(item.id, item.media_type))) return item;
+        if (item.listIds.includes(listId)) return item;
+        return { ...item, listIds: [...item.listIds, listId] };
+      }),
+    }));
+  }, []);
+
+  const bulkRemove = useCallback((keys: string[]) => {
+    const set = new Set(keys);
+    setState((prev) => ({
+      ...prev,
+      items: prev.items.filter((item) => !set.has(entryKey(item.id, item.media_type))),
+    }));
+  }, []);
+
   const exportJson = useCallback(
     (extra?: {
       episodeProgress?: Record<string, string[]>;
       diaryEntries?: unknown[];
       tierLists?: unknown[];
       quizStats?: unknown;
+      challenges?: unknown;
     }) => {
       const payload = JSON.stringify(
         {
-          version: 5,
+          version: 6,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
           diaryEntries: extra?.diaryEntries ?? [],
           tierLists: extra?.tierLists ?? [],
           quizStats: extra?.quizStats ?? null,
+          challenges: extra?.challenges ?? null,
         },
         null,
         2
       );
       triggerDownload('fm-cinema-backup.json', payload, 'application/json;charset=utf-8');
+      markBackedUp();
     },
-    [state]
+    [state, markBackedUp]
   );
 
   const exportCsv = useCallback(() => {
@@ -342,7 +412,8 @@ export function useWatchlist() {
     ]);
     const csv = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
     triggerDownload('fm-cinema-watchlist.csv', csv, 'text/csv;charset=utf-8');
-  }, [state]);
+    markBackedUp();
+  }, [state, markBackedUp]);
 
   const importJson = useCallback(
     async (
@@ -352,6 +423,7 @@ export function useWatchlist() {
         onImportDiary?: (raw: unknown) => number;
         onImportTierLists?: (raw: unknown) => number;
         onImportQuizStats?: (raw: unknown) => number;
+        onImportChallenges?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -366,6 +438,7 @@ export function useWatchlist() {
           diaryEntries?: unknown;
           tierLists?: unknown;
           quizStats?: unknown;
+          challenges?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -377,7 +450,8 @@ export function useWatchlist() {
           (parsed.episodeProgress !== undefined ||
             parsed.diaryEntries !== undefined ||
             parsed.tierLists !== undefined ||
-            parsed.quizStats !== undefined);
+            parsed.quizStats !== undefined ||
+            parsed.challenges !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -425,15 +499,19 @@ export function useWatchlist() {
         const importedQuiz = !Array.isArray(parsed)
           ? callbacks?.onImportQuizStats?.(parsed.quizStats) ?? 0
           : 0;
+        const importedChallenges = !Array.isArray(parsed)
+          ? callbacks?.onImportChallenges?.(parsed.challenges) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
           importedEpShows === 0 &&
           importedDiaryCount === 0 &&
           importedTierCount === 0 &&
-          importedQuiz === 0
+          importedQuiz === 0 &&
+          importedChallenges === 0
         ) {
-          return { ok: false, message: 'No valid titles, episodes, diary logs, tier lists, or quiz stats found.' };
+          return { ok: false, message: 'No valid titles, episodes, diary logs, tier lists, challenges, or quiz stats found.' };
         }
 
         const parts: string[] = [];
@@ -441,6 +519,7 @@ export function useWatchlist() {
         if (importedDiaryCount > 0) parts.push(`${importedDiaryCount} diary logs`);
         if (importedEpShows > 0) parts.push(`${importedEpShows} tracked shows`);
         if (importedTierCount > 0) parts.push(`${importedTierCount} tier lists`);
+        if (importedChallenges > 0) parts.push('challenges');
         if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };
       } catch {
@@ -453,6 +532,7 @@ export function useWatchlist() {
   return {
     items: state.items,
     lists: state.lists,
+    lastBackupAt,
     isSaved,
     getEntry,
     toggle,
@@ -464,6 +544,10 @@ export function useWatchlist() {
     deleteList,
     remove,
     clear,
+    addManyEntries,
+    bulkSetWatched,
+    bulkAssignList,
+    bulkRemove,
     exportJson,
     exportCsv,
     importJson,

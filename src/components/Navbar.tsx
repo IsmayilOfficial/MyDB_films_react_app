@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Columns2,
   Compass,
+  Flag,
   HelpCircle,
   Keyboard,
   Layers,
@@ -39,6 +40,7 @@ interface DropdownItem {
 
 const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
+  { id: 'challenges', label: 'Marathons & Challenges', description: 'Curated watch lists & progress', icon: Flag },
   { id: 'diary', label: 'Viewing Diary', description: 'Calendar, charts & Year in Review', icon: CalendarDays },
   { id: 'tiers', label: 'Tier Lists', description: 'Rank favorites across S–D tiers', icon: Layers },
   { id: 'profile', label: 'Taste Profile & DNA', description: 'Badges, stats card & match finder', icon: UserCheck },

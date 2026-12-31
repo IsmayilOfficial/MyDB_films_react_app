@@ -247,6 +247,7 @@ export type ActiveTab =
   | 'diary'
   | 'tiers'
   | 'quiz'
+  | 'challenges'
   | 'compare'
   | 'wheel'
   | 'watchlist'

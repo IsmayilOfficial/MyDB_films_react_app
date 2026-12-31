@@ -1,6 +1,6 @@
 # FM Cinema
 
-A sleek, dual-theme (dark & light) cinema discovery web app built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse trending movies and TV series, search titles and people instantaneously with recently viewed history, track seasons and episodes, log watches in a personal Viewing Diary with charts, rank favorites in a drag-and-drop Tier List Maker, test your knowledge in the Cinema Trivia Quiz, compare titles side by side, spin the Movie Night Decision Wheel, and back everything up with unified JSON/CSV exports.
+A sleek, dual-theme (dark & light) cinema discovery web app built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse trending movies and TV series, explore curated film marathons and custom shareable watch challenges, play back-to-back Trailer Marathon queues, search titles and people instantaneously with command palette actions, track seasons and episodes, log watches in a printable Viewing Diary with charts, rank favorites in a drag-and-drop Tier List Maker, test your knowledge in the Daily Cinema Trivia Quiz, inspect your Taste Profile & DNA badges, compare titles side by side, spin the Movie Night Decision Wheel, and back everything up with unified v6 JSON/CSV exports and Letterboxd/IMDb CSV import.
 
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -89,14 +89,15 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 
 ## Key Features
 
-- **Movies & TV Discovery** — Explore trending, now playing, popular, upcoming, and top-rated movies and TV series with **Load More** pagination, advanced filters, and curated **Mood & Vibe presets** (like *Rainy Night*, *High-Octane*, and *Mind-Benders*).
-- **Unified Instant Search (`⌘K` / `/`)** — Debounced search across movies, TV shows, actors, and directors, paired with keyboard navigation, **Recent Searches**, and a **Recently Viewed** poster strip.
-- **Rich Detail Modal & Season Guide** — Multi-trailer YouTube (`youtube-nocookie.com`) switcher, backdrop stills lightbox, streaming region selector (`Where to Watch`), cast filmographies, spoiler-safe notes, favorite quotes, and an interactive **TV Season & Episode Tracker** with progress bars and Continue Watching shelves.
-- **Personal Viewing Diary & Insights** — Monthly watch calendar, rewatch logging, monthly watch activity bar chart, genre breakdown, and a shareable **Year-in-Review** summary card.
-- **Interactive Tier List Maker** — Drag-and-drop ranking across customizable S–D tiers (with keyboard/mobile move controls), custom row colors and titles, quick-fill from Watchlist or Genre filters, shareable URLs, and high-DPI **PNG export**.
-- **Cinema Trivia Quiz** — Catalog-driven quiz with **All-Around Mix**, **Release Year**, **Higher Rating**, **Cast & Director**, and **Tagline & Plot** modes, **Casual / Cinephile** difficulties, optional **Timed Challenge** bonus scoring, streak tracking, and a local Top 5 leaderboard.
-- **Side-by-Side Compare & Movie Night Wheel** — Compare two movies or shows head-to-head across specs and ratings, or spin a shareable **Movie Night Decision Wheel** with elimination rounds to settle group picks.
-- **Watchlist, Dual Theme & Unified Backups** — Poster grid / compact list toggle, custom lists, stats, **Surprise Me** picker, **Dark / Light** theme toggle (`T`), **Keyboard Shortcuts** guide (`?`), and unified v4 **JSON / CSV export & import** preserving watchlist items, custom lists, episode progress, diary logs, and tier lists.
+- **Movies & TV Discovery** — Explore trending, now playing, popular, upcoming, and top-rated movies and TV series with **Load More** pagination, **Decade selector pills**, a **Max Runtime slider**, **Mood & Vibe presets**, **poster quick-action buttons** (Watch, Quick-Log to Diary, Add to Wheel), and a swipeable **Hero Carousel** with manual pause/resume controls.
+- **Curated Film Marathons & Watch Challenges** — Track progress across themed movie and TV marathons synced automatically with watched items, create custom playlists, generate **shareable challenge links**, launch a **Trailer Marathon** queue, or send unwatched picks straight to the Decision Wheel.
+- **Interactive Trailer Marathon Queue** — Watch back-to-back `youtube-nocookie.com` trailers directly from any discovery row, watchlist, or marathon challenge with an Up Next sidebar, shuffle, keyboard controls (`←`/`→`/`Esc`), and one-click save or details jump.
+- **Unified Instant Search & Command Palette (`⌘K` / `/`)** — Debounced search across movies, TV shows, actors, and directors paired with **Quick Commands**, keyboard navigation, **Recent Searches**, and a **Recently Viewed** poster strip.
+- **Rich Detail Modal & Season Guide** — Multi-trailer switcher, backdrop stills lightbox, streaming region selector (`Where to Watch`), cast filmographies, spoiler-safe notes, favorite quotes, and an interactive **TV Season & Episode Tracker** with Continue Watching shelves.
+- **Personal Viewing Diary, Calendar & Taste Profile** — Monthly calendar with upcoming release markers, rewatch logging, monthly watch activity bar chart, genre breakdown, print-friendly **Year-in-Review** report, **Cinema DNA & unlockable badges**, **Taste Card PNG export**, and a **Two-Person Watchlist Match Finder**.
+- **Interactive Tier List Maker** — Drag-and-drop ranking across customizable S–D tiers, custom row colors and titles, quick-fill from Watchlist or Genre filters, shareable URLs, and high-DPI **PNG export**.
+- **Cinema Trivia Quiz & Daily Challenge** — Catalog-driven quiz with **All-Around Mix**, **Release Year**, **Higher Rating**, **Cast & Director**, and **Tagline & Plot** modes, **Casual / Cinephile** difficulties, timed bonus scoring, **Daily Challenge** with streak calendar, and a local Top 5 leaderboard.
+- **Watchlist Bulk Actions, CSV Import & Backup Tracker** — Multi-select bulk actions (mark watched, assign to list, send to wheel, remove), **Letterboxd / IMDb / FM Cinema CSV import**, **Backup Status Tracker** with gentle export reminders, poster quick actions, dual **Dark / Light** theme toggle (`T`), refreshed mobile **More** drawer menu, and unified **v6 JSON / CSV export & import** preserving watchlist items, lists, episode progress, diary logs, tier lists, challenges, and quiz streaks.
 - **Server-side TMDb proxy & fallback catalog** — Keeps `TMDB_API_KEY` strictly on the server via `process.env.TMDB_API_KEY`, automatically serving `server/catalog.json` out of the box when no key is set.
 - **Security & accessibility** — Validates IDs, query strings, region codes, trailer keys, and external URLs; sets `X-Content-Type-Options` and `Referrer-Policy` headers; uses safe React rendering and `SafeImage` fallbacks with `no-referrer` policy.
 
@@ -107,10 +108,11 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 | Keys | Action |
 | --- | --- |
 | `⌘ / Ctrl + K` or `/` | Open unified search overlay |
-| `1` – `8` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz (`5`), Compare (`6`), Wheel (`7`), Saved (`8`) |
+| `1` – `0` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz (`5`), Compare (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`) |
 | `T` | Toggle dark / light cinema theme |
 | `?` | Open Keyboard Shortcuts guide |
 | `1` – `4` / `Enter` | Answer & advance inside the Cinema Trivia Quiz |
+| `←` / `→` | Step through Trailer Marathon queue or backdrop stills lightbox |
 | `Esc` | Close active modal, overlay, or lightbox |
 
 ---
@@ -125,6 +127,7 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 │   └── catalog.json          # Starter movie & TV catalog (used when TMDB_API_KEY is unset)
 ├── src/
 │   ├── components/
+│   │   ├── ChallengesView.tsx
 │   │   ├── CompareView.tsx
 │   │   ├── ContinueWatchingShelf.tsx
 │   │   ├── DiaryView.tsx
@@ -139,14 +142,17 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 │   │   ├── MovieRow.tsx
 │   │   ├── Navbar.tsx
 │   │   ├── PersonModal.tsx
+│   │   ├── ProfileView.tsx
 │   │   ├── QuizView.tsx
 │   │   ├── SafeImage.tsx
 │   │   ├── SearchOverlay.tsx
 │   │   ├── SeasonEpisodeGuide.tsx
 │   │   ├── SurprisePickerModal.tsx
 │   │   ├── TierListView.tsx
+│   │   ├── TrailerMarathonModal.tsx
 │   │   └── WatchlistView.tsx
 │   ├── hooks/
+│   │   ├── useChallenges.ts
 │   │   ├── useEpisodeTracker.ts
 │   │   ├── useQuizStats.ts
 │   │   ├── useRecentlyViewed.ts
@@ -156,6 +162,8 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 │   │   ├── useViewingDiary.ts
 │   │   └── useWatchlist.ts
 │   ├── lib/
+│   │   ├── challenges.ts     # Curated movie & TV marathon playlists
+│   │   ├── csvImport.ts      # Letterboxd/IMDb/FM Cinema CSV watchlist importer
 │   │   ├── format.ts         # Image URL, runtime, share links, and validation helpers
 │   │   └── moods.ts          # Curated Mood & Vibe discovery presets
 │   ├── types/

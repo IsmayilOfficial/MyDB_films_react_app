@@ -1,23 +1,32 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  Check,
+  CheckSquare,
+  Compass,
   Download,
   Eye,
   LayoutGrid,
   List,
+  Play,
   Plus,
+  ShieldCheck,
   Shuffle,
+  Square,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import type { CustomList, MediaType, MovieSummary, WatchlistEntry } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
+import { extractTitlesFromCsv, matchCsvTitlesToCatalog } from '../lib/csvImport';
 import { SafeImage } from './SafeImage';
 
 interface WatchlistViewProps {
   items: WatchlistEntry[];
   lists: CustomList[];
+  catalogPool?: MovieSummary[];
+  lastBackupAt?: string | null;
   onSelectMedia: (id: number, type: MediaType) => void;
   onRemove: (id: number, type: MediaType) => void;
   onToggleWatched: (movie: MovieSummary, watched: boolean) => void;
@@ -28,6 +37,12 @@ interface WatchlistViewProps {
   onExportJson: () => void;
   onExportCsv: () => void;
   onImportJson: (file: File) => Promise<{ ok: boolean; message: string }>;
+  onAddMany?: (movies: MovieSummary[]) => number;
+  onBulkSetWatched?: (keys: string[], watched: boolean) => void;
+  onBulkAssignList?: (keys: string[], listId: string) => void;
+  onBulkRemove?: (keys: string[]) => void;
+  onPlayTrailers?: (title: string, items: MovieSummary[]) => void;
+  onSendToWheel?: (items: MovieSummary[]) => void;
   onSurpriseMe: () => void;
   getShowWatchedCount: (tvId: number) => number;
 }
@@ -38,6 +53,8 @@ type SortOption = 'added' | 'tmdb_rating' | 'my_rating' | 'year' | 'title';
 export function WatchlistView({
   items,
   lists,
+  catalogPool = [],
+  lastBackupAt = null,
   onSelectMedia,
   onRemove,
   onToggleWatched,
@@ -48,10 +65,17 @@ export function WatchlistView({
   onExportJson,
   onExportCsv,
   onImportJson,
+  onAddMany,
+  onBulkSetWatched,
+  onBulkAssignList,
+  onBulkRemove,
+  onPlayTrailers,
+  onSendToWheel,
   onSurpriseMe,
   getShowWatchedCount,
 }: WatchlistViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const csvInputRef = useRef<HTMLInputElement | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedListId, setSelectedListId] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('added');
@@ -59,6 +83,10 @@ export function WatchlistView({
   const [addingList, setAddingList] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [importNotice, setImportNotice] = useState<{ ok: boolean; message: string } | null>(null);
+  const [importingCsv, setImportingCsv] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [bulkListId, setBulkListId] = useState('');
 
   const stats = useMemo(() => {
     const watchedItems = items.filter((item) => item.watched);
@@ -136,6 +164,62 @@ export function WatchlistView({
     window.setTimeout(() => setImportNotice(null), 4000);
   };
 
+  const handleImportCsvFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !onAddMany) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setImportNotice({ ok: false, message: 'CSV file is too large (max 2 MB).' });
+      return;
+    }
+    setImportingCsv(true);
+    try {
+      const text = await file.text();
+      const parsed = extractTitlesFromCsv(text);
+      if (parsed.length === 0) {
+        setImportNotice({ ok: false, message: 'No Title or Name column found in that CSV.' });
+        return;
+      }
+      const matches = await matchCsvTitlesToCatalog(parsed, catalogPool);
+      if (matches.length === 0) {
+        setImportNotice({ ok: false, message: 'No matching movies or TV shows found from CSV.' });
+        return;
+      }
+      const added = onAddMany(matches);
+      setImportNotice({
+        ok: true,
+        message: `Matched ${matches.length} of ${parsed.length} CSV rows (${added} new added).`,
+      });
+    } catch {
+      setImportNotice({ ok: false, message: 'Could not read CSV file.' });
+    } finally {
+      setImportingCsv(false);
+      window.setTimeout(() => setImportNotice(null), 5000);
+    }
+  };
+
+  const backupStatus = useMemo(() => {
+    if (!lastBackupAt) {
+      return {
+        label: 'No backup exported yet',
+        stale: items.length >= 5,
+      };
+    }
+    const diffDays = Math.floor((Date.now() - new Date(lastBackupAt).getTime()) / 86_400_000);
+    if (diffDays <= 0) return { label: 'Last backup: Today', stale: false };
+    if (diffDays === 1) return { label: 'Last backup: Yesterday', stale: false };
+    return { label: `Last backup: ${diffDays} days ago`, stale: diffDays >= 7 };
+  }, [lastBackupAt, items.length]);
+
+  const toggleSelectKey = (k: string) => {
+    setSelectedKeys((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
+  };
+
+  const selectedItems = useMemo(
+    () => items.filter((i) => selectedKeys.includes(`${i.media_type}:${i.id}`)),
+    [items, selectedKeys]
+  );
+
   return (
     <section className="mx-auto min-h-[65vh] w-full max-w-[1360px] px-5 py-12 sm:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--cinema-border)] pb-6">
@@ -143,13 +227,36 @@ export function WatchlistView({
           <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
             Watchlist
           </h1>
-          <p className="mt-2 text-sm text-[var(--cinema-muted)]">
-            Track saved movies and TV shows, ratings, notes, and backups stored in your browser.
+          <p className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[var(--cinema-muted)]">
+            <span>Track saved movies and TV shows, ratings, notes, and backups stored in your browser.</span>
+            {items.length > 0 && (
+              <span
+                className={`font-data inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                  backupStatus.stale
+                    ? 'bg-amber-500/15 text-amber-400'
+                    : 'bg-[var(--cinema-surface-hover)] text-[var(--cinema-faint)]'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{backupStatus.label}</span>
+              </span>
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleImportFile} className="hidden" />
+          <input ref={csvInputRef} type="file" accept="text/csv,.csv" onChange={handleImportCsvFile} className="hidden" />
+          {onPlayTrailers && visibleItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onPlayTrailers('Watchlist Trailers', visibleItems)}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--cinema-accent)] px-3 text-xs font-semibold text-[var(--cinema-accent-ink)] hover:bg-[var(--cinema-accent-bright)]"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              <span>Trailer Queue</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onSurpriseMe}
@@ -166,6 +273,17 @@ export function WatchlistView({
             <Upload className="h-3.5 w-3.5" />
             <span>Import JSON</span>
           </button>
+          {onAddMany && (
+            <button
+              type="button"
+              disabled={importingCsv}
+              onClick={() => csvInputRef.current?.click()}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-60"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>{importingCsv ? 'Importing CSV...' : 'Import CSV'}</span>
+            </button>
+          )}
           {items.length > 0 && (
             <>
               <button
@@ -264,6 +382,24 @@ export function WatchlistView({
           </div>
 
           <div className="flex items-center gap-2">
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectMode((prev) => !prev);
+                  setSelectedKeys([]);
+                }}
+                className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  selectMode
+                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                    : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]'
+                }`}
+              >
+                {selectMode ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                <span>{selectMode ? 'Done' : 'Select'}</span>
+              </button>
+            )}
+
             <select
               aria-label="Sort watchlist"
               value={sortBy}
@@ -305,6 +441,96 @@ export function WatchlistView({
             </div>
           </div>
         </div>
+
+        {selectMode && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cinema-accent)]/60 bg-[var(--cinema-surface)] px-4 py-3">
+            <div className="flex items-center gap-3 text-xs">
+              <span className="font-data font-semibold text-[var(--cinema-accent)]">
+                {selectedKeys.length} selected
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedKeys(
+                    selectedKeys.length === visibleItems.length
+                      ? []
+                      : visibleItems.map((i) => `${i.media_type}:${i.id}`)
+                  )
+                }
+                className="cursor-pointer font-medium text-[var(--cinema-ink)] hover:underline"
+              >
+                {selectedKeys.length === visibleItems.length ? 'Clear all' : 'Select visible'}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {onBulkSetWatched && (
+                <button
+                  type="button"
+                  disabled={selectedKeys.length === 0}
+                  onClick={() => {
+                    onBulkSetWatched(selectedKeys, true);
+                    setSelectedKeys([]);
+                  }}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[var(--cinema-border)] px-2.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-40"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Mark Watched</span>
+                </button>
+              )}
+              {onBulkAssignList && lists.length > 0 && (
+                <select
+                  aria-label="Move selected to list"
+                  disabled={selectedKeys.length === 0}
+                  value={bulkListId}
+                  onChange={(e) => {
+                    const target = e.target.value;
+                    if (target) {
+                      onBulkAssignList(selectedKeys, target);
+                      setBulkListId('');
+                    }
+                  }}
+                  className="h-8 cursor-pointer rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-2 text-xs text-[var(--cinema-ink)] disabled:opacity-40"
+                >
+                  <option value="">Add to List...</option>
+                  {lists.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {onSendToWheel && (
+                <button
+                  type="button"
+                  disabled={selectedItems.length === 0}
+                  onClick={() => {
+                    onSendToWheel(selectedItems);
+                    setSelectedKeys([]);
+                    setSelectMode(false);
+                  }}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[var(--cinema-border)] px-2.5 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)] disabled:opacity-40"
+                >
+                  <Compass className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                  <span>To Wheel</span>
+                </button>
+              )}
+              {onBulkRemove && (
+                <button
+                  type="button"
+                  disabled={selectedKeys.length === 0}
+                  onClick={() => {
+                    onBulkRemove(selectedKeys);
+                    setSelectedKeys([]);
+                  }}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-red-400/50 px-2.5 text-xs font-medium text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Remove</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -419,12 +645,26 @@ export function WatchlistView({
             const watchedEps = mediaType === 'tv' ? getShowWatchedCount(movie.id) : 0;
             const totalEps = mediaType === 'tv' ? movie.totalEpisodes ?? 0 : 0;
             const epPct = totalEps > 0 ? Math.min(100, Math.round((watchedEps / totalEps) * 100)) : 0;
+            const rowKey = `${mediaType}:${movie.id}`;
+            const isSelected = selectedKeys.includes(rowKey);
             return (
-              <div key={`${mediaType}-${movie.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-[var(--cinema-surface-hover)]">
-                <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="h-14 w-10 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+              <div key={`${mediaType}-${movie.id}`} className={`flex items-center gap-4 px-4 py-3 hover:bg-[var(--cinema-surface-hover)] ${isSelected ? 'bg-[var(--cinema-accent-soft)]' : ''}`}>
+                {selectMode && (
+                  <button
+                    type="button"
+                    aria-label={`Select ${movie.title}`}
+                    onClick={() => toggleSelectKey(rowKey)}
+                    className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border ${
+                      isSelected ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]' : 'border-[var(--cinema-border)] text-transparent'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button type="button" onClick={() => selectMode ? toggleSelectKey(rowKey) : onSelectMedia(movie.id, mediaType)} className="h-14 w-10 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
                   <SafeImage src={tmdbImageUrl(movie.poster_path, 'w185')} alt={movie.title} label="" className="h-full w-full object-cover" />
                 </button>
-                <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="min-w-0 flex-1 cursor-pointer text-left">
+                <button type="button" onClick={() => selectMode ? toggleSelectKey(rowKey) : onSelectMedia(movie.id, mediaType)} className="min-w-0 flex-1 cursor-pointer text-left">
                   <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
                   <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
                     {mediaType === 'tv' ? 'TV' : 'Movie'} · {formatYear(movie.release_date) || '—'}
@@ -485,12 +725,26 @@ export function WatchlistView({
             const watchedEps = mediaType === 'tv' ? getShowWatchedCount(movie.id) : 0;
             const totalEps = mediaType === 'tv' ? movie.totalEpisodes ?? 0 : 0;
             const epPct = totalEps > 0 ? Math.min(100, Math.round((watchedEps / totalEps) * 100)) : 0;
+            const rowKey = `${mediaType}:${movie.id}`;
+            const isSelected = selectedKeys.includes(rowKey);
             return (
               <article key={`${mediaType}-${movie.id}`} className="group flex flex-col">
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] group-hover:border-[var(--cinema-accent)]/60">
-                  <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="block h-full w-full cursor-pointer">
+                <div className={`relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-[var(--cinema-surface)] ${isSelected ? 'border-[var(--cinema-accent)] ring-2 ring-[var(--cinema-accent)]/60' : 'border-[var(--cinema-border)] group-hover:border-[var(--cinema-accent)]/60'}`}>
+                  <button type="button" onClick={() => selectMode ? toggleSelectKey(rowKey) : onSelectMedia(movie.id, mediaType)} className="block h-full w-full cursor-pointer">
                     <SafeImage src={tmdbImageUrl(movie.poster_path, 'w342')} alt={`${movie.title} poster`} label={movie.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                   </button>
+                  {selectMode && (
+                    <button
+                      type="button"
+                      aria-label={`Select ${movie.title}`}
+                      onClick={() => toggleSelectKey(rowKey)}
+                      className={`absolute left-2.5 top-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border backdrop-blur-md ${
+                        isSelected ? 'border-[#A3E635] bg-[#A3E635] text-[#0A0A0B]' : 'border-white/50 bg-black/70 text-transparent'
+                      }`}
+                    >
+                      <Check className="h-4 w-4" strokeWidth={2.6} />
+                    </button>
+                  )}
                   <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
                     <button
                       type="button"

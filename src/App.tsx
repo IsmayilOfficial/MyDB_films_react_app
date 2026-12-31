@@ -15,8 +15,9 @@ import { useTierLists } from './hooks/useTierLists';
 import { useRecentSearches } from './hooks/useRecentSearches';
 import { useRecentlyViewed } from './hooks/useRecentlyViewed';
 import { useQuizStats } from './hooks/useQuizStats';
+import { useChallenges } from './hooks/useChallenges';
 import { useTheme } from './hooks/useTheme';
-import { parseTierParam, parseWheelParam } from './lib/format';
+import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
 import type { MoodPreset } from './lib/moods';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -32,6 +33,8 @@ import { DiaryView } from './components/DiaryView';
 import { TierListView } from './components/TierListView';
 import { QuizView } from './components/QuizView';
 import { ProfileView } from './components/ProfileView';
+import { ChallengesView } from './components/ChallengesView';
+import { TrailerMarathonModal } from './components/TrailerMarathonModal';
 import { CompareView } from './components/CompareView';
 import { MovieNightWheelView } from './components/MovieNightWheelView';
 import { SurprisePickerModal } from './components/SurprisePickerModal';
@@ -114,8 +117,14 @@ export function App() {
 
   const [compareSlots, setCompareSlots] = useState<[CompareRef | null, CompareRef | null]>([null, null]);
   const [wheelItems, setWheelItems] = useState<MovieSummary[]>([]);
+  const [selectedDecade, setSelectedDecade] = useState('');
+  const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
+  const [marathonModal, setMarathonModal] = useState<{ title: string; items: MovieSummary[] } | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const wheelSeededRef = useRef(false);
   const tierHydratedRef = useRef(false);
+  const challengeHydratedRef = useRef(false);
 
   const watchlist = useWatchlist();
   const episodeTracker = useEpisodeTracker();
@@ -124,6 +133,7 @@ export function App() {
   const recentSearches = useRecentSearches();
   const recentlyViewed = useRecentlyViewed();
   const quizStats = useQuizStats();
+  const challenges = useChallenges();
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
   const currentFilters = activeTab === 'tv' ? tvFilters : movieFilters;
@@ -214,6 +224,21 @@ export function App() {
           .catch(() => {
             // Ignore failed shared tier hydration
           });
+      }
+
+      const sharedChallenge = parseChallengeParam(
+        params.get('challenge'),
+        params.get('cTitle'),
+        params.get('cDesc')
+      );
+      if (sharedChallenge && !challengeHydratedRef.current) {
+        challengeHydratedRef.current = true;
+        setActiveTab('challenges');
+        challenges.createCustomChallenge(
+          sharedChallenge.title,
+          sharedChallenge.description,
+          sharedChallenge.refs
+        );
       }
     } catch {
       // ignore
@@ -426,6 +451,7 @@ export function App() {
       '7': 'wheel',
       '8': 'watchlist',
       '9': 'profile',
+      '0': 'challenges',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -564,6 +590,105 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const handleQuickToggleWatched = useCallback(
+    (movie: MovieSummary) => {
+      const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+      const entry = watchlist.getEntry(movie.id, type);
+      const next = !entry?.watched;
+      watchlist.setWatched({ ...movie, media_type: type }, next);
+      showToast(next ? `Marked "${movie.title}" as watched.` : `Marked "${movie.title}" as unwatched.`);
+    },
+    [watchlist, showToast]
+  );
+
+  const handleQuickLogDiary = useCallback(
+    (movie: MovieSummary) => {
+      const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+      diary.addEntry(
+        { ...movie, media_type: type },
+        { watchedDate: diary.todayIso(), rewatch: false }
+      );
+      showToast(`Logged "${movie.title}" to today's diary.`);
+    },
+    [diary, showToast]
+  );
+
+  const handleQuickAddToWheel = useCallback(
+    (movie: MovieSummary) => {
+      handleAddWheelItem(movie);
+      showToast(`Added "${movie.title}" to Decision Wheel.`);
+    },
+    [handleAddWheelItem, showToast]
+  );
+
+  const handlePlayTrailers = useCallback((title: string, items: MovieSummary[]) => {
+    if (items.length === 0) return;
+    setMarathonModal({ title, items });
+  }, []);
+
+  const runtimeByKey = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const entry of watchlist.items) {
+      if (entry.runtime && entry.runtime > 0) {
+        map.set(`${entry.media_type}:${entry.id}`, entry.runtime);
+      }
+    }
+    return map;
+  }, [watchlist.items]);
+
+  const applyRefinements = useCallback(
+    (items: MovieSummary[], mediaType: MediaType): MovieSummary[] => {
+      if (!selectedDecade && !(mediaType === 'movie' && maxRuntime)) return items;
+      const decadeStart = selectedDecade ? Number(selectedDecade) : null;
+      return items.filter((item) => {
+        if (decadeStart) {
+          const year = Number((item.release_date || '').slice(0, 4));
+          if (!year || year < decadeStart || year > decadeStart + 9) return false;
+        }
+        if (mediaType === 'movie' && maxRuntime) {
+          const itemType: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+          const rt =
+            ('runtime' in item && typeof (item as { runtime?: unknown }).runtime === 'number'
+              ? (item as { runtime: number }).runtime
+              : undefined) ?? runtimeByKey.get(`${itemType}:${item.id}`);
+          if (rt && rt > maxRuntime) return false;
+        }
+        return true;
+      });
+    },
+    [selectedDecade, maxRuntime, runtimeByKey]
+  );
+
+  const hasDisplayFilters =
+    hasActiveFilters || Boolean(selectedDecade) || (currentMediaType === 'movie' && maxRuntime !== null);
+
+  const filteredDisplayResults = useMemo(
+    () => applyRefinements(filteredResults, currentMediaType),
+    [applyRefinements, filteredResults, currentMediaType]
+  );
+  const displayTvTrending = useMemo(() => applyRefinements(tvTrending, 'tv'), [applyRefinements, tvTrending]);
+  const displayTvPopular = useMemo(() => applyRefinements(tvPopular, 'tv'), [applyRefinements, tvPopular]);
+  const displayTvTopRated = useMemo(() => applyRefinements(tvTopRated, 'tv'), [applyRefinements, tvTopRated]);
+  const displayTrending = useMemo(() => applyRefinements(trending, 'movie'), [applyRefinements, trending]);
+  const displayNowPlaying = useMemo(() => applyRefinements(nowPlaying, 'movie'), [applyRefinements, nowPlaying]);
+  const displayPopular = useMemo(() => applyRefinements(popular, 'movie'), [applyRefinements, popular]);
+  const displayUpcoming = useMemo(() => applyRefinements(upcoming, 'movie'), [applyRefinements, upcoming]);
+  const displayTopRated = useMemo(() => applyRefinements(topRated, 'movie'), [applyRefinements, topRated]);
+
   const getCardMeta = useCallback(
     (id: number, type: MediaType): CardBadgeMeta | null => {
       const entry = watchlist.getEntry(id, type);
@@ -588,6 +713,25 @@ export function App() {
 
   const quickCommands: QuickCommand[] = useMemo(
     () => [
+      {
+        id: 'go-challenges',
+        label: 'Open Marathons & Challenges',
+        hint: 'Curated watch lists, custom playlists & progress',
+        keywords: 'marathons challenges playlist progress curated list',
+        shortcut: '0',
+        run: () => handleSelectTab('challenges'),
+      },
+      {
+        id: 'play-trending-trailers',
+        label: 'Play Trending Trailers Queue',
+        hint: 'Watch back-to-back trailers in marathon mode',
+        keywords: 'trailers queue marathon play watch video',
+        run: () =>
+          handlePlayTrailers(
+            activeTab === 'tv' ? 'Trending TV Trailers' : 'Trending Movie Trailers',
+            activeTab === 'tv' ? tvTrending : trending
+          ),
+      },
       {
         id: 'go-profile',
         label: 'Open Taste Profile & Badges',
@@ -668,7 +812,7 @@ export function App() {
         run: () => setIsShortcutsOpen(true),
       },
     ],
-    [handleSelectTab, theme, toggleTheme]
+    [handleSelectTab, theme, toggleTheme, handlePlayTrailers, activeTab, tvTrending, trending]
   );
 
   return (
@@ -689,6 +833,8 @@ export function App() {
           <WatchlistView
             items={watchlist.items}
             lists={watchlist.lists}
+            catalogPool={combinedCatalog}
+            lastBackupAt={watchlist.lastBackupAt}
             onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
             onRemove={watchlist.remove}
             onToggleWatched={watchlist.setWatched}
@@ -702,6 +848,7 @@ export function App() {
                 diaryEntries: diary.entries,
                 tierLists: tierLists.lists,
                 quizStats: quizStats.stats,
+                challenges: challenges.state,
               })
             }
             onExportCsv={watchlist.exportCsv}
@@ -711,10 +858,41 @@ export function App() {
                 onImportDiary: diary.importEntries,
                 onImportTierLists: tierLists.importTierLists,
                 onImportQuizStats: quizStats.importQuizStats,
+                onImportChallenges: challenges.importChallenges,
               })
             }
+            onAddMany={watchlist.addManyEntries}
+            onBulkSetWatched={watchlist.bulkSetWatched}
+            onBulkAssignList={watchlist.bulkAssignList}
+            onBulkRemove={watchlist.bulkRemove}
+            onPlayTrailers={handlePlayTrailers}
+            onSendToWheel={(items) => {
+              setWheelItems(items.slice(0, 12));
+              handleSelectTab('wheel');
+            }}
             onSurpriseMe={() => setIsSurpriseOpen(true)}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'challenges' ? (
+          <ChallengesView
+            customChallenges={challenges.customChallenges}
+            isChecked={(cid, id, type) =>
+              challenges.isChecked(cid, id, type) || Boolean(watchlist.getEntry(id, type)?.watched)
+            }
+            onToggleCheck={challenges.toggleCheck}
+            onCreateChallenge={(title, subtitle, refs, color) => {
+              challenges.createCustomChallenge(title, subtitle, refs, color);
+              showToast(`Created marathon "${title}".`);
+            }}
+            onDeleteChallenge={challenges.deleteCustomChallenge}
+            catalogPool={combinedCatalog}
+            watchlistItems={watchlist.items}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onPlayTrailers={handlePlayTrailers}
+            onSendToWheel={(items) => {
+              setWheelItems(items.slice(0, 12));
+              handleSelectTab('wheel');
+            }}
           />
         ) : activeTab === 'profile' ? (
           <ProfileView
@@ -840,6 +1018,10 @@ export function App() {
               mediaType={currentMediaType}
               genres={activeTab === 'tv' ? tvGenres : movieGenres}
               filters={currentFilters}
+              selectedDecade={selectedDecade}
+              onChangeDecade={setSelectedDecade}
+              maxRuntime={maxRuntime}
+              onChangeMaxRuntime={setMaxRuntime}
               onChange={(next) => {
                 setCurrentMoodId(null);
                 setCurrentFilters(next);
@@ -847,8 +1029,10 @@ export function App() {
               onReset={() => {
                 setCurrentMoodId(null);
                 setCurrentFilters(DEFAULT_FILTERS);
+                setSelectedDecade('');
+                setMaxRuntime(null);
               }}
-              hasActiveFilters={hasActiveFilters}
+              hasActiveFilters={hasDisplayFilters}
             />
 
             <div className="space-y-14 py-10">
@@ -866,7 +1050,7 @@ export function App() {
                       <Loader2 className="h-5 w-5 animate-spin text-[var(--cinema-accent)]" />
                       <span>Filtering catalog...</span>
                     </div>
-                  ) : filteredResults.length === 0 ? (
+                  ) : filteredDisplayResults.length === 0 ? (
                     <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
                       <div className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-12 text-center">
                         <p className="text-sm text-[var(--cinema-ink)]">
@@ -877,6 +1061,8 @@ export function App() {
                           onClick={() => {
                             setCurrentMoodId(null);
                             setCurrentFilters(DEFAULT_FILTERS);
+                            setSelectedDecade('');
+                            setMaxRuntime(null);
                           }}
                           className="mt-4 h-9 cursor-pointer rounded-lg border border-[var(--cinema-border)] px-4 text-xs font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
                         >
@@ -887,8 +1073,8 @@ export function App() {
                   ) : (
                     <MovieRow
                       title="Filtered Results"
-                      subtitle={`${filteredResults.length} matching ${currentMediaType === 'tv' ? 'TV shows' : 'movies'}.`}
-                      movies={filteredResults}
+                      subtitle={`${filteredDisplayResults.length} matching ${currentMediaType === 'tv' ? 'TV shows' : 'movies'}.`}
+                      movies={filteredDisplayResults}
                       defaultMediaType={currentMediaType}
                       layout="grid"
                       hasMore={filterHasMore}
@@ -899,6 +1085,10 @@ export function App() {
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      onToggleWatched={handleQuickToggleWatched}
+                      onQuickLogDiary={handleQuickLogDiary}
+                      onAddToWheel={handleQuickAddToWheel}
+                      onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
                     />
                   )}
@@ -910,19 +1100,23 @@ export function App() {
                   <MovieRow
                     title="Trending TV Shows"
                     subtitle="Series capturing viewers this week."
-                    movies={tvTrending}
+                    movies={displayTvTrending}
                     defaultMediaType="tv"
                     isSaved={watchlist.isSaved}
                     onToggleWatchlist={watchlist.toggle}
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    onToggleWatched={handleQuickToggleWatched}
+                    onQuickLogDiary={handleQuickLogDiary}
+                    onAddToWheel={handleQuickAddToWheel}
+                    onPlayRowTrailers={handlePlayTrailers}
                     getCardMeta={getCardMeta}
                   />
                   <MovieRow
                     title="Popular Series"
                     subtitle="Most-watched shows right now."
-                    movies={tvPopular}
+                    movies={displayTvPopular}
                     defaultMediaType="tv"
                     layout="grid"
                     hasMore={tvPopularHasMore}
@@ -933,18 +1127,26 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    onToggleWatched={handleQuickToggleWatched}
+                    onQuickLogDiary={handleQuickLogDiary}
+                    onAddToWheel={handleQuickAddToWheel}
+                    onPlayRowTrailers={handlePlayTrailers}
                     getCardMeta={getCardMeta}
                   />
                   <MovieRow
                     title="Top Rated Series"
                     subtitle="Highest-rated television dramas and comedies."
-                    movies={tvTopRated}
+                    movies={displayTvTopRated}
                     defaultMediaType="tv"
                     isSaved={watchlist.isSaved}
                     onToggleWatchlist={watchlist.toggle}
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    onToggleWatched={handleQuickToggleWatched}
+                    onQuickLogDiary={handleQuickLogDiary}
+                    onAddToWheel={handleQuickAddToWheel}
+                    onPlayRowTrailers={handlePlayTrailers}
                     getCardMeta={getCardMeta}
                   />
                 </>
@@ -953,33 +1155,41 @@ export function App() {
                   <MovieRow
                     title="Trending This Week"
                     subtitle="Films drawing the biggest momentum right now."
-                    movies={trending}
+                    movies={displayTrending}
                     defaultMediaType="movie"
                     isSaved={watchlist.isSaved}
                     onToggleWatchlist={watchlist.toggle}
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    onToggleWatched={handleQuickToggleWatched}
+                    onQuickLogDiary={handleQuickLogDiary}
+                    onAddToWheel={handleQuickAddToWheel}
+                    onPlayRowTrailers={handlePlayTrailers}
                     getCardMeta={getCardMeta}
                   />
-                  {nowPlaying.length > 0 && (
+                  {displayNowPlaying.length > 0 && (
                     <MovieRow
                       title="Now Playing"
                       subtitle="Currently showing in theaters."
-                      movies={nowPlaying}
+                      movies={displayNowPlaying}
                       defaultMediaType="movie"
                       isSaved={watchlist.isSaved}
                       onToggleWatchlist={watchlist.toggle}
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      onToggleWatched={handleQuickToggleWatched}
+                      onQuickLogDiary={handleQuickLogDiary}
+                      onAddToWheel={handleQuickAddToWheel}
+                      onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
                     />
                   )}
                   <MovieRow
                     title="Popular Now"
                     subtitle="Widely watched releases across theaters and streaming."
-                    movies={popular}
+                    movies={displayPopular}
                     defaultMediaType="movie"
                     layout="grid"
                     hasMore={popularHasMore}
@@ -990,33 +1200,45 @@ export function App() {
                     onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                     onToggleCompare={toggleCompare}
                     isCompared={isCompared}
+                    onToggleWatched={handleQuickToggleWatched}
+                    onQuickLogDiary={handleQuickLogDiary}
+                    onAddToWheel={handleQuickAddToWheel}
+                    onPlayRowTrailers={handlePlayTrailers}
                     getCardMeta={getCardMeta}
                   />
-                  {upcoming.length > 0 && (
+                  {displayUpcoming.length > 0 && (
                     <MovieRow
                       title="Upcoming Releases"
                       subtitle="Anticipated films arriving soon."
-                      movies={upcoming}
+                      movies={displayUpcoming}
                       defaultMediaType="movie"
                       isSaved={watchlist.isSaved}
                       onToggleWatchlist={watchlist.toggle}
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      onToggleWatched={handleQuickToggleWatched}
+                      onQuickLogDiary={handleQuickLogDiary}
+                      onAddToWheel={handleQuickAddToWheel}
+                      onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
                     />
                   )}
-                  {topRated.length > 0 && (
+                  {displayTopRated.length > 0 && (
                     <MovieRow
                       title="Critically Acclaimed"
                       subtitle="Highest-rated selections by audience score."
-                      movies={topRated}
+                      movies={displayTopRated}
                       defaultMediaType="movie"
                       isSaved={watchlist.isSaved}
                       onToggleWatchlist={watchlist.toggle}
                       onSelectMovie={(id, type) => handleOpenDetails(id, type, false)}
                       onToggleCompare={toggleCompare}
                       isCompared={isCompared}
+                      onToggleWatched={handleQuickToggleWatched}
+                      onQuickLogDiary={handleQuickLogDiary}
+                      onAddToWheel={handleQuickAddToWheel}
+                      onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
                     />
                   )}
@@ -1033,6 +1255,9 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         watchlistCount={watchlist.items.length}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
       />
 
       <SearchOverlay
@@ -1097,6 +1322,29 @@ export function App() {
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
       />
+
+      <TrailerMarathonModal
+        isOpen={marathonModal !== null}
+        title={marathonModal?.title ?? 'Trailer Queue'}
+        items={marathonModal?.items ?? []}
+        isSaved={watchlist.isSaved}
+        onToggleWatchlist={watchlist.toggle}
+        onOpenDetails={(id, type) => {
+          setMarathonModal(null);
+          handleOpenDetails(id, type, false);
+        }}
+        onClose={() => setMarathonModal(null)}
+      />
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[var(--cinema-accent)]/60 bg-[var(--cinema-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--cinema-ink)] shadow-2xl md:bottom-6 animate-cinema-in"
+        >
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }

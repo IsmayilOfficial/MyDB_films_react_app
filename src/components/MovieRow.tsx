@@ -1,5 +1,17 @@
 import { useRef } from 'react';
-import { Bookmark, Check, ChevronLeft, ChevronRight, Columns2, Loader2, Star } from 'lucide-react';
+import {
+  Bookmark,
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  Compass,
+  Eye,
+  Loader2,
+  Play,
+  Star,
+} from 'lucide-react';
 import type { MediaType, MovieSummary } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
@@ -20,6 +32,10 @@ interface MovieRowProps {
   onSelectMovie: (id: number, type: MediaType) => void;
   onToggleCompare?: (movie: MovieSummary) => void;
   isCompared?: (id: number, type: MediaType) => boolean;
+  onToggleWatched?: (movie: MovieSummary) => void;
+  onQuickLogDiary?: (movie: MovieSummary) => void;
+  onAddToWheel?: (movie: MovieSummary) => void;
+  onPlayRowTrailers?: (title: string, items: MovieSummary[]) => void;
   getCardMeta?: (id: number, type: MediaType) => CardBadgeMeta | null;
   layout?: 'row' | 'grid';
   hasMore?: boolean;
@@ -37,6 +53,10 @@ export function MovieRow({
   onSelectMovie,
   onToggleCompare,
   isCompared,
+  onToggleWatched,
+  onQuickLogDiary,
+  onAddToWheel,
+  onPlayRowTrailers,
   getCardMeta,
   layout = 'row',
   hasMore = false,
@@ -64,26 +84,43 @@ export function MovieRow({
           {subtitle && <p className="mt-1 text-sm text-[var(--cinema-muted)]">{subtitle}</p>}
         </div>
 
-        {layout === 'row' && (
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          {onPlayRowTrailers && movies.length > 0 && (
             <button
               type="button"
-              onClick={() => scrollRow('left')}
-              aria-label={`Scroll ${title} left`}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+              onClick={() =>
+                onPlayRowTrailers(
+                  title,
+                  movies.map((m) => ({ ...m, media_type: m.media_type ?? defaultMediaType })),
+                )
+              }
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs font-semibold text-[var(--cinema-ink)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <Play className="h-3.5 w-3.5 fill-current" />
+              <span className="hidden sm:inline">Trailers</span>
             </button>
-            <button
-              type="button"
-              onClick={() => scrollRow('right')}
-              aria-label={`Scroll ${title} right`}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        )}
+          )}
+          {layout === 'row' && (
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollRow('left')}
+                aria-label={`Scroll ${title} left`}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollRow('right')}
+                aria-label={`Scroll ${title} right`}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div
@@ -158,6 +195,7 @@ export function MovieRow({
                     type="button"
                     onClick={() => onToggleWatchlist({ ...movie, media_type: mediaType })}
                     aria-label={saved ? `Remove ${movie.title} from watchlist` : `Save ${movie.title} to watchlist`}
+                    title={saved ? 'In Watchlist' : 'Add to Watchlist'}
                     className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] ${
                       saved
                         ? 'border-[#A3E635]/80 bg-black/80 text-[#A3E635] opacity-100'
@@ -183,6 +221,48 @@ export function MovieRow({
                     </button>
                   )}
                 </div>
+
+                {(onToggleWatched || onQuickLogDiary || onAddToWheel) && (
+                  <div className="absolute inset-x-2 bottom-2 flex items-center justify-end gap-1.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+                    {onToggleWatched && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleWatched({ ...movie, media_type: mediaType })}
+                        aria-label={meta?.watched ? `Mark ${movie.title} unwatched` : `Mark ${movie.title} watched`}
+                        title={meta?.watched ? 'Mark unwatched' : 'Mark watched'}
+                        className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-colors ${
+                          meta?.watched
+                            ? 'border-emerald-400/70 bg-black/80 text-emerald-400'
+                            : 'border-white/25 bg-black/70 text-white hover:border-emerald-400 hover:text-emerald-300'
+                        }`}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {onQuickLogDiary && (
+                      <button
+                        type="button"
+                        onClick={() => onQuickLogDiary({ ...movie, media_type: mediaType })}
+                        aria-label={`Log ${movie.title} to viewing diary today`}
+                        title="Quick log to Diary (today)"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#A3E635] hover:text-[#A3E635]"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {onAddToWheel && (
+                      <button
+                        type="button"
+                        onClick={() => onAddToWheel({ ...movie, media_type: mediaType })}
+                        aria-label={`Add ${movie.title} to decision wheel`}
+                        title="Add to Decision Wheel"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#A3E635] hover:text-[#A3E635]"
+                      >
+                        <Compass className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <button

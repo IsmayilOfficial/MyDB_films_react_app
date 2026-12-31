@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Bookmark, Check, ChevronLeft, ChevronRight, Info, Play, Shuffle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Info, Pause, Play, Shuffle } from 'lucide-react';
 import type { MediaType, MovieDetail, MovieSummary } from '../types/movie';
 import { formatRating, formatRuntime, formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
@@ -22,11 +22,14 @@ export function HeroCarousel({
   onSurpriseMe,
 }: HeroCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [manualPause, setManualPause] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
 
   const count = slides.length;
   const safeIndex = count > 0 ? activeIndex % count : 0;
   const current = slides[safeIndex];
+  const paused = hoverPaused || manualPause;
 
   useEffect(() => {
     if (count <= 1 || paused) return;
@@ -40,6 +43,21 @@ export function HeroCarousel({
     }, 8000);
     return () => window.clearInterval(timer);
   }, [count, paused]);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    if (count <= 1 || touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX;
+    if (typeof endX !== 'number') return;
+    const delta = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(delta) >= 45) {
+      setActiveIndex((prev) => (delta < 0 ? (prev + 1) % count : (prev - 1 + count) % count));
+    }
+  };
 
   if (!current) return null;
 
@@ -63,10 +81,12 @@ export function HeroCarousel({
   return (
     <section
       aria-label="Featured spotlight carousel"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onMouseEnter={() => setHoverPaused(true)}
+      onMouseLeave={() => setHoverPaused(false)}
+      onFocus={() => setHoverPaused(true)}
+      onBlur={() => setHoverPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       className="relative min-h-[520px] w-full overflow-hidden border-b border-[var(--cinema-border)] bg-[#0A0A0B] sm:min-h-[580px]"
     >
       <div className="absolute inset-0 bg-[#101014]">
@@ -183,6 +203,20 @@ export function HeroCarousel({
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setManualPause((prev) => !prev)}
+                aria-label={manualPause ? 'Resume auto-rotation' : 'Pause auto-rotation'}
+                aria-pressed={manualPause}
+                title={manualPause ? 'Resume slideshow' : 'Pause slideshow'}
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
+                  manualPause
+                    ? 'border-[#A3E635]/80 bg-[#A3E635]/15 text-[#A3E635]'
+                    : 'border-white/25 bg-black/55 text-[#F4F4F5] hover:border-[#A3E635] hover:text-[#A3E635]'
+                }`}
+              >
+                {manualPause ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4" />}
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveIndex((prev) => (prev - 1 + count) % count)}
