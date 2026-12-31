@@ -15,6 +15,7 @@ interface NavbarProps {
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'discover', label: 'Discover' },
   { id: 'tv', label: 'TV Shows' },
+  { id: 'diary', label: 'Diary' },
   { id: 'compare', label: 'Compare' },
   { id: 'wheel', label: 'Movie Night' },
   { id: 'watchlist', label: 'Watchlist' },
@@ -40,7 +41,7 @@ export function Navbar({
           FM Cinema
         </button>
 
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-sm font-medium">
+        <nav aria-label="Primary" className="hidden md:flex items-center md:gap-5 lg:gap-7 text-sm font-medium">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             const count =

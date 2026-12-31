@@ -177,7 +177,26 @@ export interface WatchlistEntry extends MovieSummary {
   watched: boolean;
   personalRating: number | null;
   note: string;
+  noteIsSpoiler?: boolean;
+  favoriteQuote?: string;
   listIds: string[];
+}
+
+export interface DiaryEntry {
+  id: string;
+  mediaId: number;
+  media_type: MediaType;
+  title: string;
+  poster_path: string | null;
+  runtime?: number;
+  genreNames?: string[];
+  watchedDate: string; // YYYY-MM-DD
+  rating: number | null;
+  rewatch: boolean;
+  note: string;
+  noteIsSpoiler: boolean;
+  favoriteQuote: string;
+  createdAt: string;
 }
 
 export interface CustomList {
@@ -192,4 +211,4 @@ export interface DiscoverFilters {
   sort: 'popularity.desc' | 'vote_average.desc' | 'release_date.desc' | 'revenue.desc';
 }
 
-export type ActiveTab = 'discover' | 'tv' | 'compare' | 'wheel' | 'watchlist';
+export type ActiveTab = 'discover' | 'tv' | 'diary' | 'compare' | 'wheel' | 'watchlist';

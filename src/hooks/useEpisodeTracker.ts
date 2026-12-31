@@ -140,6 +140,25 @@ export function useEpisodeTracker() {
     });
   }, []);
 
+  const importProgress = useCallback((raw: unknown) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 0;
+    let mergedShows = 0;
+    setProgress((prev) => {
+      const next: EpisodeProgressMap = { ...prev };
+      for (const [id, list] of Object.entries(raw as Record<string, unknown>)) {
+        if (!/^\d{1,10}$/.test(id) || !Array.isArray(list)) continue;
+        const validKeys = list
+          .filter((k): k is string => typeof k === 'string' && /^\d{1,2}:\d{1,3}$/.test(k))
+          .slice(0, 2000);
+        if (validKeys.length === 0) continue;
+        mergedShows += 1;
+        next[id] = [...new Set([...(next[id] ?? []), ...validKeys])];
+      }
+      return next;
+    });
+    return mergedShows;
+  }, []);
+
   return {
     progress,
     isEpisodeWatched,
@@ -149,5 +168,6 @@ export function useEpisodeTracker() {
     getShowWatchedCount,
     getNextEpisode,
     clearShow,
+    importProgress,
   };
 }

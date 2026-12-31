@@ -441,7 +441,16 @@ export function WatchlistView({
                       <div className="h-full rounded-full bg-[var(--cinema-accent)]" style={{ width: `${epPct}%` }} />
                     </div>
                   )}
-                  {movie.note && <p className="mt-0.5 truncate text-xs text-[var(--cinema-faint)]">{movie.note}</p>}
+                  {movie.note && (
+                    <p className="mt-0.5 truncate text-xs text-[var(--cinema-faint)]">
+                      {movie.noteIsSpoiler ? 'Spoiler note hidden — open to view' : movie.note}
+                    </p>
+                  )}
+                  {movie.favoriteQuote && (
+                    <p className="mt-0.5 truncate text-xs italic text-[var(--cinema-accent)]/90">
+                      “{movie.favoriteQuote}”
+                    </p>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -525,7 +534,11 @@ export function WatchlistView({
                     )}
                     {movie.personalRating !== null && <span className="text-[var(--cinema-accent)]">· Mine: {movie.personalRating}</span>}
                   </p>
-                  {movie.note && <p className="mt-1 line-clamp-1 text-xs text-[var(--cinema-faint)]">{movie.note}</p>}
+                  {movie.note && (
+                    <p className="mt-1 line-clamp-1 text-xs text-[var(--cinema-faint)]">
+                      {movie.noteIsSpoiler ? 'Spoiler note hidden' : movie.note}
+                    </p>
+                  )}
                 </button>
               </article>
             );

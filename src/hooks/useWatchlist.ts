@@ -99,6 +99,8 @@ function sanitizeEntry(raw: unknown): WatchlistEntry | null {
         ? Math.round(item.personalRating)
         : null,
     note: typeof item.note === 'string' ? item.note.slice(0, 400) : '',
+    noteIsSpoiler: Boolean(item.noteIsSpoiler),
+    favoriteQuote: typeof item.favoriteQuote === 'string' ? item.favoriteQuote.slice(0, 280) : '',
     listIds: Array.isArray(item.listIds)
       ? item.listIds.filter((id): id is string => typeof id === 'string').slice(0, 20)
       : [],
@@ -225,8 +227,16 @@ export function useWatchlist() {
   );
 
   const setNote = useCallback(
-    (movie: MovieSummary | MovieDetail, note: string) => {
-      updateEntry(movie, (entry) => ({ ...entry, note: note.slice(0, 400) }));
+    (movie: MovieSummary | MovieDetail, note: string, options?: { isSpoiler?: boolean; favoriteQuote?: string }) => {
+      updateEntry(movie, (entry) => ({
+        ...entry,
+        note: note.slice(0, 400),
+        noteIsSpoiler: options?.isSpoiler !== undefined ? options.isSpoiler : entry.noteIsSpoiler,
+        favoriteQuote:
+          options?.favoriteQuote !== undefined
+            ? options.favoriteQuote.trim().slice(0, 280)
+            : entry.favoriteQuote,
+      }));
     },
     [updateEntry]
   );
@@ -275,17 +285,39 @@ export function useWatchlist() {
     setState((prev) => ({ ...prev, items: [] }));
   }, []);
 
-  const exportJson = useCallback(() => {
-    const payload = JSON.stringify(
-      { version: 2, exportedAt: new Date().toISOString(), ...state },
-      null,
-      2
-    );
-    triggerDownload('fm-cinema-watchlist.json', payload, 'application/json;charset=utf-8');
-  }, [state]);
+  const exportJson = useCallback(
+    (extra?: { episodeProgress?: Record<string, string[]>; diaryEntries?: unknown[] }) => {
+      const payload = JSON.stringify(
+        {
+          version: 3,
+          exportedAt: new Date().toISOString(),
+          ...state,
+          episodeProgress: extra?.episodeProgress ?? {},
+          diaryEntries: extra?.diaryEntries ?? [],
+        },
+        null,
+        2
+      );
+      triggerDownload('fm-cinema-backup.json', payload, 'application/json;charset=utf-8');
+    },
+    [state]
+  );
 
   const exportCsv = useCallback(() => {
-    const headers = ['Title', 'Type', 'Release Date', 'TMDb Rating', 'Watched', 'My Rating', 'Runtime (min)', 'Genres', 'Lists', 'Note'];
+    const headers = [
+      'Title',
+      'Type',
+      'Release Date',
+      'TMDb Rating',
+      'Watched',
+      'My Rating',
+      'Runtime (min)',
+      'Genres',
+      'Lists',
+      'Spoiler Note',
+      'Favorite Quote',
+      'Note',
+    ];
     const listNameMap = new Map(state.lists.map((l) => [l.id, l.name]));
     const rows = state.items.map((item) => [
       item.title,
@@ -297,52 +329,98 @@ export function useWatchlist() {
       item.runtime ?? '',
       (item.genreNames ?? []).join('; '),
       item.listIds.map((id) => listNameMap.get(id) ?? id).join('; '),
+      item.noteIsSpoiler ? 'Yes' : 'No',
+      item.favoriteQuote ?? '',
       item.note,
     ]);
     const csv = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
     triggerDownload('fm-cinema-watchlist.csv', csv, 'text/csv;charset=utf-8');
   }, [state]);
 
-  const importJson = useCallback(async (file: File): Promise<{ ok: boolean; message: string }> => {
-    if (file.size > 2 * 1024 * 1024) {
-      return { ok: false, message: 'Backup file is too large (max 2 MB).' };
-    }
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as { items?: unknown; lists?: unknown };
-      const rawItems = Array.isArray(parsed) ? parsed : Array.isArray(parsed.items) ? parsed.items : null;
-      if (!rawItems) {
-        return { ok: false, message: 'Invalid backup format. Expected a JSON watchlist export.' };
+  const importJson = useCallback(
+    async (
+      file: File,
+      callbacks?: {
+        onImportEpisodes?: (raw: unknown) => number;
+        onImportDiary?: (raw: unknown) => number;
       }
-      const validItems = rawItems.map(sanitizeEntry).filter((x): x is WatchlistEntry => x !== null).slice(0, 500);
-      if (validItems.length === 0) {
-        return { ok: false, message: 'No valid titles found in that file.' };
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (file.size > 3 * 1024 * 1024) {
+        return { ok: false, message: 'Backup file is too large (max 3 MB).' };
       }
-      const rawLists = !Array.isArray(parsed) && Array.isArray(parsed.lists) ? parsed.lists : [];
-      const validLists = rawLists
-        .filter((l): l is CustomList => Boolean(l) && typeof (l as CustomList).id === 'string' && typeof (l as CustomList).name === 'string')
-        .map((l) => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 32) }))
-        .slice(0, 20);
-
-      setState((prev) => {
-        const mergedMap = new Map<string, WatchlistEntry>();
-        for (const existing of prev.items) mergedMap.set(entryKey(existing.id, existing.media_type), existing);
-        for (const incoming of validItems) mergedMap.set(entryKey(incoming.id, incoming.media_type), incoming);
-
-        const listMap = new Map<string, CustomList>();
-        for (const l of prev.lists) listMap.set(l.id, l);
-        for (const l of validLists) listMap.set(l.id, l);
-
-        return {
-          items: [...mergedMap.values()],
-          lists: [...listMap.values()],
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text) as {
+          items?: unknown;
+          lists?: unknown;
+          episodeProgress?: unknown;
+          diaryEntries?: unknown;
         };
-      });
-      return { ok: true, message: `Imported ${validItems.length} ${validItems.length === 1 ? 'title' : 'titles'}.` };
-    } catch {
-      return { ok: false, message: 'Could not parse JSON backup file.' };
-    }
-  }, []);
+        const rawItems = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed.items)
+          ? parsed.items
+          : [];
+        const hasExtra =
+          !Array.isArray(parsed) &&
+          (parsed.episodeProgress !== undefined || parsed.diaryEntries !== undefined);
+        if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
+          return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
+        }
+        const validItems = rawItems
+          .map(sanitizeEntry)
+          .filter((x): x is WatchlistEntry => x !== null)
+          .slice(0, 500);
+        const rawLists = !Array.isArray(parsed) && Array.isArray(parsed.lists) ? parsed.lists : [];
+        const validLists = rawLists
+          .filter(
+            (l): l is CustomList =>
+              Boolean(l) &&
+              typeof (l as CustomList).id === 'string' &&
+              typeof (l as CustomList).name === 'string'
+          )
+          .map((l) => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 32) }))
+          .slice(0, 20);
+
+        if (validItems.length > 0 || validLists.length > 0) {
+          setState((prev) => {
+            const mergedMap = new Map<string, WatchlistEntry>();
+            for (const existing of prev.items) mergedMap.set(entryKey(existing.id, existing.media_type), existing);
+            for (const incoming of validItems) mergedMap.set(entryKey(incoming.id, incoming.media_type), incoming);
+
+            const listMap = new Map<string, CustomList>();
+            for (const l of prev.lists) listMap.set(l.id, l);
+            for (const l of validLists) listMap.set(l.id, l);
+
+            return {
+              items: [...mergedMap.values()],
+              lists: [...listMap.values()],
+            };
+          });
+        }
+
+        const importedEpShows = !Array.isArray(parsed)
+          ? callbacks?.onImportEpisodes?.(parsed.episodeProgress) ?? 0
+          : 0;
+        const importedDiaryCount = !Array.isArray(parsed)
+          ? callbacks?.onImportDiary?.(parsed.diaryEntries) ?? 0
+          : 0;
+
+        if (validItems.length === 0 && importedEpShows === 0 && importedDiaryCount === 0) {
+          return { ok: false, message: 'No valid titles, episodes, or diary logs found in that file.' };
+        }
+
+        const parts: string[] = [];
+        if (validItems.length > 0) parts.push(`${validItems.length} saved`);
+        if (importedDiaryCount > 0) parts.push(`${importedDiaryCount} diary logs`);
+        if (importedEpShows > 0) parts.push(`${importedEpShows} tracked shows`);
+        return { ok: true, message: `Imported ${parts.join(', ')}.` };
+      } catch {
+        return { ok: false, message: 'Could not parse JSON backup file.' };
+      }
+    },
+    []
+  );
 
   return {
     items: state.items,

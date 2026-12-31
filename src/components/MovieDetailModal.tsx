@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Bookmark,
+  CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -12,9 +13,11 @@ import {
   Layers,
   Loader2,
   Play,
+  Quote,
   Share2,
   X,
 } from 'lucide-react';
+import type { AddDiaryPayload } from '../hooks/useViewingDiary';
 import type {
   CollectionDetail,
   CustomList,
@@ -58,7 +61,12 @@ interface MovieDetailModalProps {
   onToggleWatchlist: (movie: MovieSummary | MovieDetail) => void;
   onSetWatched: (movie: MovieSummary | MovieDetail, watched: boolean) => void;
   onSetPersonalRating: (movie: MovieSummary | MovieDetail, rating: number | null) => void;
-  onSetNote: (movie: MovieSummary | MovieDetail, note: string) => void;
+  onSetNote: (
+    movie: MovieSummary | MovieDetail,
+    note: string,
+    options?: { isSpoiler?: boolean; favoriteQuote?: string }
+  ) => void;
+  onLogDiary: (movie: MovieSummary | MovieDetail, payload: AddDiaryPayload) => void;
   onToggleMovieInList: (movie: MovieSummary | MovieDetail, listId: string) => void;
   isEpisodeWatched: (tvId: number, seasonNumber: number, episodeNumber: number) => boolean;
   onToggleEpisode: (tvId: number, seasonNumber: number, episodeNumber: number) => void;
@@ -121,6 +129,7 @@ export function MovieDetailModal({
   onSetWatched,
   onSetPersonalRating,
   onSetNote,
+  onLogDiary,
   onToggleMovieInList,
   isEpisodeWatched,
   onToggleEpisode,
@@ -140,13 +149,21 @@ export function MovieDetailModal({
   const [collection, setCollection] = useState<CollectionDetail | null>(null);
   const [collectionLoading, setCollectionLoading] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
+  const [noteSpoilerDraft, setNoteSpoilerDraft] = useState(false);
+  const [quoteDraft, setQuoteDraft] = useState('');
   const [showNoteEditor, setShowNoteEditor] = useState(false);
+  const [showDiaryLogger, setShowDiaryLogger] = useState(false);
+  const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [diaryRewatch, setDiaryRewatch] = useState(false);
+  const [diaryLoggedNotice, setDiaryLoggedNotice] = useState(false);
 
   const entry = movie ? getEntry(movie.id, movie.media_type) : null;
 
   useEffect(() => {
     setNoteDraft(entry?.note ?? '');
-  }, [movie?.id, movie?.media_type, entry?.note]);
+    setNoteSpoilerDraft(Boolean(entry?.noteIsSpoiler));
+    setQuoteDraft(entry?.favoriteQuote ?? '');
+  }, [movie?.id, movie?.media_type, entry?.note, entry?.noteIsSpoiler, entry?.favoriteQuote]);
 
   useEffect(() => {
     if (movieId === null) {
@@ -599,35 +616,148 @@ export function MovieDetailModal({
                     })}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowNoteEditor((prev) => !prev)}
-                    className="cursor-pointer text-xs font-medium text-[var(--cinema-accent)] hover:underline"
-                  >
-                    {showNoteEditor ? 'Hide Note' : entry?.note ? 'Edit Note' : 'Add Note'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDiaryLogger((prev) => !prev);
+                        setShowNoteEditor(false);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)]"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                      <span>{diaryLoggedNotice ? 'Logged!' : showDiaryLogger ? 'Close Logger' : 'Log to Diary'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNoteEditor((prev) => !prev);
+                        setShowDiaryLogger(false);
+                      }}
+                      className="cursor-pointer text-xs font-medium text-[var(--cinema-accent)] hover:underline"
+                    >
+                      {showNoteEditor ? 'Hide Note' : entry?.note || entry?.favoriteQuote ? 'Edit Note / Quote' : 'Add Note / Quote'}
+                    </button>
+                  </div>
                 </div>
 
+                {showDiaryLogger && (
+                  <div className="mt-4 space-y-3 rounded-xl border border-[var(--cinema-accent)]/40 bg-[var(--cinema-bg)] p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="text-xs text-[var(--cinema-muted)]">
+                        Date:
+                        <input
+                          type="date"
+                          value={diaryDate}
+                          onChange={(e) => setDiaryDate(e.target.value)}
+                          className="font-data ml-2 h-8 rounded-md border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-2 text-xs text-[var(--cinema-ink)]"
+                        />
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[var(--cinema-muted)]">
+                        <input
+                          type="checkbox"
+                          checked={diaryRewatch}
+                          onChange={(e) => setDiaryRewatch(e.target.checked)}
+                          className="accent-[var(--cinema-accent)]"
+                        />
+                        <span>Rewatch</span>
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[var(--cinema-muted)]">
+                        <input
+                          type="checkbox"
+                          checked={noteSpoilerDraft}
+                          onChange={(e) => setNoteSpoilerDraft(e.target.checked)}
+                          className="accent-[var(--cinema-accent)]"
+                        />
+                        <span>Spoiler note</span>
+                      </label>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        maxLength={400}
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        placeholder="Quick diary thought (optional)..."
+                        className="h-9 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        maxLength={280}
+                        value={quoteDraft}
+                        onChange={(e) => setQuoteDraft(e.target.value)}
+                        placeholder="Favorite quote (optional)..."
+                        className="h-9 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-3 text-xs text-[var(--cinema-ink)] focus:border-[var(--cinema-accent)] focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onLogDiary(movie, {
+                          watchedDate: diaryDate,
+                          rating: entry?.personalRating ?? null,
+                          rewatch: diaryRewatch,
+                          note: noteDraft,
+                          noteIsSpoiler: noteSpoilerDraft,
+                          favoriteQuote: quoteDraft,
+                        });
+                        setShowDiaryLogger(false);
+                        setDiaryLoggedNotice(true);
+                        window.setTimeout(() => setDiaryLoggedNotice(false), 2500);
+                      }}
+                      className="h-9 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-4 text-xs font-semibold text-[var(--cinema-accent-ink)]"
+                    >
+                      Save to Diary
+                    </button>
+                  </div>
+                )}
+
                 {showNoteEditor && (
-                  <div className="mt-4 flex flex-col gap-2 border-b border-[var(--cinema-border)] pb-6 sm:flex-row">
+                  <div className="mt-4 space-y-3 border-b border-[var(--cinema-border)] pb-6">
                     <textarea
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
                       rows={2}
                       maxLength={400}
                       placeholder="Write a quick personal note or takeaway..."
-                      className="flex-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] p-3 text-sm text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:border-[var(--cinema-accent)] focus:outline-none"
+                      className="w-full rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] p-3 text-sm text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:border-[var(--cinema-accent)] focus:outline-none"
                     />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSetNote(movie, noteDraft.trim());
-                        setShowNoteEditor(false);
-                      }}
-                      className="h-10 shrink-0 cursor-pointer self-end rounded-lg bg-[var(--cinema-accent)] px-4 text-xs font-semibold text-[var(--cinema-accent-ink)]"
-                    >
-                      Save Note
-                    </button>
+                    <div className="flex items-center gap-2 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface-hover)] px-3 py-2">
+                      <Quote className="h-3.5 w-3.5 shrink-0 text-[var(--cinema-accent)]" />
+                      <input
+                        type="text"
+                        value={quoteDraft}
+                        onChange={(e) => setQuoteDraft(e.target.value)}
+                        maxLength={280}
+                        placeholder="Favorite quote (optional)..."
+                        className="w-full bg-transparent text-xs text-[var(--cinema-ink)] placeholder:text-[var(--cinema-faint)] focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--cinema-muted)]">
+                        <input
+                          type="checkbox"
+                          checked={noteSpoilerDraft}
+                          onChange={(e) => setNoteSpoilerDraft(e.target.checked)}
+                          className="accent-[var(--cinema-accent)]"
+                        />
+                        <span>Mark note as spoiler (hidden by default in watchlist)</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSetNote(movie, noteDraft.trim(), {
+                            isSpoiler: noteSpoilerDraft,
+                            favoriteQuote: quoteDraft.trim(),
+                          });
+                          setShowNoteEditor(false);
+                        }}
+                        className="h-9 shrink-0 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-4 text-xs font-semibold text-[var(--cinema-accent-ink)]"
+                      >
+                        Save Note &amp; Quote
+                      </button>
+                    </div>
                   </div>
                 )}
 

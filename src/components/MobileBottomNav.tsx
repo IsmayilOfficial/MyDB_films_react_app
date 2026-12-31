@@ -1,4 +1,4 @@
-import { Bookmark, Columns2, Disc3, Film, Tv } from 'lucide-react';
+import { Bookmark, CalendarDays, Disc3, Film, Tv } from 'lucide-react';
 import type { ActiveTab } from '../types/movie';
 
 interface MobileBottomNavProps {
@@ -39,8 +39,8 @@ export function MobileBottomNav({
     >
       {navBtn('discover', 'Movies', Film)}
       {navBtn('tv', 'TV', Tv)}
+      {navBtn('diary', 'Diary', CalendarDays)}
       {navBtn('wheel', 'Wheel', Disc3)}
-      {navBtn('compare', 'Compare', Columns2)}
       {navBtn('watchlist', 'Saved', Bookmark)}
     </nav>
   );

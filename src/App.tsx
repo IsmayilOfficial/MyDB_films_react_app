@@ -10,6 +10,7 @@ import type {
 } from './types/movie';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useEpisodeTracker } from './hooks/useEpisodeTracker';
+import { useViewingDiary } from './hooks/useViewingDiary';
 import { useRecentSearches } from './hooks/useRecentSearches';
 import { useTheme } from './hooks/useTheme';
 import { parseWheelParam } from './lib/format';
@@ -17,12 +18,14 @@ import type { MoodPreset } from './lib/moods';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { HeroCarousel } from './components/HeroCarousel';
+import { ContinueWatchingShelf } from './components/ContinueWatchingShelf';
 import { MoodPresetsBar } from './components/MoodPresetsBar';
 import { DiscoverFiltersBar } from './components/DiscoverFiltersBar';
 import { MovieRow } from './components/MovieRow';
 import { SearchOverlay } from './components/SearchOverlay';
 import { MovieDetailModal } from './components/MovieDetailModal';
 import { PersonModal } from './components/PersonModal';
+import { DiaryView } from './components/DiaryView';
 import { CompareView } from './components/CompareView';
 import { MovieNightWheelView } from './components/MovieNightWheelView';
 import { SurprisePickerModal } from './components/SurprisePickerModal';
@@ -107,6 +110,7 @@ export function App() {
 
   const watchlist = useWatchlist();
   const episodeTracker = useEpisodeTracker();
+  const diary = useViewingDiary();
   const recentSearches = useRecentSearches();
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
@@ -513,11 +517,30 @@ export function App() {
             onDeleteList={watchlist.deleteList}
             onClearAll={watchlist.clear}
             onExplore={() => handleSelectTab('discover')}
-            onExportJson={watchlist.exportJson}
+            onExportJson={() =>
+              watchlist.exportJson({
+                episodeProgress: episodeTracker.progress,
+                diaryEntries: diary.entries,
+              })
+            }
             onExportCsv={watchlist.exportCsv}
-            onImportJson={watchlist.importJson}
+            onImportJson={(file) =>
+              watchlist.importJson(file, {
+                onImportEpisodes: episodeTracker.importProgress,
+                onImportDiary: diary.importEntries,
+              })
+            }
             onSurpriseMe={() => setIsSurpriseOpen(true)}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'diary' ? (
+          <DiaryView
+            entries={diary.entries}
+            catalogPool={combinedCatalog}
+            onAddEntry={diary.addEntry}
+            onRemoveEntry={diary.removeEntry}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            todayIso={diary.todayIso}
           />
         ) : activeTab === 'wheel' ? (
           <MovieNightWheelView
@@ -599,6 +622,13 @@ export function App() {
             />
 
             <div className="space-y-14 py-10">
+              <ContinueWatchingShelf
+                items={watchlist.items}
+                mediaFilter={currentMediaType}
+                getShowWatchedCount={episodeTracker.getShowWatchedCount}
+                onSelectMedia={(id, type) => handleOpenDetails(id, type, false)}
+              />
+
               {hasActiveFilters && (
                 <div>
                   {filterLoading ? (
@@ -796,6 +826,7 @@ export function App() {
         onSetWatched={watchlist.setWatched}
         onSetPersonalRating={watchlist.setPersonalRating}
         onSetNote={watchlist.setNote}
+        onLogDiary={diary.addEntry}
         onToggleMovieInList={watchlist.toggleMovieInList}
         isEpisodeWatched={episodeTracker.isEpisodeWatched}
         onToggleEpisode={episodeTracker.toggleEpisode}
