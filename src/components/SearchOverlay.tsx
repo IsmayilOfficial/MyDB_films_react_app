@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Command, Film, Loader2, Search, Tv, User, X } from 'lucide-react';
+import { Bookmark, Clock, Command, Film, Loader2, Search, Tv, User, X } from 'lucide-react';
 import type { MediaType, MovieSummary, PersonSearchResult } from '../types/movie';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
@@ -25,6 +25,8 @@ interface SearchOverlayProps {
   recentlyViewed: MovieSummary[];
   onClearRecentlyViewed: () => void;
   commands?: QuickCommand[];
+  isSaved?: (id: number, type: MediaType) => boolean;
+  onToggleWatchlist?: (movie: MovieSummary) => void;
 }
 
 type FlatResult =
@@ -44,6 +46,8 @@ export function SearchOverlay({
   recentlyViewed,
   onClearRecentlyViewed,
   commands = [],
+  isSaved,
+  onToggleWatchlist,
 }: SearchOverlayProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
@@ -395,28 +399,50 @@ export function SearchOverlay({
                   const isActive = index === activeIndex;
                   return (
                     <li key={`${entry.mediaType}-${movie.id}`} role="option" aria-selected={isActive}>
-                      <button
-                        type="button"
-                        onClick={() => chooseResult(entry)}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        className={`flex w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                      <div
+                        className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 transition-colors ${
                           isActive
                             ? 'bg-[var(--cinema-surface-subtle)]'
                             : 'hover:bg-[var(--cinema-surface-hover)]'
                         }`}
                       >
-                        <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
-                          <SafeImage src={poster} alt={movie.title} label="" className="h-full w-full object-cover" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
-                          <p className="font-data mt-0.5 flex items-center gap-2 text-xs text-[var(--cinema-muted)]">
-                            <span>{entry.mediaType === 'tv' ? 'TV' : 'Movie'}</span>
-                            {year && <span>· {year}</span>}
-                            {rating && <span>· {rating}</span>}
-                          </p>
-                        </div>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => chooseResult(entry)}
+                          onMouseEnter={() => setActiveIndex(index)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left"
+                        >
+                          <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                            <SafeImage src={poster} alt={movie.title} label="" className="h-full w-full object-cover" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
+                            <p className="font-data mt-0.5 flex items-center gap-2 text-xs text-[var(--cinema-muted)]">
+                              <span>{entry.mediaType === 'tv' ? 'TV' : 'Movie'}</span>
+                              {year && <span>· {year}</span>}
+                              {rating && <span>· {rating}</span>}
+                            </p>
+                          </div>
+                        </button>
+                        {onToggleWatchlist && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleWatchlist({ ...movie, media_type: entry.mediaType });
+                            }}
+                            aria-label={isSaved?.(movie.id, entry.mediaType) ? `Remove ${movie.title} from Watchlist` : `Save ${movie.title} to Watchlist`}
+                            title={isSaved?.(movie.id, entry.mediaType) ? 'Remove from Watchlist' : 'Quick save to Watchlist'}
+                            className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+                              isSaved?.(movie.id, entry.mediaType)
+                                ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                                : 'border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]'
+                            }`}
+                          >
+                            <Bookmark className="h-3.5 w-3.5" fill={isSaved?.(movie.id, entry.mediaType) ? 'currentColor' : 'none'} />
+                          </button>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
@@ -438,25 +464,47 @@ export function SearchOverlay({
                       const year = formatYear(movie.release_date);
                       return (
                         <li key={`movie-${movie.id}`}>
-                          <button
-                            type="button"
-                            onClick={() => chooseResult({ kind: 'media', mediaType: 'movie', item: movie })}
-                            onMouseEnter={() => setActiveIndex(idx)}
-                            className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                          <div
+                            className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 transition-colors ${
                               isActive ? 'bg-[var(--cinema-surface-subtle)]' : 'hover:bg-[var(--cinema-surface-hover)]'
                             }`}
                           >
-                            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
-                              <SafeImage src={poster} alt={movie.title} label="" className="h-full w-full object-cover" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
-                              <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
-                                {year || '—'}
-                                {movie.vote_average > 0 ? ` · ${movie.vote_average.toFixed(1)} / 10` : ''}
-                              </p>
-                            </div>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => chooseResult({ kind: 'media', mediaType: 'movie', item: movie })}
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left"
+                            >
+                              <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                                <SafeImage src={poster} alt={movie.title} label="" className="h-full w-full object-cover" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{movie.title}</p>
+                                <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
+                                  {year || '—'}
+                                  {movie.vote_average > 0 ? ` · ${movie.vote_average.toFixed(1)} / 10` : ''}
+                                </p>
+                              </div>
+                            </button>
+                            {onToggleWatchlist && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onToggleWatchlist({ ...movie, media_type: 'movie' });
+                                }}
+                                aria-label={isSaved?.(movie.id, 'movie') ? `Remove ${movie.title} from Watchlist` : `Save ${movie.title} to Watchlist`}
+                                title={isSaved?.(movie.id, 'movie') ? 'Remove from Watchlist' : 'Quick save to Watchlist'}
+                                className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+                                  isSaved?.(movie.id, 'movie')
+                                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                                    : 'border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]'
+                                }`}
+                              >
+                                <Bookmark className="h-3.5 w-3.5" fill={isSaved?.(movie.id, 'movie') ? 'currentColor' : 'none'} />
+                              </button>
+                            )}
+                          </div>
                         </li>
                       );
                     })}
@@ -478,25 +526,47 @@ export function SearchOverlay({
                       const year = formatYear(show.release_date);
                       return (
                         <li key={`tv-${show.id}`}>
-                          <button
-                            type="button"
-                            onClick={() => chooseResult({ kind: 'media', mediaType: 'tv', item: show })}
-                            onMouseEnter={() => setActiveIndex(idx)}
-                            className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                          <div
+                            className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 transition-colors ${
                               isActive ? 'bg-[var(--cinema-surface-subtle)]' : 'hover:bg-[var(--cinema-surface-hover)]'
                             }`}
                           >
-                            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
-                              <SafeImage src={poster} alt={show.title} label="" className="h-full w-full object-cover" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{show.title}</p>
-                              <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
-                                {year || '—'}
-                                {show.vote_average > 0 ? ` · ${show.vote_average.toFixed(1)} / 10` : ''}
-                              </p>
-                            </div>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => chooseResult({ kind: 'media', mediaType: 'tv', item: show })}
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left"
+                            >
+                              <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[var(--cinema-surface-subtle)]">
+                                <SafeImage src={poster} alt={show.title} label="" className="h-full w-full object-cover" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-[var(--cinema-ink)]">{show.title}</p>
+                                <p className="font-data mt-0.5 text-xs text-[var(--cinema-muted)]">
+                                  {year || '—'}
+                                  {show.vote_average > 0 ? ` · ${show.vote_average.toFixed(1)} / 10` : ''}
+                                </p>
+                              </div>
+                            </button>
+                            {onToggleWatchlist && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onToggleWatchlist({ ...show, media_type: 'tv' });
+                                }}
+                                aria-label={isSaved?.(show.id, 'tv') ? `Remove ${show.title} from Watchlist` : `Save ${show.title} to Watchlist`}
+                                title={isSaved?.(show.id, 'tv') ? 'Remove from Watchlist' : 'Quick save to Watchlist'}
+                                className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+                                  isSaved?.(show.id, 'tv')
+                                    ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                                    : 'border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]'
+                                }`}
+                              >
+                                <Bookmark className="h-3.5 w-3.5" fill={isSaved?.(show.id, 'tv') ? 'currentColor' : 'none'} />
+                              </button>
+                            )}
+                          </div>
                         </li>
                       );
                     })}

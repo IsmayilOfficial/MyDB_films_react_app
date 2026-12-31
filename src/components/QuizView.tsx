@@ -15,10 +15,11 @@ import {
   Calendar,
   XCircle,
 } from 'lucide-react';
-import type { MediaType, QuizPoolItem } from '../types/movie';
+import type { MediaType, QuizPoolItem, TrackerCatalogItem } from '../types/movie';
 import { isoDateLocal, type DailyChallengeRecord, type QuizScoreRecord } from '../hooks/useQuizStats';
 import { formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
+import { HigherLowerGame } from './HigherLowerGame';
 
 export type QuizMode = 'mix' | 'year' | 'rating' | 'cast' | 'tagline';
 export type QuizDifficulty = 'casual' | 'cinephile';
@@ -41,6 +42,8 @@ interface QuizViewProps {
   onRecordDailyGame: (dateIso: string, score: number, correct: number, total: number, bestStreak: number) => void;
   onResetStats: () => void;
   onOpenDetails: (id: number, type: MediaType) => void;
+  trackerCatalog?: TrackerCatalogItem[];
+  onNotify?: (msg: string) => void;
 }
 
 interface QuizOption {
@@ -392,7 +395,10 @@ export function QuizView({
   onRecordDailyGame,
   onResetStats,
   onOpenDetails,
+  trackerCatalog = [],
+  onNotify,
 }: QuizViewProps) {
+  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower'>('trivia');
   const [pool, setPool] = useState<QuizPoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -651,6 +657,54 @@ export function QuizView({
 
   return (
     <section className="mx-auto max-w-[1100px] px-5 py-10 pb-24 sm:px-8 md:pb-14">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-1">
+          <button
+            type="button"
+            onClick={() => setGameKind('trivia')}
+            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+              gameKind === 'trivia'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Trivia Quiz
+          </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('higher-lower')}
+            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+              gameKind === 'higher-lower'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Higher or Lower
+          </button>
+        </div>
+      </div>
+
+      {gameKind === 'higher-lower' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Box Office &amp; Ratings Showdown
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Higher or Lower
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Guess whether the challenger earned more at the box office or holds a higher audience rating. Use arrow keys for rapid streaks.
+            </p>
+          </div>
+          <HigherLowerGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : (
+        <>
       {phase === 'setup' && (
         <div className="space-y-8 animate-cinema-in">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--cinema-border)] pb-6">
@@ -1289,6 +1343,8 @@ export function QuizView({
             </ul>
           </div>
         </div>
+      )}
+        </>
       )}
     </section>
   );

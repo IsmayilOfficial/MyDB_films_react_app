@@ -46,6 +46,9 @@ interface WatchlistViewProps {
   onBulkAssignList?: (keys: string[], listId: string) => void;
   onBulkRemove?: (keys: string[]) => void;
   onPlayTrailers?: (title: string, items: MovieSummary[]) => void;
+  onPlayTrailerSingle?: (id: number, type: MediaType) => void;
+  onOpenBracket?: () => void;
+  onOpenTour?: () => void;
   onSendToWheel?: (items: MovieSummary[]) => void;
   onSurpriseMe: () => void;
   getShowWatchedCount: (tvId: number) => number;
@@ -74,6 +77,9 @@ export function WatchlistView({
   onBulkAssignList,
   onBulkRemove,
   onPlayTrailers,
+  onPlayTrailerSingle,
+  onOpenBracket,
+  onOpenTour,
   onSendToWheel,
   onSurpriseMe,
   getShowWatchedCount,
@@ -671,21 +677,50 @@ export function WatchlistView({
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-20 text-center">
-          <Bookmark className="h-9 w-9 text-[var(--cinema-faint)]" strokeWidth={1.5} />
-          <h2 className="font-display mt-4 text-xl font-semibold text-[var(--cinema-ink)]">
-            Your watchlist is empty
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-16 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]">
+            <Bookmark className="h-7 w-7" strokeWidth={1.7} />
+          </div>
+          <h2 className="font-display mt-5 text-2xl font-bold text-[var(--cinema-ink)]">
+            Your watchlist is ready for its first title
           </h2>
           <p className="mt-2 max-w-md text-sm text-[var(--cinema-muted)]">
-            Save any movie or TV show while browsing, or import a JSON backup above.
+            Save movies or TV shows with one click while browsing, import a Letterboxd/IMDb CSV, or kick off a head-to-head Bracket Cup.
           </p>
-          <button
-            type="button"
-            onClick={onExplore}
-            className="mt-6 h-10 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-5 text-sm font-semibold text-[var(--cinema-accent-ink)]"
-          >
-            Browse Catalog
-          </button>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onExplore}
+              className="h-10 cursor-pointer rounded-lg bg-[var(--cinema-accent)] px-5 text-sm font-semibold text-[var(--cinema-accent-ink)]"
+            >
+              Browse Catalog
+            </button>
+            <button
+              type="button"
+              onClick={() => csvInputRef.current?.click()}
+              className="h-10 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-4 text-sm font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+            >
+              Import CSV
+            </button>
+            {onOpenBracket && (
+              <button
+                type="button"
+                onClick={onOpenBracket}
+                className="h-10 cursor-pointer rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-4 text-sm font-medium text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+              >
+                Launch Bracket Cup
+              </button>
+            )}
+            {onOpenTour && (
+              <button
+                type="button"
+                onClick={onOpenTour}
+                className="h-10 cursor-pointer rounded-lg border border-dashed border-[var(--cinema-border)] px-4 text-sm font-medium text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+              >
+                Take Quick Tour
+              </button>
+            )}
+          </div>
         </div>
       ) : visibleItems.length === 0 ? (
         <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-6 py-16 text-center">
@@ -752,6 +787,17 @@ export function WatchlistView({
                     </p>
                   )}
                 </button>
+                {onPlayTrailerSingle && (
+                  <button
+                    type="button"
+                    onClick={() => onPlayTrailerSingle(movie.id, mediaType)}
+                    aria-label={`Play trailer for ${movie.title}`}
+                    title="Play trailer"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onToggleWatched(movie, !movie.watched)}
@@ -806,6 +852,17 @@ export function WatchlistView({
                     </button>
                   )}
                   <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
+                    {onPlayTrailerSingle && (
+                      <button
+                        type="button"
+                        onClick={() => onPlayTrailerSingle(movie.id, mediaType)}
+                        aria-label={`Play trailer for ${movie.title}`}
+                        title="Play trailer"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onToggleWatched(movie, !movie.watched)}

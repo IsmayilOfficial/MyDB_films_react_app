@@ -33,6 +33,8 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['9'], action: 'Taste Profile & Badges' },
       { keys: ['0'], action: 'Marathons & Challenges' },
       { keys: ['C'], action: 'Franchises & Directors Tracker' },
+      { keys: ['B'], action: 'Cinema Bracket Cup' },
+      { keys: ['P'], action: 'Weekly Watch Planner' },
     ],
   },
   {

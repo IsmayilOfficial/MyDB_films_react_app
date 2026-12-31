@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
+  CalendarClock,
   CalendarDays,
   ChevronDown,
   Columns2,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  Trophy,
   UserCheck,
 } from 'lucide-react';
 import type { AccentColor, ActiveTab, CardDensity } from '../types/movie';
@@ -48,6 +50,7 @@ interface DropdownItem {
 
 const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'watchlist', label: 'Saved Watchlist', description: 'Your saved movies & TV shows', icon: Bookmark },
+  { id: 'planner', label: 'Watch Planner', description: 'Weekly schedule, .ics & double features', icon: CalendarClock },
   { id: 'tracker', label: 'Franchises & Directors', description: 'Progress rings & watch time calculator', icon: Target },
   { id: 'challenges', label: 'Marathons & Challenges', description: 'Curated watch lists & progress', icon: Flag },
   { id: 'diary', label: 'Viewing Diary', description: 'Calendar, charts & Year in Review', icon: CalendarDays },
@@ -56,7 +59,8 @@ const LIBRARY_ITEMS: DropdownItem[] = [
 ];
 
 const PLAY_ITEMS: DropdownItem[] = [
-  { id: 'quiz', label: 'Trivia Quiz', description: 'Daily challenge & streak leaderboard', icon: HelpCircle },
+  { id: 'bracket', label: 'Bracket Cup', description: '8/16-title tournament & PNG export', icon: Trophy },
+  { id: 'quiz', label: 'Trivia & Higher/Lower', description: 'Daily challenge, box office & streaks', icon: HelpCircle },
   { id: 'compare', label: 'Compare Titles', description: 'Side-by-side ratings & details', icon: Columns2 },
   { id: 'wheel', label: 'Decision Wheel', description: 'Spin to pick movie night winner', icon: Compass },
 ];

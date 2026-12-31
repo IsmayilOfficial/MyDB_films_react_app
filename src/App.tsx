@@ -17,8 +17,10 @@ import { useRecentSearches } from './hooks/useRecentSearches';
 import { useRecentlyViewed } from './hooks/useRecentlyViewed';
 import { useQuizStats } from './hooks/useQuizStats';
 import { useChallenges } from './hooks/useChallenges';
-import { usePreferences, sortShelves } from './hooks/usePreferences';
+import { usePreferences, sortShelves, ACCENT_OPTIONS } from './hooks/usePreferences';
 import { useTracker } from './hooks/useTracker';
+import { useBracketHistory } from './hooks/useBracketHistory';
+import { useWatchPlanner } from './hooks/useWatchPlanner';
 import { useTheme } from './hooks/useTheme';
 import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
 import { computeSmartPicks } from './lib/recommendations';
@@ -46,6 +48,9 @@ import { MovieNightWheelView } from './components/MovieNightWheelView';
 import { SurprisePickerModal } from './components/SurprisePickerModal';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { WatchlistView } from './components/WatchlistView';
+import { BracketView } from './components/BracketView';
+import { PlannerView } from './components/PlannerView';
+import { OnboardingModal, ONBOARDING_STORAGE_KEY } from './components/OnboardingModal';
 import { Footer } from './components/Footer';
 
 interface ListResponse {
@@ -127,6 +132,13 @@ export function App() {
   const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
   const [marathonModal, setMarathonModal] = useState<{ title: string; items: MovieSummary[] } | null>(null);
   const [isShelfModalOpen, setIsShelfModalOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(() => {
+    try {
+      return !window.localStorage.getItem(ONBOARDING_STORAGE_KEY);
+    } catch {
+      return false;
+    }
+  });
   const [trackerCatalog, setTrackerCatalog] = useState<TrackerCatalogItem[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -144,6 +156,13 @@ export function App() {
   const challenges = useChallenges();
   const preferences = usePreferences();
   const tracker = useTracker();
+  const bracketHistory = useBracketHistory();
+  const planner = useWatchPlanner();
+
+  const accentHex = useMemo(
+    () => ACCENT_OPTIONS.find((opt) => opt.id === preferences.accent)?.swatch ?? '#A3E635',
+    [preferences.accent]
+  );
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
   const currentFilters = activeTab === 'tv' ? tvFilters : movieFilters;
@@ -468,6 +487,10 @@ export function App() {
       '0': 'challenges',
       c: 'tracker',
       C: 'tracker',
+      b: 'bracket',
+      B: 'bracket',
+      p: 'planner',
+      P: 'planner',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -619,6 +642,16 @@ export function App() {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  const handleToggleWatchlistToast = useCallback(
+    (movie: MovieSummary | MovieDetail) => {
+      const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+      const wasSaved = watchlist.isSaved(movie.id, type);
+      watchlist.toggle(movie);
+      showToast(wasSaved ? `Removed "${movie.title}" from Watchlist.` : `Saved "${movie.title}" to Watchlist.`);
+    },
+    [watchlist, showToast]
+  );
 
   const handleQuickToggleWatched = useCallback(
     (movie: MovieSummary) => {
@@ -827,12 +860,35 @@ export function App() {
         run: () => handleSelectTab('compare'),
       },
       {
+        id: 'go-bracket',
+        label: 'Launch Cinema Bracket Cup',
+        hint: '8- or 16-title head-to-head tournament & PNG export',
+        keywords: 'bracket tournament cup vs showdown champion png',
+        shortcut: 'B',
+        run: () => handleSelectTab('bracket'),
+      },
+      {
+        id: 'go-planner',
+        label: 'Open Weekly Watch Planner',
+        hint: '7-day schedule, .ics calendar export & double feature',
+        keywords: 'planner schedule calendar ics double feature roulette',
+        shortcut: 'P',
+        run: () => handleSelectTab('planner'),
+      },
+      {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Manage lists, collage PNG & v7 JSON/CSV backups',
+        hint: 'Manage lists, collage PNG & v8 JSON/CSV backups',
         keywords: 'saved watchlist library backup export import collage',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
+      },
+      {
+        id: 'open-tour',
+        label: 'Take Quick Start Tour',
+        hint: 'Replay the 3-step FM Cinema walkthrough',
+        keywords: 'onboarding tour help guide welcome',
+        run: () => setIsOnboardingOpen(true),
       },
       {
         id: 'open-shortcuts',
@@ -894,7 +950,7 @@ export function App() {
             onDeleteList={watchlist.deleteList}
             onClearAll={watchlist.clear}
             onExplore={() => handleSelectTab('discover')}
-            onExportJson={() =>
+            onExportJson={() => {
               watchlist.exportJson({
                 episodeProgress: episodeTracker.progress,
                 diaryEntries: diary.entries,
@@ -903,11 +959,17 @@ export function App() {
                 challenges: challenges.state,
                 preferences: preferences.prefs,
                 tracker: tracker.state,
-              })
-            }
-            onExportCsv={watchlist.exportCsv}
-            onImportJson={(file) =>
-              watchlist.importJson(file, {
+                brackets: bracketHistory.history,
+                planner: planner.items,
+              });
+              showToast('Auto-saved v8 JSON backup downloaded.');
+            }}
+            onExportCsv={() => {
+              watchlist.exportCsv();
+              showToast('Watchlist CSV backup downloaded.');
+            }}
+            onImportJson={async (file) => {
+              const res = await watchlist.importJson(file, {
                 onImportEpisodes: episodeTracker.importProgress,
                 onImportDiary: diary.importEntries,
                 onImportTierLists: tierLists.importTierLists,
@@ -915,19 +977,50 @@ export function App() {
                 onImportChallenges: challenges.importChallenges,
                 onImportPreferences: preferences.importPreferences,
                 onImportTracker: tracker.importTracker,
-              })
-            }
+                onImportBrackets: bracketHistory.importHistory,
+                onImportPlanner: planner.importPlanner,
+              });
+              showToast(res.message);
+              return res;
+            }}
             onAddMany={watchlist.addManyEntries}
             onBulkSetWatched={watchlist.bulkSetWatched}
             onBulkAssignList={watchlist.bulkAssignList}
             onBulkRemove={watchlist.bulkRemove}
             onPlayTrailers={handlePlayTrailers}
+            onPlayTrailerSingle={(id, type) => handleOpenDetails(id, type, true)}
+            onOpenBracket={() => handleSelectTab('bracket')}
+            onOpenTour={() => setIsOnboardingOpen(true)}
             onSendToWheel={(items) => {
               setWheelItems(items.slice(0, 12));
               handleSelectTab('wheel');
             }}
             onSurpriseMe={() => setIsSurpriseOpen(true)}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'bracket' ? (
+          <BracketView
+            catalog={combinedCatalog}
+            watchlistItems={watchlist.items}
+            history={bracketHistory.history}
+            accentHex={accentHex}
+            onRecordChampion={bracketHistory.recordChampion}
+            onDeleteHistory={bracketHistory.deleteRecord}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onNotify={showToast}
+          />
+        ) : activeTab === 'planner' ? (
+          <PlannerView
+            items={planner.items}
+            watchlistItems={watchlist.items}
+            catalog={combinedCatalog}
+            onScheduleItem={planner.scheduleItem}
+            onRemoveItem={planner.removeItem}
+            onMoveItem={planner.moveItem}
+            onClearWeek={planner.clearWeek}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onPlayTrailers={(pair) => handlePlayTrailers('Double Feature Trailers', pair)}
+            onNotify={showToast}
           />
         ) : activeTab === 'tracker' ? (
           <TrackerView
@@ -1012,6 +1105,8 @@ export function App() {
             onRecordDailyGame={quizStats.recordDailyGame}
             onResetStats={quizStats.resetStats}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            trackerCatalog={trackerCatalog}
+            onNotify={showToast}
           />
         ) : activeTab === 'diary' ? (
           <DiaryView
@@ -1457,6 +1552,8 @@ export function App() {
         recentlyViewed={recentlyViewed.items}
         onClearRecentlyViewed={recentlyViewed.clearViewed}
         commands={quickCommands}
+        isSaved={watchlist.isSaved}
+        onToggleWatchlist={handleToggleWatchlistToast}
       />
 
       <MovieDetailModal
@@ -1474,7 +1571,7 @@ export function App() {
         isSaved={watchlist.isSaved}
         getEntry={watchlist.getEntry}
         lists={watchlist.lists}
-        onToggleWatchlist={watchlist.toggle}
+        onToggleWatchlist={handleToggleWatchlistToast}
         onSetWatched={watchlist.setWatched}
         onSetPersonalRating={watchlist.setPersonalRating}
         onSetNote={watchlist.setNote}
@@ -1487,6 +1584,8 @@ export function App() {
         getShowWatchedCount={episodeTracker.getShowWatchedCount}
         getNextEpisode={episodeTracker.getNextEpisode}
         onMediaLoaded={recentlyViewed.recordView}
+        accentHex={accentHex}
+        onNotify={showToast}
       />
 
       <PersonModal
@@ -1524,13 +1623,20 @@ export function App() {
         title={marathonModal?.title ?? 'Trailer Queue'}
         items={marathonModal?.items ?? []}
         isSaved={watchlist.isSaved}
-        onToggleWatchlist={watchlist.toggle}
+        onToggleWatchlist={handleToggleWatchlistToast}
         onOpenDetails={(id, type) => {
           setMarathonModal(null);
           handleOpenDetails(id, type, false);
         }}
         onClose={() => setMarathonModal(null)}
       />
+
+      {isOnboardingOpen && (
+        <OnboardingModal
+          onClose={() => setIsOnboardingOpen(false)}
+          onJumpTo={(tab) => handleSelectTab(tab)}
+        />
+      )}
 
       {toastMessage && (
         <div

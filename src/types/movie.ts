@@ -255,6 +255,7 @@ export interface ShelfPreference {
 export interface TrackerCatalogItem extends MovieSummary {
   media_type: MediaType;
   runtime: number;
+  revenue?: number;
   number_of_episodes: number;
   director: string | null;
   director_id: number | null;
@@ -269,6 +270,8 @@ export type ActiveTab =
   | 'diary'
   | 'tiers'
   | 'quiz'
+  | 'bracket'
+  | 'planner'
   | 'challenges'
   | 'tracker'
   | 'compare'

@@ -42,6 +42,7 @@ import {
 } from '../lib/format';
 import { SafeImage } from './SafeImage';
 import { SeasonEpisodeGuide } from './SeasonEpisodeGuide';
+import { QuoteCardModal } from './QuoteCardModal';
 
 interface MovieDetailModalProps {
   movieId: number | null;
@@ -83,6 +84,8 @@ interface MovieDetailModalProps {
     seasons: SeasonSummary[]
   ) => { seasonNumber: number; episodeNumber: number } | null;
   onMediaLoaded?: (movie: MovieDetail) => void;
+  accentHex?: string;
+  onNotify?: (msg: string) => void;
 }
 
 function ProviderStrip({ label, providers }: { label: string; providers: WatchProvider[] }) {
@@ -139,6 +142,8 @@ export function MovieDetailModal({
   getShowWatchedCount,
   getNextEpisode,
   onMediaLoaded,
+  accentHex,
+  onNotify,
 }: MovieDetailModalProps) {
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -154,6 +159,7 @@ export function MovieDetailModal({
   const [noteSpoilerDraft, setNoteSpoilerDraft] = useState(false);
   const [quoteDraft, setQuoteDraft] = useState('');
   const [showNoteEditor, setShowNoteEditor] = useState(false);
+  const [showQuoteCard, setShowQuoteCard] = useState(false);
   const [showDiaryLogger, setShowDiaryLogger] = useState(false);
   const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [diaryRewatch, setDiaryRewatch] = useState(false);
@@ -642,6 +648,15 @@ export function MovieDetailModal({
                     >
                       {showNoteEditor ? 'Hide Note' : entry?.note || entry?.favoriteQuote ? 'Edit Note / Quote' : 'Add Note / Quote'}
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowQuoteCard(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)]"
+                    >
+                      <Share2 className="h-3.5 w-3.5 text-[var(--cinema-accent)]" />
+                      <span>Share Card</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1075,6 +1090,21 @@ export function MovieDetailModal({
             {lightboxIndex + 1} / {movie.backdrops.length}
           </span>
         </div>
+      )}
+
+      {showQuoteCard && movie && (
+        <QuoteCardModal
+          title={movie.title}
+          mediaType={mediaType}
+          releaseDate={movie.release_date}
+          posterPath={movie.poster_path}
+          initialRating={entry?.personalRating ?? null}
+          initialQuoteOrNote={entry?.favoriteQuote || entry?.note || movie.tagline || ''}
+          initialSpoiler={Boolean(entry?.noteIsSpoiler)}
+          accentHex={accentHex}
+          onClose={() => setShowQuoteCard(false)}
+          onExported={onNotify}
+        />
       )}
     </div>
   );

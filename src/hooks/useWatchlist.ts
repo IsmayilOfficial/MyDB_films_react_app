@@ -361,10 +361,12 @@ export function useWatchlist() {
       challenges?: unknown;
       preferences?: unknown;
       tracker?: unknown;
+      brackets?: unknown;
+      planner?: unknown;
     }) => {
       const payload = JSON.stringify(
         {
-          version: 7,
+          version: 8,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
@@ -374,6 +376,8 @@ export function useWatchlist() {
           challenges: extra?.challenges ?? null,
           preferences: extra?.preferences ?? null,
           tracker: extra?.tracker ?? null,
+          brackets: extra?.brackets ?? [],
+          planner: extra?.planner ?? [],
         },
         null,
         2
@@ -430,6 +434,8 @@ export function useWatchlist() {
         onImportChallenges?: (raw: unknown) => number;
         onImportPreferences?: (raw: unknown) => number;
         onImportTracker?: (raw: unknown) => number;
+        onImportBrackets?: (raw: unknown) => number;
+        onImportPlanner?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -447,6 +453,8 @@ export function useWatchlist() {
           challenges?: unknown;
           preferences?: unknown;
           tracker?: unknown;
+          brackets?: unknown;
+          planner?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -461,7 +469,9 @@ export function useWatchlist() {
             parsed.quizStats !== undefined ||
             parsed.challenges !== undefined ||
             parsed.preferences !== undefined ||
-            parsed.tracker !== undefined);
+            parsed.tracker !== undefined ||
+            parsed.brackets !== undefined ||
+            parsed.planner !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -518,6 +528,12 @@ export function useWatchlist() {
         const importedTracker = !Array.isArray(parsed)
           ? callbacks?.onImportTracker?.(parsed.tracker) ?? 0
           : 0;
+        const importedBrackets = !Array.isArray(parsed)
+          ? callbacks?.onImportBrackets?.(parsed.brackets) ?? 0
+          : 0;
+        const importedPlanner = !Array.isArray(parsed)
+          ? callbacks?.onImportPlanner?.(parsed.planner) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
@@ -527,7 +543,9 @@ export function useWatchlist() {
           importedQuiz === 0 &&
           importedChallenges === 0 &&
           importedPrefs === 0 &&
-          importedTracker === 0
+          importedTracker === 0 &&
+          importedBrackets === 0 &&
+          importedPlanner === 0
         ) {
           return { ok: false, message: 'No valid backup data found in that file.' };
         }
@@ -539,6 +557,8 @@ export function useWatchlist() {
         if (importedTierCount > 0) parts.push(`${importedTierCount} tier lists`);
         if (importedChallenges > 0) parts.push('challenges');
         if (importedTracker > 0) parts.push('tracker');
+        if (importedBrackets > 0) parts.push(`${importedBrackets} brackets`);
+        if (importedPlanner > 0) parts.push(`${importedPlanner} planned`);
         if (importedPrefs > 0) parts.push('appearance');
         if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };

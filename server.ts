@@ -1248,6 +1248,7 @@ async function startServer() {
       vote_average: m.vote_average || 0,
       vote_count: m.vote_count || 0,
       runtime: m.runtime || 0,
+      revenue: m.revenue || 0,
       number_of_episodes: m.number_of_episodes || 0,
       director: m.director || null,
       director_id: m.director_id || null,

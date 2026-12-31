@@ -1,6 +1,6 @@
 # FM Cinema
 
-A sleek, dual-theme (dark & light) cinema discovery web app with **5 custom accent color themes**, built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse movies and TV series with customizable shelves and Smart "What Next?" picks, track **Franchise & Director completion rings** with an interactive **Watch Time & Marathon Calculator**, export **Watchlist Poster Collage PNGs**, explore curated film marathons, play back-to-back Trailer Marathon queues, search instantaneously with command palette actions, track TV episodes, log watches in a printable Viewing Diary, rank favorites in a Tier List Maker, play the Daily Trivia Quiz, inspect your Taste Profile & DNA badges, compare titles, spin the Decision Wheel, and back everything up with unified **v7 JSON/CSV exports**.
+A sleek, dual-theme (dark & light) cinema discovery web app with **5 custom accent color themes**, built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Browse movies and TV series with customizable shelves and Smart "What Next?" picks, crown favorites in the **Head-to-Head Bracket Cup** with PNG export, play **Higher or Lower** box office & rating showdowns, design **Review & Quote Card PNGs**, schedule nights in the **Weekly Watch Planner** with downloadable `.ics` events & **Double-Feature Roulette**, track **Franchise & Director completion rings**, export **Watchlist Poster Collage PNGs**, and back everything up with unified **v8 JSON/CSV exports**.
 
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -94,7 +94,12 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 - **Interactive Watch Time & Marathon Calculator** — Estimate total remaining runtime, movie vs TV breakdown, nights needed, and projected finish date for your Watchlist or any franchise at your chosen daily viewing pace.
 - **Curated Film Marathons & Watch Challenges** — Track themed movie and TV marathons, build custom playlists, copy **shareable challenge links**, launch a **Trailer Marathon** queue, or send unwatched picks straight to the Decision Wheel.
 - **Custom Themes & Display Personalization** — Choose from **Dark / Light mode** (`T`), **5 accent color themes** (*Lime, Amber, Cyan, Rose, Violet*), and **Comfortable / Compact** card density from the Appearance menu.
-- **Watchlist Bulk Actions, Collage PNG & v7 Backups** — Multi-select bulk actions, live unwatched runtime badge, **Export Watchlist Poster Collage PNG**, **Letterboxd / IMDb / FM Cinema CSV import**, Backup Status reminders, refreshed mobile **More** drawer, and unified **v7 JSON / CSV backups** preserving watchlist, lists, episodes, diary logs, tier lists, challenges, quiz streaks, tracker checklists, and display preferences.
+- **Head-to-Head Cinema Bracket Cup (`B`)** — Run 8- or 16-title single-elimination tournaments from the catalog, your Watchlist, Movies, or TV Shows with undo support, champion podium, saved history, and **exportable Champion PNG** cards.
+- **Higher or Lower Showdown** — Inside the Quiz tab, switch to a streak-based **Box Office** or **Ratings** showdown with `↑`/`↓` keyboard controls and persistent best streaks.
+- **Shareable Review & Quote Card PNG Studio** — Open any title's detail modal and click **Share Card** to design 1:1 Square or 9:16 Story PNG cards in *Accent Glow*, *Dark Slate*, or *Editorial Light* themes with optional ratings and spoiler badges.
+- **Weekly Watch Planner (`P`) & Double-Feature Roulette** — Schedule movies across a 7-day Mon–Sun calendar with daily runtime totals, download single-event or full-week RFC 5545 **`.ics`** calendar files, and spin up mood-matched double features with one-click scheduling and trailer playback.
+- **Quick-Save Search, Inline Trailers & Onboarding Tour** — Bookmark titles directly inside the `⌘K` search overlay without closing it, launch trailers inline from Watchlist cards, explore a 3-step quick-start onboarding tour, and enjoy auto-save confirmation toasts.
+- **Watchlist Bulk Actions, Collage PNG & v8 Backups** — Multi-select bulk actions, live unwatched runtime badge, **Export Watchlist Poster Collage PNG**, **Letterboxd / IMDb / FM Cinema CSV import**, richer empty states, Backup Status reminders, refreshed mobile **More** drawer, and unified **v8 JSON / CSV backups** preserving watchlist, lists, episodes, diary logs, tier lists, challenges, quiz streaks, tracker checklists, bracket history, weekly watch plans, and display preferences.
 
 ---
 
@@ -103,10 +108,11 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 | Keys | Action |
 | --- | --- |
 | `⌘ / Ctrl + K` or `/` | Open unified search overlay |
-| `1` – `0`, `C` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz (`5`), Compare (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`), Franchises & Directors (`C`) |
+| `1` – `0`, `C`, `B`, `P` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz & Higher/Lower (`5`), Compare (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`), Franchises & Directors (`C`), Bracket Cup (`B`), Watch Planner (`P`) |
 | `T` | Toggle dark / light cinema theme |
 | `?` | Open Keyboard Shortcuts guide |
 | `1` – `4` / `Enter` | Answer & advance inside the Cinema Trivia Quiz |
+| `↑` / `↓` | Guess Higher or Lower during Box Office / Ratings showdown |
 | `←` / `→` | Step through Trailer Marathon queue or backdrop stills lightbox |
 | `Esc` | Close active modal, overlay, or lightbox |
 
