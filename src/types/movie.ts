@@ -199,6 +199,21 @@ export interface DiaryEntry {
   createdAt: string;
 }
 
+export interface TierRow {
+  id: string;
+  label: string;
+  color: string;
+  items: MovieSummary[];
+}
+
+export interface TierList {
+  id: string;
+  title: string;
+  tiers: TierRow[];
+  unranked: MovieSummary[];
+  updatedAt: string;
+}
+
 export interface CustomList {
   id: string;
   name: string;
@@ -211,4 +226,4 @@ export interface DiscoverFilters {
   sort: 'popularity.desc' | 'vote_average.desc' | 'release_date.desc' | 'revenue.desc';
 }
 
-export type ActiveTab = 'discover' | 'tv' | 'diary' | 'compare' | 'wheel' | 'watchlist';
+export type ActiveTab = 'discover' | 'tv' | 'diary' | 'tiers' | 'compare' | 'wheel' | 'watchlist';

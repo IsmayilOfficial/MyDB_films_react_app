@@ -137,6 +137,62 @@ export function parseWheelParam(raw: string | null): WheelRef[] {
   return refs;
 }
 
+export interface SharedTierEntry {
+  label: string;
+  color: string;
+  refs: WheelRef[];
+}
+
+export function buildTierShareUrl(
+  title: string,
+  tiers: Array<{ label: string; color: string; items: Array<{ id: number; media_type?: 'movie' | 'tv' }> }>
+): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('movie');
+  url.searchParams.delete('tv');
+  url.searchParams.delete('wheel');
+  const encodedTiers = tiers
+    .slice(0, 8)
+    .map((tier) => {
+      const safeLabel = tier.label.replace(/[|:~,]/g, '').trim().slice(0, 16) || 'Tier';
+      const safeColor = /^#[0-9A-Fa-f]{6}$/.test(tier.color) ? tier.color.slice(1) : 'A3E635';
+      const refs = tier.items
+        .slice(0, 15)
+        .map((i) => `${i.media_type === 'tv' ? 't' : 'm'}${Math.trunc(i.id)}`)
+        .join('.');
+      return `${safeLabel}~${safeColor}~${refs}`;
+    })
+    .join('|');
+  url.searchParams.set('tier', encodedTiers);
+  if (title.trim()) {
+    url.searchParams.set('tierTitle', title.trim().slice(0, 48));
+  }
+  return url.toString();
+}
+
+export function parseTierParam(raw: string | null): SharedTierEntry[] {
+  if (!raw || raw.length > 900) return [];
+  const rows: SharedTierEntry[] = [];
+  for (const segment of raw.split('|')) {
+    const parts = segment.split('~');
+    if (parts.length !== 3) continue;
+    const label = parts[0].trim().slice(0, 16) || 'Tier';
+    const color = /^[0-9A-Fa-f]{6}$/.test(parts[1]) ? `#${parts[1]}` : '#A3E635';
+    const refs: WheelRef[] = [];
+    if (parts[2]) {
+      for (const token of parts[2].split('.')) {
+        const m = /^(m|t)(\d{1,10})$/.exec(token.trim());
+        if (!m) continue;
+        refs.push({ media_type: m[1] === 't' ? 'tv' : 'movie', id: Number(m[2]) });
+        if (refs.length >= 15) break;
+      }
+    }
+    rows.push({ label, color, refs });
+    if (rows.length >= 8) break;
+  }
+  return rows;
+}
+
 export function escapeCsvCell(value: unknown): string {
   const raw = String(value ?? '');
   // Neutralize spreadsheet formula prefixes before quoting

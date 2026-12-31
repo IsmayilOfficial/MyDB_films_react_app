@@ -11,9 +11,10 @@ import type {
 import { useWatchlist } from './hooks/useWatchlist';
 import { useEpisodeTracker } from './hooks/useEpisodeTracker';
 import { useViewingDiary } from './hooks/useViewingDiary';
+import { useTierLists } from './hooks/useTierLists';
 import { useRecentSearches } from './hooks/useRecentSearches';
 import { useTheme } from './hooks/useTheme';
-import { parseWheelParam } from './lib/format';
+import { parseTierParam, parseWheelParam } from './lib/format';
 import type { MoodPreset } from './lib/moods';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -26,9 +27,11 @@ import { SearchOverlay } from './components/SearchOverlay';
 import { MovieDetailModal } from './components/MovieDetailModal';
 import { PersonModal } from './components/PersonModal';
 import { DiaryView } from './components/DiaryView';
+import { TierListView } from './components/TierListView';
 import { CompareView } from './components/CompareView';
 import { MovieNightWheelView } from './components/MovieNightWheelView';
 import { SurprisePickerModal } from './components/SurprisePickerModal';
+import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { WatchlistView } from './components/WatchlistView';
 import { Footer } from './components/Footer';
 
@@ -90,6 +93,7 @@ export function App() {
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<{ id: number; type: MediaType } | null>(null);
   const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null);
   const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
@@ -107,10 +111,12 @@ export function App() {
   const [compareSlots, setCompareSlots] = useState<[CompareRef | null, CompareRef | null]>([null, null]);
   const [wheelItems, setWheelItems] = useState<MovieSummary[]>([]);
   const wheelSeededRef = useRef(false);
+  const tierHydratedRef = useRef(false);
 
   const watchlist = useWatchlist();
   const episodeTracker = useEpisodeTracker();
   const diary = useViewingDiary();
+  const tierLists = useTierLists();
   const recentSearches = useRecentSearches();
 
   const currentMediaType: MediaType = activeTab === 'tv' ? 'tv' : 'movie';
@@ -169,6 +175,38 @@ export function App() {
           })
           .catch(() => {
             // Ignore failed wheel hydration
+          });
+      }
+
+      const sharedTiers = parseTierParam(params.get('tier'));
+      if (sharedTiers.length > 0 && !tierHydratedRef.current) {
+        tierHydratedRef.current = true;
+        setActiveTab('tiers');
+        const sharedTitle = (params.get('tierTitle') || 'Shared Ranking').slice(0, 48);
+        Promise.all(
+          sharedTiers.map(async (row, idx) => {
+            const items = await Promise.all(
+              row.refs.map(async (ref) => {
+                const ep = ref.media_type === 'tv' ? `/api/tv/${ref.id}` : `/api/movies/${ref.id}`;
+                const res = await fetch(ep);
+                if (!res.ok) return null;
+                const data = (await res.json()) as { movie?: MovieDetail };
+                return data.movie ? ({ ...data.movie, media_type: ref.media_type } as MovieSummary) : null;
+              })
+            );
+            return {
+              id: `shared_${idx}`,
+              label: row.label,
+              color: row.color,
+              items: items.filter((x): x is MovieSummary => x !== null),
+            };
+          })
+        )
+          .then((hydratedRows) => {
+            tierLists.createList(sharedTitle, { tiers: hydratedRows, unranked: [] });
+          })
+          .catch(() => {
+            // Ignore failed shared tier hydration
           });
       }
     } catch {
@@ -372,23 +410,48 @@ export function App() {
   };
 
   useEffect(() => {
+    const tabMap: Record<string, ActiveTab> = {
+      '1': 'discover',
+      '2': 'tv',
+      '3': 'diary',
+      '4': 'tiers',
+      '5': 'compare',
+      '6': 'wheel',
+      '7': 'watchlist',
+    };
+
     const handleShortcut = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isInput =
         target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
 
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setIsSearchOpen(true);
-      } else if (!isInput && event.key === '/' && !selectedMedia && selectedPersonId === null) {
+        return;
+      }
+      if (isInput || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === '?' || (event.shiftKey && event.key === '/')) {
+        event.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
+      } else if (event.key === '/' && !selectedMedia && selectedPersonId === null) {
         event.preventDefault();
         setIsSearchOpen(true);
+      } else if (event.key.toLowerCase() === 't' && !selectedMedia && selectedPersonId === null) {
+        toggleTheme();
+      } else if (tabMap[event.key] && !selectedMedia && selectedPersonId === null && !isSearchOpen) {
+        setActiveTab(tabMap[event.key]);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [selectedMedia, selectedPersonId]);
+  }, [selectedMedia, selectedPersonId, isSearchOpen, toggleTheme]);
 
   const handleOpenDetails = useCallback((id: number, type: MediaType, playTrailer = false) => {
     setSelectedPersonId(null);
@@ -499,6 +562,7 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         onOpenSearch={() => setIsSearchOpen(true)}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
         watchlistCount={watchlist.items.length}
         compareCount={compareCount}
         theme={theme}
@@ -521,6 +585,7 @@ export function App() {
               watchlist.exportJson({
                 episodeProgress: episodeTracker.progress,
                 diaryEntries: diary.entries,
+                tierLists: tierLists.lists,
               })
             }
             onExportCsv={watchlist.exportCsv}
@@ -528,10 +593,31 @@ export function App() {
               watchlist.importJson(file, {
                 onImportEpisodes: episodeTracker.importProgress,
                 onImportDiary: diary.importEntries,
+                onImportTierLists: tierLists.importTierLists,
               })
             }
             onSurpriseMe={() => setIsSurpriseOpen(true)}
             getShowWatchedCount={episodeTracker.getShowWatchedCount}
+          />
+        ) : activeTab === 'tiers' ? (
+          <TierListView
+            lists={tierLists.lists}
+            activeList={tierLists.activeList}
+            onSelectList={tierLists.setActiveId}
+            onCreateList={(t) => tierLists.createList(t)}
+            onDeleteList={tierLists.deleteList}
+            onRenameList={tierLists.renameList}
+            onUpdateTierRow={tierLists.updateTierRow}
+            onAddTierRow={tierLists.addTierRow}
+            onRemoveTierRow={tierLists.removeTierRow}
+            onMoveItem={tierLists.moveItem}
+            onAddUnrankedItems={tierLists.addUnrankedItems}
+            onRemoveItem={tierLists.removeItem}
+            onClearRanks={tierLists.clearRanks}
+            catalogPool={combinedCatalog}
+            watchlistItems={watchlist.items}
+            genres={movieGenres}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
         ) : activeTab === 'diary' ? (
           <DiaryView
@@ -848,6 +934,11 @@ export function App() {
         poolCatalog={combinedCatalog}
         poolWatchlist={watchlist.items}
         onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+      />
+
+      <KeyboardShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
     </div>
   );
