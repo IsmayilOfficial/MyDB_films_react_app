@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   Bookmark,
   CalendarPlus,
@@ -12,8 +12,8 @@ import {
   Play,
   Star,
 } from 'lucide-react';
-import type { CardDensity, MediaType, MovieSummary } from '../types/movie';
-import { formatYear, tmdbImageUrl } from '../lib/format';
+import type { CardDensity, MediaType, MovieSummary, RatingScale } from '../types/movie';
+import { formatPersonalRating, formatYear, tmdbImageUrl } from '../lib/format';
 import { SafeImage } from './SafeImage';
 
 export interface CardBadgeMeta {
@@ -36,6 +36,8 @@ interface MovieRowProps {
   onQuickLogDiary?: (movie: MovieSummary) => void;
   onAddToWheel?: (movie: MovieSummary) => void;
   onPlayRowTrailers?: (title: string, items: MovieSummary[]) => void;
+  onRateMovie?: (movie: MovieSummary, rating: number | null) => void;
+  ratingScale?: RatingScale;
   getCardMeta?: (id: number, type: MediaType) => CardBadgeMeta | null;
   layout?: 'row' | 'grid';
   density?: CardDensity;
@@ -59,6 +61,8 @@ export function MovieRow({
   onQuickLogDiary,
   onAddToWheel,
   onPlayRowTrailers,
+  onRateMovie,
+  ratingScale = '10',
   getCardMeta,
   layout = 'row',
   density = 'comfortable',
@@ -68,6 +72,7 @@ export function MovieRow({
   onLoadMore,
 }: MovieRowProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [ratingCardKey, setRatingCardKey] = useState<string | null>(null);
 
   const scrollRow = (direction: 'left' | 'right') => {
     const node = scrollerRef.current;
@@ -208,7 +213,7 @@ export function MovieRow({
                   <div className="pointer-events-none absolute bottom-2.5 left-2.5">
                     <span className="font-data inline-flex items-center gap-1 rounded-md border border-[#A3E635]/60 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-[#A3E635] backdrop-blur-md">
                       <Star className="h-2.5 w-2.5 fill-current" />
-                      <span>{meta.personalRating}/10</span>
+                      <span>{formatPersonalRating(meta.personalRating, ratingScale)}</span>
                     </span>
                   </div>
                 )}
@@ -273,6 +278,24 @@ export function MovieRow({
                         <CalendarPlus className="h-3.5 w-3.5" />
                       </button>
                     )}
+                    {onRateMovie && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const k = `${mediaType}:${movie.id}`;
+                          setRatingCardKey((prev) => (prev === k ? null : k));
+                        }}
+                        aria-label={`Rate ${movie.title}`}
+                        title="Quick rate"
+                        className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md transition-colors ${
+                          meta?.personalRating
+                            ? 'border-amber-400/70 bg-black/80 text-amber-300'
+                            : 'border-white/25 bg-black/70 text-white hover:border-amber-400 hover:text-amber-300'
+                        }`}
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     {onAddToWheel && (
                       <button
                         type="button"
@@ -284,6 +307,51 @@ export function MovieRow({
                         <Compass className="h-3.5 w-3.5" />
                       </button>
                     )}
+                  </div>
+                )}
+
+                {onRateMovie && ratingCardKey === `${mediaType}:${movie.id}` && (
+                  <div className="absolute inset-x-1.5 bottom-11 z-20 rounded-xl border border-white/20 bg-black/92 p-2 shadow-xl backdrop-blur-md">
+                    <div className="mb-1 flex items-center justify-between px-0.5">
+                      <span className="font-data text-[9px] font-bold uppercase tracking-wider text-white/75">
+                        Rate ({ratingScale === '5' ? '5★' : ratingScale === '100' ? '100pt' : '10pt'})
+                      </span>
+                      {meta?.personalRating && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onRateMovie({ ...movie, media_type: mediaType }, null);
+                            setRatingCardKey(null);
+                          }}
+                          className="cursor-pointer text-[9px] font-semibold text-red-400 hover:text-red-300"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[2, 4, 6, 8, 10].map((val) => {
+                        const active = meta?.personalRating === val;
+                        const label = ratingScale === '5' ? `${val / 2}★` : ratingScale === '100' ? `${val * 10}` : `${val}`;
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => {
+                              onRateMovie({ ...movie, media_type: mediaType }, val);
+                              setRatingCardKey(null);
+                            }}
+                            className={`font-data h-6 cursor-pointer rounded text-[10px] font-bold transition-colors ${
+                              active
+                                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                                : 'bg-white/10 text-white hover:bg-[var(--cinema-accent)] hover:text-black'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>

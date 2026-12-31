@@ -29,6 +29,7 @@ import type {
 import type { QuizStatsState } from '../hooks/useQuizStats';
 import type { TopFourByYear } from '../hooks/useTopFour';
 import { formatYear, tmdbImageUrl } from '../lib/format';
+import { exportRadarChartPng, type RadarAxis } from '../lib/bingoExport';
 import { SafeImage } from './SafeImage';
 
 interface ProfileViewProps {
@@ -46,6 +47,7 @@ interface ProfileViewProps {
   catalogPool?: MovieSummary[];
   onSetTopFourItem?: (year: string, slotIdx: number, movie: MovieSummary | null) => void;
   onAutoFillTopFour?: (year: string, items: MovieSummary[]) => void;
+  accentHex?: string;
 }
 
 interface BadgeDef {
@@ -116,6 +118,7 @@ export function ProfileView({
   catalogPool = [],
   onSetTopFourItem,
   onAutoFillTopFour,
+  accentHex = '#A3E635',
 }: ProfileViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
@@ -251,6 +254,24 @@ export function ProfileView({
       customListsCount: lists.length,
     };
   }, [watchlistItems, diaryEntries, episodeProgress, quizStats, dailyStreakLongest, tierLists, lists.length]);
+
+  const radarAxes = useMemo<RadarAxis[]>(() => {
+    const scoreGenre = (keywords: string[]) => {
+      const hits = dna.topGenres
+        .filter(([g]) => keywords.some((k) => g.toLowerCase().includes(k)))
+        .reduce((s, [, w]) => s + w, 0);
+      const total = Math.max(1, dna.topGenres.reduce((s, [, w]) => s + w, 0));
+      return Math.min(100, Math.round(28 + (hits / total) * 140));
+    };
+    return [
+      { label: 'Thrills', value: scoreGenre(['action', 'thrill', 'crime', 'adventure']) },
+      { label: 'Drama', value: scoreGenre(['drama', 'history', 'war', 'biography']) },
+      { label: 'Wonder', value: scoreGenre(['sci', 'fantasy', 'anim', 'mystery']) },
+      { label: 'Heart', value: scoreGenre(['comedy', 'romance', 'family', 'music']) },
+      { label: 'Variety', value: Math.min(100, Math.round(25 + dna.uniqueGenresCount * 10)) },
+      { label: 'Acclaim', value: Math.min(100, Math.round((dna.avgPersonal ? dna.avgPersonal * 10 : 68))) },
+    ];
+  }, [dna.topGenres, dna.uniqueGenresCount, dna.avgPersonal]);
 
   const badges: BadgeDef[] = useMemo(
     () => [
@@ -738,16 +759,87 @@ export function ProfileView({
 
         {/* Genre DNA */}
         <div className="rounded-2xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-5">
-          <h2 className="font-display text-base font-semibold text-[var(--cinema-ink)]">
-            Genre DNA
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-semibold text-[var(--cinema-ink)]">
+              Genre DNA &amp; Radar
+            </h2>
+            <button
+              type="button"
+              onClick={() =>
+                exportRadarChartPng({
+                  personaTitle: dna.persona,
+                  axes: radarAxes,
+                  totalSaved: watchlistItems.length,
+                  totalWatched: dna.watchedCount,
+                  accentHex,
+                })
+              }
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-bg)] px-2.5 text-[11px] font-semibold text-[var(--cinema-ink)] hover:border-[var(--cinema-accent)]"
+            >
+              <Download className="h-3 w-3 text-[var(--cinema-accent)]" />
+              <span>Radar PNG</span>
+            </button>
+          </div>
+          <svg viewBox="0 0 260 220" className="mx-auto mt-3 h-48 w-full max-w-[260px]" aria-label="Cinema DNA Radar Chart">
+            {[0.25, 0.5, 0.75, 1].map((scale) => {
+              const pts = radarAxes
+                .map((_, i) => {
+                  const a = -Math.PI / 2 + (i * Math.PI * 2) / radarAxes.length;
+                  return `${130 + Math.cos(a) * 72 * scale},${112 + Math.sin(a) * 72 * scale}`;
+                })
+                .join(' ');
+              return (
+                <polygon
+                  key={scale}
+                  points={pts}
+                  fill="none"
+                  stroke="var(--cinema-border)"
+                  strokeWidth="1"
+                />
+              );
+            })}
+            {radarAxes.map((ax, i) => {
+              const a = -Math.PI / 2 + (i * Math.PI * 2) / radarAxes.length;
+              const x = 130 + Math.cos(a) * 72;
+              const y = 112 + Math.sin(a) * 72;
+              const lx = 130 + Math.cos(a) * 94;
+              const ly = 112 + Math.sin(a) * 89;
+              return (
+                <g key={ax.label}>
+                  <line x1="130" y1="112" x2={x} y2={y} stroke="var(--cinema-border)" strokeWidth="1" />
+                  <text
+                    x={lx}
+                    y={ly + 4}
+                    textAnchor="middle"
+                    fill="var(--cinema-muted)"
+                    fontSize="10"
+                    fontWeight="600"
+                  >
+                    {ax.label}
+                  </text>
+                </g>
+              );
+            })}
+            <polygon
+              points={radarAxes
+                .map((ax, i) => {
+                  const a = -Math.PI / 2 + (i * Math.PI * 2) / radarAxes.length;
+                  const r = 72 * (Math.max(12, ax.value) / 100);
+                  return `${130 + Math.cos(a) * r},${112 + Math.sin(a) * r}`;
+                })
+                .join(' ')}
+              fill={`${accentHex}40`}
+              stroke={accentHex}
+              strokeWidth="2"
+            />
+          </svg>
           {dna.topGenres.length === 0 ? (
-            <p className="mt-4 text-xs text-[var(--cinema-muted)]">
+            <p className="mt-2 text-center text-xs text-[var(--cinema-muted)]">
               Save titles or log diary entries to map your top genres.
             </p>
           ) : (
-            <div className="mt-4 space-y-3">
-              {dna.topGenres.map(([genre, weight]) => (
+            <div className="mt-3 space-y-2.5">
+              {dna.topGenres.slice(0, 4).map(([genre, weight]) => (
                 <div key={genre} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-[var(--cinema-ink)]">{genre}</span>
@@ -755,7 +847,7 @@ export function ProfileView({
                       {Math.round((weight / dna.topGenres.reduce((s, g) => s + g[1], 0)) * 100)}%
                     </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[var(--cinema-surface-subtle)]">
                     <div
                       className="h-full rounded-full bg-[var(--cinema-accent)] transition-all"
                       style={{ width: `${Math.max((weight / maxGenre) * 100, 10)}%` }}

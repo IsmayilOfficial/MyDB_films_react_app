@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { AccentColor, CardDensity, MediaType, ShelfPreference } from '../types/movie';
+import type { AccentColor, CardDensity, MediaType, RatingScale, ShelfPreference } from '../types/movie';
 
 const PREFS_KEY = 'fm_cinema_preferences_v1';
 
@@ -30,6 +30,7 @@ export const DEFAULT_TV_SHELVES: ShelfPreference[] = [
 export interface AppPreferences {
   accent: AccentColor;
   density: CardDensity;
+  ratingScale: RatingScale;
   heroAutoPlayTrailer: boolean;
   spoilerFree: boolean;
   movieShelves: ShelfPreference[];
@@ -39,6 +40,7 @@ export interface AppPreferences {
 const DEFAULT_PREFS: AppPreferences = {
   accent: 'lime',
   density: 'comfortable',
+  ratingScale: '10',
   heroAutoPlayTrailer: false,
   spoilerFree: false,
   movieShelves: DEFAULT_MOVIE_SHELVES,
@@ -79,11 +81,14 @@ function sanitizePreferences(raw: unknown): AppPreferences {
       ? (p.accent as AccentColor)
       : 'lime';
   const density: CardDensity = p.density === 'compact' ? 'compact' : 'comfortable';
+  const ratingScale: RatingScale =
+    p.ratingScale === '5' || p.ratingScale === '100' ? p.ratingScale : '10';
   const heroAutoPlayTrailer = Boolean(p.heroAutoPlayTrailer);
   const spoilerFree = Boolean(p.spoilerFree);
   return {
     accent,
     density,
+    ratingScale,
     heroAutoPlayTrailer,
     spoilerFree,
     movieShelves: mergeShelfDefaults(p.movieShelves, DEFAULT_MOVIE_SHELVES),
@@ -131,6 +136,10 @@ export function usePreferences() {
     setPrefs((prev) => ({ ...prev, density }));
   }, []);
 
+  const setRatingScale = useCallback((ratingScale: RatingScale) => {
+    setPrefs((prev) => ({ ...prev, ratingScale }));
+  }, []);
+
   const setHeroAutoPlayTrailer = useCallback((enabled: boolean) => {
     setPrefs((prev) => ({ ...prev, heroAutoPlayTrailer: enabled }));
   }, []);
@@ -164,12 +173,14 @@ export function usePreferences() {
     prefs,
     accent: prefs.accent,
     density: prefs.density,
+    ratingScale: prefs.ratingScale,
     heroAutoPlayTrailer: prefs.heroAutoPlayTrailer,
     spoilerFree: prefs.spoilerFree,
     movieShelves: prefs.movieShelves,
     tvShelves: prefs.tvShelves,
     setAccent,
     setDensity,
+    setRatingScale,
     setHeroAutoPlayTrailer,
     setSpoilerFree,
     updateShelves,

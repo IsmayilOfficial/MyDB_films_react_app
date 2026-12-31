@@ -16,14 +16,15 @@ import {
   Printer,
   ShieldCheck,
   Shuffle,
+  Sparkles,
   Square,
   Tag,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import type { CustomList, MediaType, MovieSummary, TrackerCatalogItem, WatchlistEntry } from '../types/movie';
-import { formatYear, tmdbImageUrl } from '../lib/format';
+import type { CustomList, MediaType, MovieSummary, RatingScale, TrackerCatalogItem, WatchlistEntry } from '../types/movie';
+import { formatPersonalRating, formatYear, tmdbImageUrl } from '../lib/format';
 import { extractTitlesFromCsv, matchCsvTitlesToCatalog } from '../lib/csvImport';
 import { exportWatchlistCollagePng } from '../lib/collageExport';
 import { formatTotalDuration } from '../lib/recommendations';
@@ -60,6 +61,7 @@ interface WatchlistViewProps {
   onTogglePinList?: (listId: string) => void;
   initialListId?: string | null;
   onConsumeInitialListId?: () => void;
+  ratingScale?: RatingScale;
 }
 
 const PRESET_TAGS = ['Comfort', 'Mind-Bending', 'Date Night', 'Late Night', 'Rewatchable', 'Masterpiece'];
@@ -98,6 +100,7 @@ export function WatchlistView({
   onTogglePinList,
   initialListId = null,
   onConsumeInitialListId,
+  ratingScale = '10',
 }: WatchlistViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const csvInputRef = useRef<HTMLInputElement | null>(null);
@@ -109,6 +112,8 @@ export function WatchlistView({
   const [taggingItem, setTaggingItem] = useState<WatchlistEntry | null>(null);
   const [customTagInput, setCustomTagInput] = useState('');
   const [showPrintSheet, setShowPrintSheet] = useState(false);
+  const [groupBy, setGroupBy] = useState<'none' | 'decade' | 'genre' | 'tag'>('none');
+  const [showCleanup, setShowCleanup] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('added');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [addingList, setAddingList] = useState(false);
@@ -233,6 +238,26 @@ export function WatchlistView({
     setNewListName('');
     setAddingList(false);
   };
+
+  const cleanupData = useMemo(() => {
+    const now = Date.now();
+    const staleMs = 30 * 24 * 60 * 60 * 1000;
+    const stale = items.filter(
+      (i) => !i.watched && now - new Date(i.addedAt).getTime() > staleMs
+    );
+    const quickWins = items.filter(
+      (i) => !i.watched && i.media_type === 'movie' && i.runtime && i.runtime > 0 && i.runtime <= 105
+    );
+    const gems = [...items]
+      .filter((i) => !i.watched && i.vote_average >= 8.0)
+      .sort((a, b) => b.vote_average - a.vote_average)
+      .slice(0, 6);
+    const rewatches = [...items]
+      .filter((i) => i.watched && ((i.personalRating ?? 0) >= 8 || i.tags?.includes('Rewatchable')))
+      .sort((a, b) => (b.personalRating ?? 0) - (a.personalRating ?? 0))
+      .slice(0, 6);
+    return { stale, quickWins, gems, rewatches };
+  }, [items]);
 
   const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -583,8 +608,89 @@ export function WatchlistView({
                 <List className="h-4 w-4" />
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowCleanup((v) => !v)}
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                showCleanup
+                  ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                  : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-ink)]'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Smart Cleanup</span>
+            </button>
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-data mr-1 text-[10px] font-bold uppercase tracking-wider text-[var(--cinema-faint)]">
+            Group by
+          </span>
+          {(['none', 'decade', 'genre', 'tag'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setGroupBy(mode)}
+              className={`h-7 cursor-pointer rounded-md border px-2.5 text-[11px] font-semibold capitalize transition-colors ${
+                groupBy === mode
+                  ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent-soft)] text-[var(--cinema-accent)]'
+                  : 'border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+              }`}
+            >
+              {mode === 'none' ? 'Flat Grid' : mode}
+            </button>
+          ))}
+        </div>
+
+        {showCleanup && (
+          <div className="grid gap-3 rounded-2xl border border-[var(--cinema-accent)]/40 bg-[var(--cinema-surface)] p-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { title: 'Quick Wins (≤105m)', items: cleanupData.quickWins, empty: 'No short unwatched films saved.' },
+              { title: 'Top Unwatched Gems', items: cleanupData.gems, empty: 'No 8.0+ unwatched picks yet.' },
+              { title: 'Stale Unwatched (30d+)', items: cleanupData.stale, empty: 'Your queue is fresh and tidy!' },
+              { title: 'Rewatch Candidates', items: cleanupData.rewatches, empty: 'Rate watched titles 8+ to surface favorites.' },
+            ].map((bucket) => (
+              <div key={bucket.title} className="rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-bg)] p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-[var(--cinema-ink)]">{bucket.title}</h3>
+                  <span className="font-data text-[10px] font-bold text-[var(--cinema-accent)]">{bucket.items.length}</span>
+                </div>
+                {bucket.items.length === 0 ? (
+                  <p className="text-[11px] text-[var(--cinema-faint)]">{bucket.empty}</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {bucket.items.slice(0, 4).map((m) => (
+                      <li key={`${m.media_type}:${m.id}`} className="flex items-center justify-between gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => onSelectMedia(m.id, m.media_type)}
+                          className="cursor-pointer truncate text-left text-[var(--cinema-ink)] hover:text-[var(--cinema-accent)]"
+                        >
+                          {m.title}
+                        </button>
+                        {!m.watched ? (
+                          <button
+                            type="button"
+                            onClick={() => onToggleWatched(m, true)}
+                            title="Mark watched"
+                            className="shrink-0 cursor-pointer rounded border border-[var(--cinema-border)] px-1.5 py-0.5 text-[10px] text-[var(--cinema-accent)] hover:border-[var(--cinema-accent)]"
+                          >
+                            Done
+                          </button>
+                        ) : (
+                          <span className="font-data shrink-0 text-[10px] text-[var(--cinema-accent)]">
+                            {formatPersonalRating(m.personalRating, ratingScale)}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         {selectMode && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cinema-accent)]/60 bg-[var(--cinema-surface)] px-4 py-3">
@@ -993,123 +1099,167 @@ export function WatchlistView({
           })}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {visibleItems.map((movie) => {
-            const mediaType: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
-            const year = formatYear(movie.release_date);
-            const tmdbRating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
-            const watchedEps = mediaType === 'tv' ? getShowWatchedCount(movie.id) : 0;
-            const totalEps = mediaType === 'tv' ? movie.totalEpisodes ?? 0 : 0;
-            const epPct = totalEps > 0 ? Math.min(100, Math.round((watchedEps / totalEps) * 100)) : 0;
-            const rowKey = `${mediaType}:${movie.id}`;
-            const isSelected = selectedKeys.includes(rowKey);
-            return (
-              <article key={`${mediaType}-${movie.id}`} className="group flex flex-col">
-                <div className={`relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-[var(--cinema-surface)] ${isSelected ? 'border-[var(--cinema-accent)] ring-2 ring-[var(--cinema-accent)]/60' : 'border-[var(--cinema-border)] group-hover:border-[var(--cinema-accent)]/60'}`}>
-                  <button type="button" onClick={() => selectMode ? toggleSelectKey(rowKey) : onSelectMedia(movie.id, mediaType)} className="block h-full w-full cursor-pointer">
-                    <SafeImage src={tmdbImageUrl(movie.poster_path, 'w342')} alt={`${movie.title} poster`} label={movie.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-                  </button>
-                  {selectMode && (
-                    <button
-                      type="button"
-                      aria-label={`Select ${movie.title}`}
-                      onClick={() => toggleSelectKey(rowKey)}
-                      className={`absolute left-2.5 top-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border backdrop-blur-md ${
-                        isSelected ? 'border-[#A3E635] bg-[#A3E635] text-[#0A0A0B]' : 'border-white/50 bg-black/70 text-transparent'
-                      }`}
-                    >
-                      <Check className="h-4 w-4" strokeWidth={2.6} />
-                    </button>
-                  )}
-                  <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
-                    {onPlayTrailerSingle && (
-                      <button
-                        type="button"
-                        onClick={() => onPlayTrailerSingle(movie.id, mediaType)}
-                        aria-label={`Play trailer for ${movie.title}`}
-                        title="Play trailer"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
-                      >
-                        <Play className="h-3.5 w-3.5 fill-current" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onToggleWatched(movie, !movie.watched)}
-                      aria-label={movie.watched ? `Mark ${movie.title} unwatched` : `Mark ${movie.title} watched`}
-                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md ${
-                        movie.watched
-                          ? 'border-[#A3E635]/80 bg-black/85 text-[#A3E635]'
-                          : 'border-white/25 bg-black/65 text-white hover:border-[#A3E635]'
-                      }`}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </button>
-                    {onToggleTag && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTaggingItem(movie);
-                          setCustomTagInput('');
-                        }}
-                        aria-label={`Manage tags for ${movie.title}`}
-                        title="Mood tags"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[#A3E635] hover:text-[#A3E635]"
-                      >
-                        <Tag className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onRemove(movie.id, mediaType)}
-                      aria-label={`Remove ${movie.title}`}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-red-400 hover:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                  {mediaType === 'tv' && watchedEps > 0 && totalEps > 0 && (
-                    <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/70">
-                      <div className="h-full bg-[#A3E635] transition-all duration-300" style={{ width: `${epPct}%` }} />
-                    </div>
-                  )}
+        <div className="space-y-8">
+          {(groupBy === 'none'
+            ? [{ label: '', list: visibleItems }]
+            : (() => {
+                const buckets = new Map<string, WatchlistEntry[]>();
+                for (const movie of visibleItems) {
+                  let keys: string[] = ['Other'];
+                  if (groupBy === 'decade') {
+                    const y = formatYear(movie.release_date);
+                    keys = [y ? `${y.slice(0, 3)}0s` : 'Unknown Era'];
+                  } else if (groupBy === 'genre') {
+                    keys = (movie.genreNames && movie.genreNames.length > 0)
+                      ? [movie.genreNames[0]]
+                      : ['Uncategorized'];
+                  } else if (groupBy === 'tag') {
+                    keys = (movie.tags && movie.tags.length > 0) ? movie.tags : ['Untagged'];
+                  }
+                  for (const k of keys) {
+                    const arr = buckets.get(k) ?? [];
+                    arr.push(movie);
+                    buckets.set(k, arr);
+                  }
+                }
+                return [...buckets.entries()]
+                  .sort((a, b) => (groupBy === 'decade' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0])))
+                  .map(([label, list]) => ({ label, list }));
+              })()
+          ).map((group) => (
+            <div key={group.label || 'all'} className="space-y-4">
+              {group.label && (
+                <div className="flex items-center justify-between border-b border-[var(--cinema-border)] pb-2">
+                  <h3 className="font-display text-lg font-bold text-[var(--cinema-ink)]">{group.label}</h3>
+                  <span className="font-data text-xs font-semibold text-[var(--cinema-accent)]">
+                    {group.list.length} title{group.list.length === 1 ? '' : 's'}
+                  </span>
                 </div>
-                <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="mt-3 block cursor-pointer text-left">
-                  <h3 className="truncate text-[15px] font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
-                    {movie.title}
-                  </h3>
-                  <p className="font-data mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--cinema-muted)]">
-                    <span>{mediaType === 'tv' ? 'TV' : 'Movie'}</span>
-                    {year && <span>· {year}</span>}
-                    {tmdbRating && <span>· {tmdbRating}</span>}
-                    {mediaType === 'tv' && watchedEps > 0 && (
-                      <span className="text-[var(--cinema-accent)]">
-                        · {watchedEps}{totalEps > 0 ? `/${totalEps}` : ''} eps
-                      </span>
-                    )}
-                    {movie.personalRating !== null && <span className="text-[var(--cinema-accent)]">· Mine: {movie.personalRating}</span>}
-                  </p>
-                  {movie.note && (
-                    <p className="mt-1 line-clamp-1 text-xs text-[var(--cinema-faint)]">
-                      {movie.noteIsSpoiler ? 'Spoiler note hidden' : movie.note}
-                    </p>
-                  )}
-                  {(movie.tags?.length ?? 0) > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {movie.tags!.slice(0, 3).map((t) => (
-                        <span
-                          key={t}
-                          className="rounded border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-1.5 py-0.5 font-data text-[9px] text-[var(--cinema-accent)]"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </button>
-              </article>
-            );
-          })}
+              )}
+              <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {group.list.map((movie) => {
+                  const mediaType: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+                  const year = formatYear(movie.release_date);
+                  const tmdbRating = movie.vote_average > 0 ? movie.vote_average.toFixed(1) : '';
+                  const watchedEps = mediaType === 'tv' ? getShowWatchedCount(movie.id) : 0;
+                  const totalEps = mediaType === 'tv' ? movie.totalEpisodes ?? 0 : 0;
+                  const epPct = totalEps > 0 ? Math.min(100, Math.round((watchedEps / totalEps) * 100)) : 0;
+                  const rowKey = `${mediaType}:${movie.id}`;
+                  const isSelected = selectedKeys.includes(rowKey);
+                  return (
+                    <article key={`${group.label}-${mediaType}-${movie.id}`} className="group flex flex-col">
+                      <div className={`relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-[var(--cinema-surface)] ${isSelected ? 'border-[var(--cinema-accent)] ring-2 ring-[var(--cinema-accent)]/60' : 'border-[var(--cinema-border)] group-hover:border-[var(--cinema-accent)]/60'}`}>
+                        <button type="button" onClick={() => selectMode ? toggleSelectKey(rowKey) : onSelectMedia(movie.id, mediaType)} className="block h-full w-full cursor-pointer">
+                          <SafeImage src={tmdbImageUrl(movie.poster_path, 'w342')} alt={`${movie.title} poster`} label={movie.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                        </button>
+                        {selectMode && (
+                          <button
+                            type="button"
+                            aria-label={`Select ${movie.title}`}
+                            onClick={() => toggleSelectKey(rowKey)}
+                            className={`absolute left-2.5 top-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border backdrop-blur-md ${
+                              isSelected ? 'border-[#A3E635] bg-[#A3E635] text-[#0A0A0B]' : 'border-white/50 bg-black/70 text-transparent'
+                            }`}
+                          >
+                            <Check className="h-4 w-4" strokeWidth={2.6} />
+                          </button>
+                        )}
+                        <div className="absolute right-2.5 top-2.5 flex flex-col gap-1.5">
+                          {onPlayTrailerSingle && (
+                            <button
+                              type="button"
+                              onClick={() => onPlayTrailerSingle(movie.id, mediaType)}
+                              aria-label={`Play trailer for ${movie.title}`}
+                              title="Play trailer"
+                              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)]"
+                            >
+                              <Play className="h-3.5 w-3.5 fill-current" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onToggleWatched(movie, !movie.watched)}
+                            aria-label={movie.watched ? `Mark ${movie.title} unwatched` : `Mark ${movie.title} watched`}
+                            className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-md ${
+                              movie.watched
+                                ? 'border-[#A3E635]/80 bg-black/85 text-[#A3E635]'
+                                : 'border-white/25 bg-black/65 text-white hover:border-[#A3E635]'
+                            }`}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          {onToggleTag && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTaggingItem(movie);
+                                setCustomTagInput('');
+                              }}
+                              aria-label={`Manage tags for ${movie.title}`}
+                              title="Mood tags"
+                              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[#A3E635] hover:text-[#A3E635]"
+                            >
+                              <Tag className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onRemove(movie.id, mediaType)}
+                            aria-label={`Remove ${movie.title}`}
+                            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-red-400 hover:text-red-400"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                        {mediaType === 'tv' && watchedEps > 0 && totalEps > 0 && (
+                          <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/70">
+                            <div className="h-full bg-[#A3E635] transition-all duration-300" style={{ width: `${epPct}%` }} />
+                          </div>
+                        )}
+                      </div>
+                      <button type="button" onClick={() => onSelectMedia(movie.id, mediaType)} className="mt-3 block cursor-pointer text-left">
+                        <h3 className="truncate text-[15px] font-semibold text-[var(--cinema-ink)] group-hover:text-[var(--cinema-accent)]">
+                          {movie.title}
+                        </h3>
+                        <p className="font-data mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--cinema-muted)]">
+                          <span>{mediaType === 'tv' ? 'TV' : 'Movie'}</span>
+                          {year && <span>· {year}</span>}
+                          {tmdbRating && <span>· {tmdbRating}</span>}
+                          {mediaType === 'tv' && watchedEps > 0 && (
+                            <span className="text-[var(--cinema-accent)]">
+                              · {watchedEps}{totalEps > 0 ? `/${totalEps}` : ''} eps
+                            </span>
+                          )}
+                          {movie.personalRating !== null && (
+                            <span className="text-[var(--cinema-accent)]">
+                              · Mine: {formatPersonalRating(movie.personalRating, ratingScale)}
+                            </span>
+                          )}
+                        </p>
+                        {movie.note && (
+                          <p className="mt-1 line-clamp-1 text-xs text-[var(--cinema-faint)]">
+                            {movie.noteIsSpoiler ? 'Spoiler note hidden' : movie.note}
+                          </p>
+                        )}
+                        {(movie.tags?.length ?? 0) > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {movie.tags!.slice(0, 3).map((t) => (
+                              <span
+                                key={t}
+                                className="rounded border border-[var(--cinema-border)] bg-[var(--cinema-surface)] px-1.5 py-0.5 font-data text-[9px] text-[var(--cinema-accent)]"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

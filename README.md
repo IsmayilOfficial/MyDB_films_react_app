@@ -1,6 +1,6 @@
 # FM Cinema
 
-A sleek, dual-theme (dark & light) cinema discovery web app with **5 custom accent color themes** and **spoiler-free synopsis mode**, built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Explore global film origins with the **Cinema World Passport**, track numbers inside the **Box Office & ROI Analytics Dashboard**, compare **up to 4 titles** or run a **Director vs Director Showdown**, play **Two Truths & a Lie**, launch animated **Year-in-Review Wrapped** story slides, organize Watchlist items with **custom mood tags**, **pinned top-bar lists**, and **printable checklists**, and preserve everything with unified **v10 JSON/CSV backups**.
+A sleek, dual-theme (dark & light) cinema discovery web app with **5 custom accent themes**, **custom rating scales (10pt / 5★ / 100pt)**, and **spoiler-free synopsis mode**, built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** API proxy for The Movie Database (TMDb). Stamp **5×5 Cinema Bingo Cards**, lock in **Seasonal Awards Ballots** with PNG exports, browse curated **Double-Feature Pairings**, play **Six Degrees of Cinema** and **Movie Quote Guess**, export your **Cinema DNA Radar Chart PNG**, organize Watchlists with **grouping** and **Smart Cleanup**, use the **Intermission Timer & Snack Checklist**, and save everything with unified **v11 JSON/CSV backups**.
 
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -89,15 +89,16 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 
 ## Key Features
 
-- **Cinema World Passport & Country Explorer (`W`)** — Interactive SVG world origin atlas with clickable regional pins, Unicode flag emojis, passport stamps, continent & stamp status filters, completion progress ring, and a per-country title explorer.
-- **Box Office, ROI & Runtime Analytics Dashboard (`A`)** — KPI overview strip, sortable Budget vs. Revenue vs. ROI horizontal bar chart, interactive SVG Runtime vs. Audience Rating scatter plot, genre performance breakdown, and Watchlist time summary.
-- **4-Title Compare & Director vs Director Showdown (`6`)** — Compare up to 4 movies or TV series side by side with best-value highlighting and spoiler-free synopsis masking, or switch modes for a head-to-head Director stats showdown.
+- **Cinema Bingo Cards & Seasonal Awards Ballot (`G`)** — Play curated or custom 5×5 movie Bingo cards with row/column/diagonal detection, title stamps, and **Bingo Card PNG export**, or lock in annual winners across 8 awards categories with **Awards Ballot PNG export**.
+- **Double-Feature Pairings (`D`) & Intermission Timer** — Browse themed back-to-back movie bills with shuffle, trailer queues, and one-click tonight scheduling, plus a movie night **Intermission Countdown Timer** (with chime) and persistent snack checklist.
+- **Six Degrees, Quote Guess, Two Truths, Poster Blur, Trivia & Higher or Lower (`5`)** — Connect titles via shared cast/director/genre bridges, guess official taglines with progressive hints, fact-check clues, reveal blurred posters, and build daily streaks.
+- **Custom Rating Scale (10pt / 5★ / 100pt) & Inline Poster Rating** — Switch personal rating displays globally in the Appearance menu and rate titles directly from any poster card hover bar.
+- **Watchlist Grouping, Smart Cleanup & v11 Backups (`8`)** — Group your Watchlist by **Decade, Genre, or Tag**, inspect **Quick Wins, Top Unwatched Gems, Stale Picks, & Rewatch Candidates** in Smart Cleanup, use mood tags, pinned top-bar lists, printable checklists, CSV import, Poster Collages, and unified **v11 JSON / CSV backups**.
+- **Cinema DNA Radar Chart PNG (`9`)** — Interactive 6-axis Taste Radar SVG on your Profile with one-click high-DPI PNG export.
+- **Cinema World Passport (`W`) & Box Office / ROI Analytics Dashboard (`A`)** — Interactive SVG world origin atlas with country flags & stamps, plus Budget vs. Revenue vs. ROI bar charts and Runtime vs. Rating scatter plots.
+- **4-Title Compare & Director vs Director Showdown (`6`)** — Compare up to 4 movies or TV series side by side with best-value highlighting and spoiler-free masking, or run a head-to-head Director showdown.
 - **Year-in-Review Wrapped Story Slides** — Launch an animated 6-slide recap directly from your Viewing Diary or Command Palette featuring viewing totals, top genres, streaks, cinema archetype badges, keyboard controls, and printable reports.
-- **Two Truths & a Lie, Poster Blur, Trivia Quiz & Higher or Lower (`5`)** — Fact-check 2 real catalog clues against 1 plausible lie with persistent best score and streaks, plus progressive Poster Blur reveals, Daily Trivia, and Box Office / Ratings showdowns.
-- **Watchlist Mood Tags, Pinned Lists, Printable Sheet & v10 Backups (`8`)** — Tag entries with preset or custom mood labels, quick-filter by director or franchise, pin favorite custom lists directly to the top navigation bar, print clean marathon checklists, import Letterboxd / IMDb / FM Cinema CSVs, export Poster Collages, and save unified **v10 JSON / CSV backups**.
-- **Spoiler-Free Synopsis Mode** — Toggle safe browsing inside the Appearance menu to mask plot synopses across the Hero Carousel, Movie Detail modal, and Compare view until clicked to reveal.
-- **Movies & TV Discovery** — Explore trending, now playing, popular, upcoming, and top-rated movies and TV series with **Load More** pagination, **Smart "What Next?" Picks**, **Customizable Shelves**, **Streaming Service & Region filters**, **Decade pills**, **Max Runtime slider**, **Mood & Vibe presets**, **`J`/`K`/`S`/`Enter` keyboard grid navigation**, and a swipeable **Hero Carousel**.
-- **Mood Finder (`F`), Quotes Journal (`N`), Cinema Timeline (`L`), Franchises Tracker (`C`), Bracket Cup (`B`) & Watch Planner (`P`)** — Complete suite of discovery, curation, tournament, calendar (`.ics`), Movie Night Ticket PNG, and Yearly Top 4 trophy tools.
+- **Spoiler-Free Mode, Mood Finder (`F`), Quotes Journal (`N`), Timeline (`L`), Franchises (`C`), Bracket Cup (`B`) & Watch Planner (`P`)** — Complete suite of discovery, curation, tournament, calendar (`.ics`), Movie Night Ticket PNG, and Yearly Top 4 trophy tools.
 
 ---
 
@@ -106,7 +107,7 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 | Keys | Action |
 | --- | --- |
 | `⌘ / Ctrl + K` or `/` | Open unified search overlay |
-| `1` – `0`, `C`, `B`, `P`, `N`, `L`, `W`, `A` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz & Games (`5`), Compare & Showdown (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`), Franchises & Directors (`C`), Bracket Cup (`B`), Watch Planner (`P`), Quotes & Notes Journal (`N`), Cinema Timeline (`L`), World Passport (`W`), Box Office & ROI Analytics (`A`) |
+| `1` – `0`, `C`, `B`, `P`, `N`, `L`, `W`, `A`, `G`, `D` | Switch tabs: Discover (`1`), TV (`2`), Diary (`3`), Tiers (`4`), Quiz & Games (`5`), Compare & Showdown (`6`), Wheel (`7`), Saved (`8`), Taste Profile (`9`), Marathons (`0`), Franchises & Directors (`C`), Bracket Cup (`B`), Watch Planner (`P`), Quotes & Notes Journal (`N`), Cinema Timeline (`L`), World Passport (`W`), Box Office & ROI Analytics (`A`), Bingo & Awards (`G`), Double Features (`D`) |
 | `F` | Open the **What to Watch** Mood Finder Wizard |
 | `J` / `K` / `S` / `Enter` | Move focus across poster cards, save/unsave to Watchlist (`S`), or open details (`Enter`) |
 | `T` | Toggle dark / light cinema theme |
@@ -205,7 +206,7 @@ The **Watchlist** tab stores movies locally in `localStorage` so your saved list
 | `GET` | `/api/collections/:id` | Collection overview and ordered series lineup |
 | `GET` | `/api/people/:id` | Actor/director biography and combined filmography |
 | `GET` | `/api/quiz/pool` | Normalized movie & TV catalog pool powering the Cinema Trivia Quiz |
-| `GET` | `/api/tracker/catalog` | Normalized catalog metadata powering World Passport, Analytics, Franchises, Directors, Watch Time calculator, and Smart Picks (including `budget`, `revenue`, and `production_countries`) |
+| `GET` | `/api/tracker/catalog` | Normalized catalog metadata powering World Passport, Analytics, Double Features, Six Degrees, Quote Guess, Franchises, and Smart Picks (including `tagline`, `budget`, `revenue`, and `production_countries`) |
 
 ---
 

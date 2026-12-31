@@ -22,6 +22,7 @@ import { useTracker } from './hooks/useTracker';
 import { useBracketHistory } from './hooks/useBracketHistory';
 import { useWatchPlanner } from './hooks/useWatchPlanner';
 import { useTopFour } from './hooks/useTopFour';
+import { useBingoAwards } from './hooks/useBingoAwards';
 import { useTheme } from './hooks/useTheme';
 import { parseChallengeParam, parseTierParam, parseWheelParam } from './lib/format';
 import { computeSmartPicks } from './lib/recommendations';
@@ -57,6 +58,9 @@ import { TimelineView } from './components/TimelineView';
 import { WorldPassportView } from './components/WorldPassportView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { WrappedModal } from './components/WrappedModal';
+import { BingoAwardsView } from './components/BingoAwardsView';
+import { DoubleFeaturesView } from './components/DoubleFeaturesView';
+import { IntermissionTimerModal } from './components/IntermissionTimerModal';
 import { OnboardingModal, ONBOARDING_STORAGE_KEY } from './components/OnboardingModal';
 import { Footer } from './components/Footer';
 
@@ -141,6 +145,7 @@ export function App() {
   const [isMoodFinderOpen, setIsMoodFinderOpen] = useState(false);
   const [wrappedYear, setWrappedYear] = useState<number | null>(null);
   const [pendingWatchlistListId, setPendingWatchlistListId] = useState<string | null>(null);
+  const [isIntermissionOpen, setIsIntermissionOpen] = useState(false);
   const [marathonModal, setMarathonModal] = useState<{ title: string; items: MovieSummary[] } | null>(null);
   const [isShelfModalOpen, setIsShelfModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(() => {
@@ -171,6 +176,7 @@ export function App() {
   const bracketHistory = useBracketHistory();
   const planner = useWatchPlanner();
   const topFour = useTopFour();
+  const bingoAwards = useBingoAwards();
 
   const accentHex = useMemo(
     () => ACCENT_OPTIONS.find((opt) => opt.id === preferences.accent)?.swatch ?? '#A3E635',
@@ -512,6 +518,10 @@ export function App() {
       W: 'passport',
       a: 'analytics',
       A: 'analytics',
+      g: 'bingo',
+      G: 'bingo',
+      d: 'pairings',
+      D: 'pairings',
     };
 
     const handleShortcut = (event: KeyboardEvent) => {
@@ -712,6 +722,15 @@ export function App() {
       showToast(`Added "${movie.title}" to Decision Wheel.`);
     },
     [handleAddWheelItem, showToast]
+  );
+
+  const handleQuickRateMovie = useCallback(
+    (movie: MovieSummary, rating: number | null) => {
+      const type: MediaType = movie.media_type === 'tv' ? 'tv' : 'movie';
+      watchlist.setPersonalRating({ ...movie, media_type: type }, rating);
+      showToast(rating ? `Rated "${movie.title}" (${rating}/10).` : `Cleared rating for "${movie.title}".`);
+    },
+    [watchlist, showToast]
   );
 
   const handlePlayTrailers = useCallback((title: string, items: MovieSummary[]) => {
@@ -945,6 +964,29 @@ export function App() {
         run: () => handleSelectTab('analytics'),
       },
       {
+        id: 'go-bingo',
+        label: 'Open Cinema Bingo & Awards',
+        hint: '5×5 challenge cards, seasonal awards ballot & PNG exports',
+        keywords: 'bingo awards ballot oscars challenge card png',
+        shortcut: 'G',
+        run: () => handleSelectTab('bingo'),
+      },
+      {
+        id: 'go-pairings',
+        label: 'Browse Double-Feature Pairings',
+        hint: 'Themed back-to-back movie bills with shuffle & trailers',
+        keywords: 'double feature pairings bill back to back tonight',
+        shortcut: 'D',
+        run: () => handleSelectTab('pairings'),
+      },
+      {
+        id: 'open-intermission',
+        label: 'Intermission Timer & Snack Checklist',
+        hint: 'Countdown break timer with chime & movie night prep list',
+        keywords: 'intermission timer break countdown snack popcorn checklist',
+        run: () => setIsIntermissionOpen(true),
+      },
+      {
         id: 'play-wrapped',
         label: 'Play Year-in-Review Wrapped',
         hint: 'Animated story slides summarizing your year in cinema',
@@ -1067,8 +1109,8 @@ export function App() {
       {
         id: 'go-saved',
         label: 'Open Saved Watchlist',
-        hint: 'Manage lists, tags, collage PNG & v10 JSON/CSV backups',
-        keywords: 'saved watchlist library backup export import collage tags print',
+        hint: 'Manage lists, tags, grouping, smart cleanup & v11 backups',
+        keywords: 'saved watchlist library backup export import collage tags print cleanup',
         shortcut: '8',
         run: () => handleSelectTab('watchlist'),
       },
@@ -1119,12 +1161,15 @@ export function App() {
         onToggleTheme={toggleTheme}
         accent={preferences.accent}
         density={preferences.density}
+        ratingScale={preferences.ratingScale}
         heroAutoPlayTrailer={preferences.heroAutoPlayTrailer}
         spoilerFree={preferences.spoilerFree}
         onChangeAccent={preferences.setAccent}
         onChangeDensity={preferences.setDensity}
+        onChangeRatingScale={preferences.setRatingScale}
         onToggleHeroAutoPlay={() => preferences.setHeroAutoPlayTrailer(!preferences.heroAutoPlayTrailer)}
         onToggleSpoilerFree={() => preferences.setSpoilerFree(!preferences.spoilerFree)}
+        onOpenIntermission={() => setIsIntermissionOpen(true)}
         pinnedLists={watchlist.lists.filter((l) => l.pinned)}
         onSelectPinnedList={(id) => {
           setPendingWatchlistListId(id);
@@ -1159,8 +1204,9 @@ export function App() {
                 brackets: bracketHistory.history,
                 planner: planner.items,
                 topFour: topFour.byYear,
+                bingoAwards: bingoAwards.state,
               });
-              showToast('Auto-saved v10 JSON backup downloaded.');
+              showToast('Auto-saved v11 JSON backup downloaded.');
             }}
             onExportCsv={() => {
               watchlist.exportCsv();
@@ -1178,6 +1224,7 @@ export function App() {
                 onImportBrackets: bracketHistory.importHistory,
                 onImportPlanner: planner.importPlanner,
                 onImportTopFour: topFour.importTopFour,
+                onImportBingoAwards: bingoAwards.importBingoAwards,
               });
               showToast(res.message);
               return res;
@@ -1201,6 +1248,7 @@ export function App() {
             onTogglePinList={watchlist.togglePinList}
             initialListId={pendingWatchlistListId}
             onConsumeInitialListId={() => setPendingWatchlistListId(null)}
+            ratingScale={preferences.ratingScale}
           />
         ) : activeTab === 'bracket' ? (
           <BracketView
@@ -1265,6 +1313,39 @@ export function App() {
             diaryEntries={diary.entries}
             onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
           />
+        ) : activeTab === 'bingo' ? (
+          <BingoAwardsView
+            catalog={trackerCatalog}
+            watchlistItems={watchlist.items}
+            stampedCells={bingoAwards.stampedCells}
+            cellNotes={bingoAwards.cellNotes}
+            customCards={bingoAwards.customCards}
+            awardsByYear={bingoAwards.awardsByYear}
+            accentHex={accentHex}
+            onToggleStamp={bingoAwards.toggleStamp}
+            onSetCellNote={bingoAwards.setCellNote}
+            onResetCard={bingoAwards.resetCard}
+            onCreateCustomCard={bingoAwards.createCustomCard}
+            onDeleteCustomCard={bingoAwards.deleteCustomCard}
+            onSetAwardWinner={bingoAwards.setAwardWinner}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onNotify={showToast}
+          />
+        ) : activeTab === 'pairings' ? (
+          <DoubleFeaturesView
+            catalog={trackerCatalog}
+            isSaved={watchlist.isSaved}
+            onToggleWatchlist={handleToggleWatchlistToast}
+            onOpenDetails={(id, type) => handleOpenDetails(id, type, false)}
+            onPlayTrailers={handlePlayTrailers}
+            onSchedulePair={(pair) => {
+              const today = diary.todayIso();
+              pair.forEach((m, idx) => planner.scheduleItem(m, today, { startHour: 19 + idx * 2 }));
+              showToast('Scheduled double feature for tonight!');
+              handleSelectTab('planner');
+            }}
+            onNotify={showToast}
+          />
         ) : activeTab === 'tracker' ? (
           <TrackerView
             catalog={trackerCatalog}
@@ -1322,6 +1403,7 @@ export function App() {
             catalogPool={combinedCatalog}
             onSetTopFourItem={topFour.setYearItem}
             onAutoFillTopFour={topFour.setYearAll}
+            accentHex={accentHex}
           />
         ) : activeTab === 'tiers' ? (
           <TierListView
@@ -1528,6 +1610,8 @@ export function App() {
                       onToggleWatched={handleQuickToggleWatched}
                       onQuickLogDiary={handleQuickLogDiary}
                       onAddToWheel={handleQuickAddToWheel}
+                      onRateMovie={handleQuickRateMovie}
+                      ratingScale={preferences.ratingScale}
                       onPlayRowTrailers={handlePlayTrailers}
                       getCardMeta={getCardMeta}
                       density={preferences.density}
@@ -1556,6 +1640,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1579,6 +1665,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1606,6 +1694,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1629,6 +1719,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1655,6 +1747,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1678,6 +1772,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1701,6 +1797,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1728,6 +1826,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1751,6 +1851,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1774,6 +1876,8 @@ export function App() {
                           onToggleWatched={handleQuickToggleWatched}
                           onQuickLogDiary={handleQuickLogDiary}
                           onAddToWheel={handleQuickAddToWheel}
+                          onRateMovie={handleQuickRateMovie}
+                          ratingScale={preferences.ratingScale}
                           onPlayRowTrailers={handlePlayTrailers}
                           getCardMeta={getCardMeta}
                         />
@@ -1923,6 +2027,12 @@ export function App() {
           onClose={() => setWrappedYear(null)}
         />
       )}
+
+      <IntermissionTimerModal
+        isOpen={isIntermissionOpen}
+        onClose={() => setIsIntermissionOpen(false)}
+        onNotify={showToast}
+      />
 
       {toastMessage && (
         <div

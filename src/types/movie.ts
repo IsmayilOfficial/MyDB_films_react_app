@@ -256,6 +256,8 @@ export type AccentColor = 'lime' | 'amber' | 'cyan' | 'rose' | 'violet';
 
 export type CardDensity = 'comfortable' | 'compact';
 
+export type RatingScale = '10' | '5' | '100';
+
 export interface ShelfPreference {
   id: string;
   label: string;
@@ -265,6 +267,7 @@ export interface ShelfPreference {
 
 export interface TrackerCatalogItem extends MovieSummary {
   media_type: MediaType;
+  tagline?: string;
   runtime: number;
   budget?: number;
   revenue?: number;
@@ -291,6 +294,8 @@ export type ActiveTab =
   | 'bracket'
   | 'planner'
   | 'challenges'
+  | 'pairings'
+  | 'bingo'
   | 'tracker'
   | 'compare'
   | 'wheel'

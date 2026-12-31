@@ -10,6 +10,7 @@ import {
   Film,
   Flag,
   Globe,
+  Grid3x3,
   HelpCircle,
   History,
   Keyboard,
@@ -36,6 +37,8 @@ interface MobileBottomNavProps {
 }
 
 const MORE_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof Flag }> = [
+  { id: 'bingo', label: 'Bingo & Awards', icon: Grid3x3 },
+  { id: 'pairings', label: 'Double Features', icon: Film },
   { id: 'passport', label: 'World Passport', icon: Globe },
   { id: 'analytics', label: 'Box Office Stats', icon: BarChart3 },
   { id: 'bracket', label: 'Bracket Cup', icon: Trophy },

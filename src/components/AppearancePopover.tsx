@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayoutGrid, Moon, Palette, Shield, ShieldOff, Sun, Video, VideoOff } from 'lucide-react';
-import type { AccentColor, CardDensity } from '../types/movie';
+import { LayoutGrid, Moon, Palette, Shield, ShieldOff, Star, Sun, Video, VideoOff } from 'lucide-react';
+import type { AccentColor, CardDensity, RatingScale } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
 import { ACCENT_OPTIONS } from '../hooks/usePreferences';
 
@@ -8,11 +8,13 @@ interface AppearancePopoverProps {
   theme: ThemeMode;
   accent: AccentColor;
   density: CardDensity;
+  ratingScale?: RatingScale;
   heroAutoPlayTrailer: boolean;
   spoilerFree?: boolean;
   onToggleTheme: () => void;
   onChangeAccent: (accent: AccentColor) => void;
   onChangeDensity: (density: CardDensity) => void;
+  onChangeRatingScale?: (scale: RatingScale) => void;
   onToggleHeroAutoPlay: () => void;
   onToggleSpoilerFree?: () => void;
 }
@@ -21,11 +23,13 @@ export function AppearancePopover({
   theme,
   accent,
   density,
+  ratingScale = '10',
   heroAutoPlayTrailer,
   spoilerFree = false,
   onToggleTheme,
   onChangeAccent,
   onChangeDensity,
+  onChangeRatingScale,
   onToggleHeroAutoPlay,
   onToggleSpoilerFree,
 }: AppearancePopoverProps) {
@@ -131,6 +135,35 @@ export function AppearancePopover({
               ))}
             </div>
           </div>
+
+          {onChangeRatingScale && (
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--cinema-muted)]">
+                <Star className="h-3.5 w-3.5" />
+                Rating Scale
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {([
+                  { id: '10', label: '10 pt' },
+                  { id: '5', label: '5 ★' },
+                  { id: '100', label: '100 pt' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeRatingScale(opt.id)}
+                    className={`font-data h-8 cursor-pointer rounded-lg border text-xs font-semibold transition-colors ${
+                      ratingScale === opt.id
+                        ? 'border-[var(--cinema-accent)] bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                        : 'border-[var(--cinema-border)] bg-[var(--cinema-bg)] text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <button
             type="button"

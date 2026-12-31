@@ -70,6 +70,21 @@ export function formatRating(vote: number | undefined): string {
   return `${vote.toFixed(1)} / 10`;
 }
 
+export function formatPersonalRating(
+  score: number | null | undefined,
+  scale: '10' | '5' | '100' = '10'
+): string {
+  if (score === null || score === undefined || !Number.isFinite(score) || score <= 0) return '—';
+  if (scale === '5') {
+    const stars = score / 2;
+    return `${Number.isInteger(stars) ? stars : stars.toFixed(1)}★`;
+  }
+  if (scale === '100') {
+    return `${Math.round(score * 10)} pts`;
+  }
+  return `${score}/10`;
+}
+
 export function formatRoiMultiple(budget: number, revenue: number): string | null {
   if (!budget || budget <= 0 || !revenue || revenue <= 0) return null;
   const ratio = revenue / budget;

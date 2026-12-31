@@ -8,14 +8,17 @@ import {
   ChevronDown,
   Columns2,
   Compass,
+  Film,
   Flag,
   Globe,
+  Grid3x3,
   HelpCircle,
   History,
   Keyboard,
   Layers,
   Moon,
   Pin,
+  Popcorn,
   Search,
   Sparkles,
   Sun,
@@ -23,7 +26,7 @@ import {
   Trophy,
   UserCheck,
 } from 'lucide-react';
-import type { AccentColor, ActiveTab, CardDensity, CustomList } from '../types/movie';
+import type { AccentColor, ActiveTab, CardDensity, CustomList, RatingScale } from '../types/movie';
 import type { ThemeMode } from '../hooks/useTheme';
 import { AppearancePopover } from './AppearancePopover';
 
@@ -38,13 +41,16 @@ interface NavbarProps {
   onToggleTheme: () => void;
   accent?: AccentColor;
   density?: CardDensity;
+  ratingScale?: RatingScale;
   heroAutoPlayTrailer?: boolean;
   spoilerFree?: boolean;
   onChangeAccent?: (accent: AccentColor) => void;
   onChangeDensity?: (density: CardDensity) => void;
+  onChangeRatingScale?: (scale: RatingScale) => void;
   onToggleHeroAutoPlay?: () => void;
   onToggleSpoilerFree?: () => void;
   onOpenMoodFinder?: () => void;
+  onOpenIntermission?: () => void;
   pinnedLists?: CustomList[];
   onSelectPinnedList?: (listId: string) => void;
 }
@@ -67,15 +73,17 @@ const LIBRARY_ITEMS: DropdownItem[] = [
   { id: 'timeline', label: 'Cinema Timeline', description: 'Decade-by-decade poster explorer', icon: History },
   { id: 'tracker', label: 'Franchises & Directors', description: 'Progress rings & watch time calculator', icon: Target },
   { id: 'challenges', label: 'Marathons & Challenges', description: 'Curated watch lists & progress', icon: Flag },
+  { id: 'pairings', label: 'Double Features', description: 'Curated themed back-to-back movie bills', icon: Film },
   { id: 'diary', label: 'Viewing Diary', description: 'Calendar, charts & Year in Review', icon: CalendarDays },
   { id: 'tiers', label: 'Tier Lists', description: 'Rank favorites across S–D tiers', icon: Layers },
-  { id: 'profile', label: 'Taste Profile & DNA', description: 'Badges, Top 4 showcase & match finder', icon: UserCheck },
+  { id: 'profile', label: 'Taste Profile & DNA', description: 'Radar chart PNG, Top 4 & match finder', icon: UserCheck },
 ];
 
 const PLAY_ITEMS: DropdownItem[] = [
+  { id: 'bingo', label: 'Bingo & Awards', description: '5×5 challenge cards, ballots & PNGs', icon: Grid3x3 },
   { id: 'bracket', label: 'Bracket Cup', description: '8/16-title tournament & PNG export', icon: Trophy },
-  { id: 'quiz', label: 'Trivia & Higher/Lower', description: 'Daily challenge, box office & streaks', icon: HelpCircle },
-  { id: 'compare', label: 'Compare Titles', description: 'Side-by-side ratings & details', icon: Columns2 },
+  { id: 'quiz', label: 'Trivia & Games', description: 'Six Degrees, Quote Guess & streaks', icon: HelpCircle },
+  { id: 'compare', label: 'Compare & Showdown', description: 'Up to 4 titles or Director showdown', icon: Columns2 },
   { id: 'wheel', label: 'Decision Wheel', description: 'Spin to pick movie night winner', icon: Compass },
 ];
 
@@ -90,13 +98,16 @@ export function Navbar({
   onToggleTheme,
   accent = 'lime',
   density = 'comfortable',
+  ratingScale = '10',
   heroAutoPlayTrailer = false,
   spoilerFree = false,
   onChangeAccent,
   onChangeDensity,
+  onChangeRatingScale,
   onToggleHeroAutoPlay,
   onToggleSpoilerFree,
   onOpenMoodFinder,
+  onOpenIntermission,
   pinnedLists = [],
   onSelectPinnedList,
 }: NavbarProps) {
@@ -309,16 +320,30 @@ export function Navbar({
             <Keyboard className="h-4 w-4" />
           </button>
 
+          {onOpenIntermission && (
+            <button
+              type="button"
+              onClick={onOpenIntermission}
+              aria-label="Intermission timer and snack checklist"
+              title="Intermission Timer & Snacks"
+              className="hidden sm:flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--cinema-border)] bg-[var(--cinema-surface)] text-[var(--cinema-muted)] transition-colors hover:border-[var(--cinema-accent)] hover:text-[var(--cinema-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-accent)]"
+            >
+              <Popcorn className="h-4 w-4" />
+            </button>
+          )}
+
           {onChangeAccent && onChangeDensity && onToggleHeroAutoPlay ? (
             <AppearancePopover
               theme={theme}
               accent={accent}
               density={density}
+              ratingScale={ratingScale}
               heroAutoPlayTrailer={heroAutoPlayTrailer}
               spoilerFree={spoilerFree}
               onToggleTheme={onToggleTheme}
               onChangeAccent={onChangeAccent}
               onChangeDensity={onChangeDensity}
+              onChangeRatingScale={onChangeRatingScale}
               onToggleHeroAutoPlay={onToggleHeroAutoPlay}
               onToggleSpoilerFree={onToggleSpoilerFree}
             />

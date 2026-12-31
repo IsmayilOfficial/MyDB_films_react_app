@@ -1256,6 +1256,7 @@ async function startServer() {
         media_type: m.media_type,
         title: m.title,
         original_title: m.original_title || m.title,
+        tagline: m.tagline || '',
         overview: (m.overview || '').slice(0, 260),
         poster_path: m.poster_path,
         backdrop_path: m.backdrop_path,

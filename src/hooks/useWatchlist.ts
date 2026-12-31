@@ -431,10 +431,11 @@ export function useWatchlist() {
       brackets?: unknown;
       planner?: unknown;
       topFour?: unknown;
+      bingoAwards?: unknown;
     }) => {
       const payload = JSON.stringify(
         {
-          version: 10,
+          version: 11,
           exportedAt: new Date().toISOString(),
           ...state,
           episodeProgress: extra?.episodeProgress ?? {},
@@ -447,6 +448,7 @@ export function useWatchlist() {
           brackets: extra?.brackets ?? [],
           planner: extra?.planner ?? [],
           topFour: extra?.topFour ?? {},
+          bingoAwards: extra?.bingoAwards ?? null,
         },
         null,
         2
@@ -508,6 +510,7 @@ export function useWatchlist() {
         onImportBrackets?: (raw: unknown) => number;
         onImportPlanner?: (raw: unknown) => number;
         onImportTopFour?: (raw: unknown) => number;
+        onImportBingoAwards?: (raw: unknown) => number;
       }
     ): Promise<{ ok: boolean; message: string }> => {
       if (file.size > 3 * 1024 * 1024) {
@@ -528,6 +531,7 @@ export function useWatchlist() {
           brackets?: unknown;
           planner?: unknown;
           topFour?: unknown;
+          bingoAwards?: unknown;
         };
         const rawItems = Array.isArray(parsed)
           ? parsed
@@ -545,7 +549,8 @@ export function useWatchlist() {
             parsed.tracker !== undefined ||
             parsed.brackets !== undefined ||
             parsed.planner !== undefined ||
-            parsed.topFour !== undefined);
+            parsed.topFour !== undefined ||
+            parsed.bingoAwards !== undefined);
         if (!Array.isArray(parsed) && !Array.isArray(parsed.items) && !hasExtra) {
           return { ok: false, message: 'Invalid backup format. Expected an FM Cinema JSON export.' };
         }
@@ -615,6 +620,9 @@ export function useWatchlist() {
         const importedTopFour = !Array.isArray(parsed)
           ? callbacks?.onImportTopFour?.(parsed.topFour) ?? 0
           : 0;
+        const importedBingoAwards = !Array.isArray(parsed)
+          ? callbacks?.onImportBingoAwards?.(parsed.bingoAwards) ?? 0
+          : 0;
 
         if (
           validItems.length === 0 &&
@@ -627,7 +635,8 @@ export function useWatchlist() {
           importedTracker === 0 &&
           importedBrackets === 0 &&
           importedPlanner === 0 &&
-          importedTopFour === 0
+          importedTopFour === 0 &&
+          importedBingoAwards === 0
         ) {
           return { ok: false, message: 'No valid backup data found in that file.' };
         }
@@ -642,6 +651,7 @@ export function useWatchlist() {
         if (importedBrackets > 0) parts.push(`${importedBrackets} brackets`);
         if (importedPlanner > 0) parts.push(`${importedPlanner} planned`);
         if (importedTopFour > 0) parts.push(`${importedTopFour} Top 4 years`);
+        if (importedBingoAwards > 0) parts.push('bingo & awards');
         if (importedPrefs > 0) parts.push('appearance');
         if (importedQuiz > 0) parts.push('quiz & daily streaks');
         return { ok: true, message: `Imported ${parts.join(', ')}.` };

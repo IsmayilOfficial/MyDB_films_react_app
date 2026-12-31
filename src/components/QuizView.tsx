@@ -22,6 +22,8 @@ import { SafeImage } from './SafeImage';
 import { HigherLowerGame } from './HigherLowerGame';
 import { PosterBlurGame } from './PosterBlurGame';
 import { TwoTruthsGame } from './TwoTruthsGame';
+import { SixDegreesGame } from './SixDegreesGame';
+import { QuoteGuessGame } from './QuoteGuessGame';
 
 export type QuizMode = 'mix' | 'year' | 'rating' | 'cast' | 'tagline';
 export type QuizDifficulty = 'casual' | 'cinephile';
@@ -400,7 +402,7 @@ export function QuizView({
   trackerCatalog = [],
   onNotify,
 }: QuizViewProps) {
-  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths'>('trivia');
+  const [gameKind, setGameKind] = useState<'trivia' | 'higher-lower' | 'poster-blur' | 'two-truths' | 'six-degrees' | 'quote-guess'>('trivia');
   const [pool, setPool] = useState<QuizPoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -660,11 +662,11 @@ export function QuizView({
   return (
     <section className="mx-auto max-w-[1100px] px-5 py-10 pb-24 sm:px-8 md:pb-14">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-1">
+        <div className="inline-flex flex-wrap rounded-xl border border-[var(--cinema-border)] bg-[var(--cinema-surface)] p-1 gap-1">
           <button
             type="button"
             onClick={() => setGameKind('trivia')}
-            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
               gameKind === 'trivia'
                 ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
                 : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
@@ -675,7 +677,7 @@ export function QuizView({
           <button
             type="button"
             onClick={() => setGameKind('higher-lower')}
-            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
               gameKind === 'higher-lower'
                 ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
                 : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
@@ -686,7 +688,7 @@ export function QuizView({
           <button
             type="button"
             onClick={() => setGameKind('poster-blur')}
-            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
               gameKind === 'poster-blur'
                 ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
                 : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
@@ -697,7 +699,7 @@ export function QuizView({
           <button
             type="button"
             onClick={() => setGameKind('two-truths')}
-            className={`h-9 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors ${
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
               gameKind === 'two-truths'
                 ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
                 : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
@@ -705,10 +707,70 @@ export function QuizView({
           >
             Two Truths &amp; a Lie
           </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('six-degrees')}
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              gameKind === 'six-degrees'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Six Degrees
+          </button>
+          <button
+            type="button"
+            onClick={() => setGameKind('quote-guess')}
+            className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              gameKind === 'quote-guess'
+                ? 'bg-[var(--cinema-accent)] text-[var(--cinema-accent-ink)]'
+                : 'text-[var(--cinema-muted)] hover:text-[var(--cinema-ink)]'
+            }`}
+          >
+            Quote Guess
+          </button>
         </div>
       </div>
 
-      {gameKind === 'two-truths' ? (
+      {gameKind === 'quote-guess' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Tagline &amp; Quote Game
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Guess the Movie Quote
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Match iconic official taglines and clues to the right title. Reveal hints only when you need them.
+            </p>
+          </div>
+          <QuoteGuessGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'six-degrees' ? (
+        <div className="space-y-6 animate-cinema-in">
+          <div className="border-b border-[var(--cinema-border)] pb-5">
+            <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
+              Connection Puzzle
+            </p>
+            <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[var(--cinema-ink)] sm:text-4xl">
+              Six Degrees of Cinema
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--cinema-muted)]">
+              Link two titles in as few hops as possible using shared actors, directors, franchises, or genres.
+            </p>
+          </div>
+          <SixDegreesGame
+            catalog={trackerCatalog}
+            onOpenDetails={onOpenDetails}
+            onNotify={onNotify}
+          />
+        </div>
+      ) : gameKind === 'two-truths' ? (
         <div className="space-y-6 animate-cinema-in">
           <div className="border-b border-[var(--cinema-border)] pb-5">
             <p className="font-data text-xs font-medium uppercase tracking-[0.14em] text-[var(--cinema-accent)]">
